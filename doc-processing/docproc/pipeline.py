@@ -10,12 +10,13 @@ from shared.llm import LLMClient, get_llm
 
 from . import mock_llm  # noqa: F401  (registers the mock handler for LLM_PROVIDER=mock)
 from .extract import extract_document
-from .schemas import ValidatedDocument
+from .schemas import Extraction, ValidatedDocument
 from .validation import IsDuplicate, validate
 
 
 @dataclass
 class ProcessResult:
+    raw: Extraction  # as returned by the LLM, before validation penalties
     document: ValidatedDocument
     source: str  # "text" | "vision"
     provider: str
@@ -32,6 +33,7 @@ def process_document(
     result = extract_document(Path(path), llm)
     validated = validate(result.extraction, is_duplicate=is_duplicate)
     return ProcessResult(
+        raw=result.extraction,
         document=validated,
         source=result.source,
         provider=result.provider,

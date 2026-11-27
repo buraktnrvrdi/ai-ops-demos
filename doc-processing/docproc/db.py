@@ -1,0 +1,100 @@
+"""SQLAlchemy 2 models. SQLite by default; any SQLAlchemy URL (e.g. PostgreSQL) works."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from pathlib import Path
+
+from sqlalchemy import DateTime, ForeignKey, Text, create_engine
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
+
+# Document.status values
+PENDING = "pending_review"
+AUTO_APPROVED = "auto_approved"
+APPROVED = "approved"
+REJECTED = "rejected"
+FAILED = "failed"
+EXPORTABLE = (APPROVED, AUTO_APPROVED)
+
+
+def utcnow() -> datetime:
+    return datetime.now(UTC)
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Document(Base):
+    __tablename__ = "documents"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    filename: Mapped[str]
+    stored_name: Mapped[str]
+    status: Mapped[str] = mapped_column(index=True)
+    source: Mapped[str | None]  # text | vision
+    provider: Mapped[str | None]
+    source_ref: Mapped[str | None]  # e.g. e-mail id when posted by n8n
+    doc_type: Mapped[str | None]
+    document_number: Mapped[str | None] = mapped_column(index=True)
+    seller_name: Mapped[str | None]
+    currency: Mapped[str | None]
+    issue_date: Mapped[str | None]
+    total_amount: Mapped[float | None]
+    overall_confidence: Mapped[float | None]
+    needs_review: Mapped[bool] = mapped_column(default=False)
+    processing_seconds: Mapped[float | None]
+    raw_json: Mapped[str | None] = mapped_column(Text)  # Extraction incl. human edits
+    validated_json: Mapped[str | None] = mapped_column(Text)  # ValidatedDocument (derived)
+    error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+    items: Mapped[list[LineItemRow]] = relationship(
+        back_populates="document", cascade="all, delete-orphan", order_by="LineItemRow.position"
+    )
+
+
+class LineItemRow(Base):
+    __tablename__ = "line_items"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[int] = mapped_column(ForeignKey("documents.id"), index=True)
+    position: Mapped[int]
+    description: Mapped[str | None]
+    hs_code: Mapped[str | None]
+    quantity: Mapped[float | None]
+    unit: Mapped[str | None]
+    unit_price: Mapped[float | None]
+    total: Mapped[float | None]
+
+    document: Mapped[Document] = relationship(back_populates="items")
+
+
+class AuditLog(Base):
+    """Who changed what, when. Rows are only ever inserted."""
+
+    __tablename__ = "audit_log"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    actor: Mapped[str]
+    action: Mapped[str]  # ingested | field_edited | approved | rejected
+    document_id: Mapped[int | None] = mapped_column(index=True)
+    field: Mapped[str | None]
+    old_value: Mapped[str | None] = mapped_column(Text)
+    new_value: Mapped[str | None] = mapped_column(Text)
+
+
+def make_session_factory(database_url: str) -> tuple[Engine, sessionmaker]:
+    if database_url.startswith("sqlite:///") and ":memory:" not in database_url:
+        Path(database_url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
+    kwargs = (
+        {"connect_args": {"check_same_thread": False}} if database_url.startswith("sqlite") else {}
+    )
+    engine = create_engine(database_url, **kwargs)
+    Base.metadata.create_all(engine)
+    return engine, sessionmaker(engine, expire_on_commit=False)

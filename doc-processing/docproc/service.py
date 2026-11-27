@@ -1,0 +1,200 @@
+"""Business logic: ingest -> review -> approve, with an audit trail for every change."""
+
+from __future__ import annotations
+
+import logging
+import re
+import uuid
+from pathlib import Path
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from shared.llm import LLMClient, LLMError
+from shared.masking import MaskingFilter
+
+from .db import (
+    APPROVED,
+    AUTO_APPROVED,
+    FAILED,
+    PENDING,
+    REJECTED,
+    AuditLog,
+    Document,
+    LineItemRow,
+)
+from .edits import apply_changes
+from .pipeline import process_document
+from .schemas import Extraction, ValidatedDocument
+from .validation import validate
+
+log = logging.getLogger("docproc")
+log.addFilter(MaskingFilter())
+
+AUDIT_VALUE_MAX = 500
+
+
+class StateError(RuntimeError):
+    """The requested action is not allowed in the document's current status."""
+
+
+def audit(
+    session: Session,
+    actor: str,
+    action: str,
+    doc_id: int | None,
+    field: str | None = None,
+    old: str | None = None,
+    new: str | None = None,
+) -> None:
+    clip = lambda v: None if v is None else v[:AUDIT_VALUE_MAX]  # noqa: E731
+    session.add(
+        AuditLog(
+            actor=actor, action=action, document_id=doc_id, field=field,
+            old_value=clip(old), new_value=clip(new),
+        )
+    )  # fmt: skip
+
+
+def safe_filename(name: str | None) -> str:
+    base = Path(name or "document.pdf").name
+    return re.sub(r"[^\w.\- ]", "_", base)[:120] or "document.pdf"
+
+
+def _duplicate_checker(session: Session, doc_id: int):
+    """A document is a duplicate only of an *earlier*, non-rejected one with the same key."""
+
+    def check(number: str, seller: str) -> bool:
+        stmt = select(Document.id).where(
+            Document.document_number == number,
+            Document.seller_name == seller,
+            Document.status != REJECTED,
+            Document.id < doc_id,
+        )
+        return session.scalar(stmt.limit(1)) is not None
+
+    return check
+
+
+def _store_validation(session: Session, doc: Document, raw: Extraction) -> ValidatedDocument:
+    validated = validate(raw, is_duplicate=_duplicate_checker(session, doc.id))
+    ex = validated.extraction
+    doc.raw_json = raw.model_dump_json()
+    doc.validated_json = validated.model_dump_json()
+    doc.needs_review = validated.needs_review
+    doc.overall_confidence = validated.overall_confidence
+    doc.doc_type = ex.document_type.value
+    doc.document_number = ex.document_number.value
+    doc.seller_name = ex.seller_name.value
+    doc.currency = ex.currency.value
+    doc.issue_date = ex.issue_date.value
+    doc.total_amount = ex.total_amount.value
+    doc.items = [
+        LineItemRow(
+            position=i + 1,
+            description=it.description.value,
+            hs_code=it.hs_code.value,
+            quantity=it.quantity.value,
+            unit=it.unit.value,
+            unit_price=it.unit_price.value,
+            total=it.total.value,
+        )
+        for i, it in enumerate(ex.items)
+    ]
+    return validated
+
+
+def ingest_pdf(
+    session: Session,
+    upload_dir: Path,
+    data: bytes,
+    filename: str,
+    llm: LLMClient,
+    actor: str = "api",
+    source_ref: str | None = None,
+) -> Document:
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    stored = f"{uuid.uuid4().hex}.pdf"
+    path = upload_dir / stored
+    path.write_bytes(data)
+    doc = Document(
+        filename=safe_filename(filename), stored_name=stored, status=PENDING, source_ref=source_ref
+    )
+    session.add(doc)
+    session.flush()
+    try:
+        result = process_document(path, llm, is_duplicate=_duplicate_checker(session, doc.id))
+    except Exception as exc:  # noqa: BLE001 - one bad file must not break a batch
+        doc.status = FAILED
+        # LLMError messages are written by us (no document text); other errors: type only
+        doc.error = str(exc)[:200] if isinstance(exc, LLMError) else type(exc).__name__
+        audit(session, actor, "ingested", doc.id, new=FAILED)
+        session.commit()
+        log.warning("document %s failed: %s", doc.id, type(exc).__name__)
+        return doc
+    doc.source, doc.provider = result.source, result.provider
+    doc.processing_seconds = result.seconds
+    validated = _store_validation(session, doc, result.raw)
+    doc.status = PENDING if validated.needs_review else AUTO_APPROVED
+    audit(session, actor, "ingested", doc.id, new=doc.status)
+    session.commit()
+    log.info("document %s ingested: status=%s", doc.id, doc.status)
+    return doc
+
+
+def update_fields(
+    session: Session, doc: Document, changes: dict[str, str | float | None], actor: str
+) -> list[tuple[str, str, str]]:
+    if doc.status != PENDING:
+        raise StateError("Yalnızca inceleme bekleyen belgeler düzenlenebilir.")
+    raw = Extraction.model_validate_json(doc.raw_json)
+    applied = apply_changes(raw, changes)  # raises EditError before anything is changed
+    for field, old, new in applied:
+        audit(session, actor, "field_edited", doc.id, field, old, new)
+    if applied:
+        _store_validation(session, doc, raw)
+    session.commit()
+    return applied
+
+
+def approve(session: Session, doc: Document, actor: str) -> Document:
+    if doc.status != PENDING:
+        raise StateError("Yalnızca inceleme bekleyen belgeler onaylanabilir.")
+    remaining = len(ValidatedDocument.model_validate_json(doc.validated_json).issues)
+    doc.status = APPROVED
+    audit(session, actor, "approved", doc.id, new=f"open_issues={remaining}")
+    session.commit()
+    return doc
+
+
+def reject(session: Session, doc: Document, actor: str, reason: str | None = None) -> Document:
+    if doc.status != PENDING:
+        raise StateError("Yalnızca inceleme bekleyen belgeler reddedilebilir.")
+    doc.status = REJECTED
+    audit(session, actor, "rejected", doc.id, new=reason)
+    session.commit()
+    return doc
+
+
+def stats(session: Session) -> dict:
+    count = lambda *where: session.scalar(  # noqa: E731
+        select(func.count()).select_from(Document).where(*where)
+    )
+    total = count()
+    failed = count(Document.status == FAILED)
+    processed = total - failed
+    auto = count(Document.status == AUTO_APPROVED)
+    avg = session.scalar(
+        select(func.avg(Document.processing_seconds)).where(Document.status != FAILED)
+    )
+    return {
+        "total": total,
+        "processed": processed,
+        "auto_approved": auto,
+        "auto_approval_rate": round(auto / processed, 4) if processed else 0.0,
+        "pending_review": count(Document.status == PENDING),
+        "approved_by_human": count(Document.status == APPROVED),
+        "rejected": count(Document.status == REJECTED),
+        "failed": failed,
+        "avg_processing_seconds": round(avg, 3) if avg is not None else 0.0,
+    }
