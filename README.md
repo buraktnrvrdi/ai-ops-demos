@@ -2,7 +2,7 @@
 
 Uluslararası ticaret / FMCG / lojistik operasyonları için iki **çalışan** yapay zekâ ve otomasyon demosu. Tüm veriler sentetiktir; "Marmara Gıda İthalat A.Ş." ve tedarikçileri uydurmadır.
 
-> **Durum:** Aşama 1/6 tamamlandı (iskelet, ortak LLM katmanı, mock modu, docker-compose, CI). Projeler sonraki aşamalarda eklenecek.
+> **Durum:** Aşama 3/6 tamamlandı (Proje 1: evrak işleme API, onay ekranı, dışa aktarma, eval). Proje 2 sonraki aşamalarda eklenecek. Bkz. [doc-processing/README.md](doc-processing/README.md).
 
 ## Problem → Çözüm → Sonuç
 
@@ -40,7 +40,7 @@ flowchart LR
 
 ```
 shared/          LLM client (OpenAI / Anthropic / mock) and PII masking
-doc-processing/  Project 1 (stage 2-3)
+doc-processing/  Project 1: document processing (API, review UI, eval)
 email-agent/     Project 2 (stage 4-5)
 sample-data/     Synthetic invoices, packing lists, e-mails
 tests/           Tests for shared code
@@ -53,6 +53,7 @@ make setup   # creates .venv (Python 3.12) and installs dependencies, copies .en
 make test    # pytest
 make lint    # ruff
 make up      # starts n8n (http://localhost:5678) and Mailpit (http://localhost:8025)
+make demo    # Project 1: generate samples, process them, then `make run` -> http://localhost:8000
 ```
 
 `LLM_PROVIDER=mock` (default) needs no API key. Set `LLM_PROVIDER=openai` or `anthropic` plus the matching key in `.env` to use a real model.
