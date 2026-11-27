@@ -1,0 +1,39 @@
+"""End-to-end processing of one PDF: extract -> validate -> review decision."""
+
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+from shared.llm import LLMClient, get_llm
+
+from . import mock_llm  # noqa: F401  (registers the mock handler for LLM_PROVIDER=mock)
+from .extract import extract_document
+from .schemas import ValidatedDocument
+from .validation import IsDuplicate, validate
+
+
+@dataclass
+class ProcessResult:
+    document: ValidatedDocument
+    source: str  # "text" | "vision"
+    provider: str
+    seconds: float
+
+
+def process_document(
+    path: Path,
+    llm: LLMClient | None = None,
+    is_duplicate: IsDuplicate | None = None,
+) -> ProcessResult:
+    llm = llm or get_llm()
+    started = time.perf_counter()
+    result = extract_document(Path(path), llm)
+    validated = validate(result.extraction, is_duplicate=is_duplicate)
+    return ProcessResult(
+        document=validated,
+        source=result.source,
+        provider=result.provider,
+        seconds=round(time.perf_counter() - started, 3),
+    )
