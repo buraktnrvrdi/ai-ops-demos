@@ -1,0 +1,28 @@
+# Stage 1: n8n + Mailpit. The `api` services (doc-processing, email-agent)
+# are added in later stages together with their Dockerfiles.
+services:
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports:
+      - "8025:8025" # web UI + HTTP API
+      - "1025:1025" # SMTP
+    environment:
+      MP_MAX_MESSAGES: 5000
+
+  n8n:
+    image: n8nio/n8n:1.70.3
+    ports:
+      - "5678:5678"
+    environment:
+      N8N_BASIC_AUTH_ACTIVE: "true"
+      N8N_BASIC_AUTH_USER: ${N8N_BASIC_AUTH_USER:-admin}
+      N8N_BASIC_AUTH_PASSWORD: ${N8N_BASIC_AUTH_PASSWORD:-change-me}
+      GENERIC_TIMEZONE: Europe/Istanbul
+      TZ: Europe/Istanbul
+    volumes:
+      - n8n_data:/home/node/.n8n
+    depends_on:
+      - mailpit
+
+volumes:
+  n8n_data:
