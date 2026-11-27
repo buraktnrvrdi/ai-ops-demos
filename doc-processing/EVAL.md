@@ -16,7 +16,7 @@
 | **Hatalı otomatik onay** (otomatik geçti ama en az 1 alan yanlış) | **0** |
 | Hatalı alan içeren belgelerin incelemeye gitme oranı | %100.0 (4/4) |
 | Gereksiz inceleme (tüm alanlar doğru ve belge kusursuz ama incelemeye düşen) | 2 |
-| Ortalama işlem süresi | 0.032 sn/belge |
+| Ortalama işlem süresi | 0.03 sn/belge |
 
 ## Bilinçli zorluklar: incelemeye düşme
 
@@ -69,5 +69,5 @@
 ## Notlar
 
 - Doğruluk, doğrulama **öncesi** ham çıkarım üzerinden ölçülür; ground truth belgede *basılı* değerlerdir (yanlış toplamlı faturada yanlış basılı toplam beklenir).
-- "İşaretlenme": yanlış alan doğrulama sorunu veya düşük güven nedeniyle inceleme listesinde yer alıyorsa yakalanmış sayılır.
+- Kusurlu belgeler (yanlış toplam, eksik alan, mükerrer) doğru çıkarılsa bile incelemeye   gitmelidir; bunlar "gereksiz inceleme" sayılmaz. Belirsiz ama doğru okunan değerler (ör. iki haneli yıl) gereksiz inceleme sayılır.
 - Veri sentetik ve küçüktür (30 belge); sonuçlar gerçek dünya dağılımını temsil etmez.
