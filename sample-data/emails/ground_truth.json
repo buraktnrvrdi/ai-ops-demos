@@ -1,0 +1,1334 @@
+[
+  {
+    "id": "mail_001",
+    "category": "odeme_finans",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "en",
+    "entities": {
+      "firma": [
+        "Nordic Fresh Distribution AB"
+      ],
+      "urun": [],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_002",
+    "category": "siparis",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Akdeniz Lojistik ve Ticaret A.Ş."
+      ],
+      "urun": [
+        "toz şeker"
+      ],
+      "miktar": [
+        "300 koli"
+      ],
+      "tarih": [
+        "23 Kasım 2026"
+      ],
+      "siparis_no": [
+        "SO-2026-6573"
+      ]
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_003",
+    "category": "bilgi",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [],
+      "urun": [],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": true,
+    "tags": [
+      "ambiguous"
+    ],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_004",
+    "category": "sikayet",
+    "secondary_category": "odeme_finans",
+    "priority": "acil",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Başkent Gıda Toptan Ltd. Şti."
+      ],
+      "urun": [],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": true,
+    "tags": [
+      "two_topics",
+      "angry"
+    ],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_005",
+    "category": "sevkiyat_gumruk",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "en",
+    "entities": {
+      "firma": [
+        "Bosphorus Foods Ltd"
+      ],
+      "urun": [
+        "extra virgin olive oil"
+      ],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": [
+        "PO-2026-4044"
+      ]
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_006",
+    "category": "odeme_finans",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Anadolu Market Zinciri A.Ş."
+      ],
+      "urun": [],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [
+      "attachment"
+    ],
+    "has_attachment": true
+  },
+  {
+    "id": "mail_007",
+    "category": "teklif_talebi",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Başkent Gıda Toptan Ltd. Şti."
+      ],
+      "urun": [
+        "toz şeker"
+      ],
+      "miktar": [
+        "500 koli"
+      ],
+      "tarih": [
+        "19 Kasım 2026"
+      ],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_008",
+    "category": "sevkiyat_gumruk",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Anadolu Market Zinciri A.Ş."
+      ],
+      "urun": [],
+      "miktar": [],
+      "tarih": [
+        "12 Kasım 2026"
+      ],
+      "siparis_no": [
+        "PO-2026-9423"
+      ]
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_009",
+    "category": "bilgi",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "en",
+    "entities": {
+      "firma": [],
+      "urun": [],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": true,
+    "tags": [
+      "ambiguous"
+    ],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_010",
+    "category": "bilgi",
+    "secondary_category": null,
+    "priority": "düşük",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Anadolu Market Zinciri A.Ş."
+      ],
+      "urun": [
+        "kahve çekirdeği"
+      ],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_011",
+    "category": "sikayet",
+    "secondary_category": null,
+    "priority": "acil",
+    "language": "en",
+    "entities": {
+      "firma": [
+        "Harbor Wholesale Inc."
+      ],
+      "urun": [],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": true,
+    "tags": [
+      "angry"
+    ],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_012",
+    "category": "bilgi",
+    "secondary_category": null,
+    "priority": "düşük",
+    "language": "en",
+    "entities": {
+      "firma": [
+        "Nordic Fresh Distribution AB"
+      ],
+      "urun": [],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_013",
+    "category": "sevkiyat_gumruk",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Akdeniz Lojistik ve Ticaret A.Ş."
+      ],
+      "urun": [],
+      "miktar": [],
+      "tarih": [
+        "8 Kasım 2026"
+      ],
+      "siparis_no": [
+        "SO-2026-4566"
+      ]
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_014",
+    "category": "teklif_talebi",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Anadolu Market Zinciri A.Ş."
+      ],
+      "urun": [
+        "sade bisküvi"
+      ],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_015",
+    "category": "spam",
+    "secondary_category": null,
+    "priority": "düşük",
+    "language": "tr",
+    "entities": {
+      "firma": [],
+      "urun": [],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [
+      "spam"
+    ],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_016",
+    "category": "spam",
+    "secondary_category": null,
+    "priority": "düşük",
+    "language": "tr",
+    "entities": {
+      "firma": [],
+      "urun": [],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [
+      "spam"
+    ],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_017",
+    "category": "siparis",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "en",
+    "entities": {
+      "firma": [
+        "Harbor Wholesale Inc."
+      ],
+      "urun": [
+        "sunflower oil"
+      ],
+      "miktar": [
+        "50 cartons"
+      ],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_018",
+    "category": "spam",
+    "secondary_category": null,
+    "priority": "düşük",
+    "language": "en",
+    "entities": {
+      "firma": [],
+      "urun": [],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [
+      "spam"
+    ],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_019",
+    "category": "sevkiyat_gumruk",
+    "secondary_category": null,
+    "priority": "acil",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Başkent Gıda Toptan Ltd. Şti."
+      ],
+      "urun": [],
+      "miktar": [],
+      "tarih": [
+        "21 Kasım 2026"
+      ],
+      "siparis_no": [
+        "PO-2026-7868"
+      ]
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_020",
+    "category": "siparis",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "en",
+    "entities": {
+      "firma": [
+        "Bosphorus Foods Ltd"
+      ],
+      "urun": [
+        "hazelnut kernels"
+      ],
+      "miktar": [
+        "300 cartons"
+      ],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_021",
+    "category": "teklif_talebi",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Anadolu Market Zinciri A.Ş."
+      ],
+      "urun": [
+        "kahve çekirdeği"
+      ],
+      "miktar": [
+        "50 palet"
+      ],
+      "tarih": [
+        "21 Aralık 2026"
+      ],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_022",
+    "category": "teklif_talebi",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Anadolu Market Zinciri A.Ş."
+      ],
+      "urun": [
+        "toz şeker"
+      ],
+      "miktar": [
+        "80 koli"
+      ],
+      "tarih": [
+        "25 Kasım 2026"
+      ],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_023",
+    "category": "sikayet",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Anadolu Market Zinciri A.Ş."
+      ],
+      "urun": [
+        "fındık içi"
+      ],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": [
+        "PO-2026-7755"
+      ]
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_024",
+    "category": "sevkiyat_gumruk",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Karadeniz Dağıtım A.Ş."
+      ],
+      "urun": [],
+      "miktar": [],
+      "tarih": [
+        "6 Aralık 2026"
+      ],
+      "siparis_no": [
+        "SO-2026-4006"
+      ]
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_025",
+    "category": "sikayet",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "en",
+    "entities": {
+      "firma": [
+        "Bosphorus Foods Ltd"
+      ],
+      "urun": [
+        "tomato paste"
+      ],
+      "miktar": [
+        "120 cartons"
+      ],
+      "tarih": [],
+      "siparis_no": [
+        "PO-2026-8711"
+      ]
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_026",
+    "category": "teklif_talebi",
+    "secondary_category": null,
+    "priority": "acil",
+    "language": "en",
+    "entities": {
+      "firma": [
+        "Bosphorus Foods Ltd"
+      ],
+      "urun": [
+        "hazelnut kernels"
+      ],
+      "miktar": [
+        "80 pallets"
+      ],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_027",
+    "category": "odeme_finans",
+    "secondary_category": null,
+    "priority": "düşük",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Karadeniz Dağıtım A.Ş."
+      ],
+      "urun": [],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_028",
+    "category": "sikayet",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Anadolu Market Zinciri A.Ş."
+      ],
+      "urun": [
+        "sade bisküvi"
+      ],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": [
+        "PO-2026-5279"
+      ]
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_029",
+    "category": "odeme_finans",
+    "secondary_category": null,
+    "priority": "düşük",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Başkent Gıda Toptan Ltd. Şti."
+      ],
+      "urun": [],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_030",
+    "category": "sikayet",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Akdeniz Lojistik ve Ticaret A.Ş."
+      ],
+      "urun": [
+        "toz şeker"
+      ],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_031",
+    "category": "sevkiyat_gumruk",
+    "secondary_category": null,
+    "priority": "acil",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Akdeniz Lojistik ve Ticaret A.Ş."
+      ],
+      "urun": [],
+      "miktar": [],
+      "tarih": [
+        "7 Kasım 2026"
+      ],
+      "siparis_no": [
+        "SO-2026-1035"
+      ]
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_032",
+    "category": "teklif_talebi",
+    "secondary_category": "sevkiyat_gumruk",
+    "priority": "normal",
+    "language": "en",
+    "entities": {
+      "firma": [
+        "Atlas Trading GmbH"
+      ],
+      "urun": [
+        "spaghetti pasta"
+      ],
+      "miktar": [
+        "10 pallets"
+      ],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": true,
+    "tags": [
+      "two_topics"
+    ],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_033",
+    "category": "odeme_finans",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Başkent Gıda Toptan Ltd. Şti."
+      ],
+      "urun": [],
+      "miktar": [],
+      "tarih": [
+        "6 Aralık 2026"
+      ],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_034",
+    "category": "odeme_finans",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Anadolu Market Zinciri A.Ş."
+      ],
+      "urun": [],
+      "miktar": [],
+      "tarih": [
+        "21 Aralık 2026"
+      ],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_035",
+    "category": "teklif_talebi",
+    "secondary_category": null,
+    "priority": "acil",
+    "language": "en",
+    "entities": {
+      "firma": [
+        "Nordic Fresh Distribution AB"
+      ],
+      "urun": [
+        "spaghetti pasta"
+      ],
+      "miktar": [
+        "300 pallets"
+      ],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_036",
+    "category": "siparis",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Başkent Gıda Toptan Ltd. Şti."
+      ],
+      "urun": [],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [
+      "attachment"
+    ],
+    "has_attachment": true
+  },
+  {
+    "id": "mail_037",
+    "category": "spam",
+    "secondary_category": null,
+    "priority": "düşük",
+    "language": "en",
+    "entities": {
+      "firma": [],
+      "urun": [],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [
+      "spam"
+    ],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_038",
+    "category": "teklif_talebi",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Akdeniz Lojistik ve Ticaret A.Ş."
+      ],
+      "urun": [
+        "toz şeker"
+      ],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_039",
+    "category": "teklif_talebi",
+    "secondary_category": null,
+    "priority": "acil",
+    "language": "en",
+    "entities": {
+      "firma": [
+        "Nordic Fresh Distribution AB"
+      ],
+      "urun": [
+        "spaghetti pasta"
+      ],
+      "miktar": [
+        "80 cartons"
+      ],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_040",
+    "category": "siparis",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Başkent Gıda Toptan Ltd. Şti."
+      ],
+      "urun": [
+        "fındık içi"
+      ],
+      "miktar": [
+        "300 palet"
+      ],
+      "tarih": [
+        "20 Aralık 2026"
+      ],
+      "siparis_no": [
+        "SO-2026-6930"
+      ]
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_041",
+    "category": "siparis",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Akdeniz Lojistik ve Ticaret A.Ş."
+      ],
+      "urun": [
+        "ayçiçek yağı"
+      ],
+      "miktar": [
+        "50 palet"
+      ],
+      "tarih": [
+        "18 Kasım 2026"
+      ],
+      "siparis_no": [
+        "PO-2026-5889"
+      ]
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_042",
+    "category": "siparis",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Başkent Gıda Toptan Ltd. Şti."
+      ],
+      "urun": [
+        "domates salçası"
+      ],
+      "miktar": [
+        "300 koli"
+      ],
+      "tarih": [
+        "25 Kasım 2026"
+      ],
+      "siparis_no": [
+        "SO-2026-2133"
+      ]
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_043",
+    "category": "sevkiyat_gumruk",
+    "secondary_category": null,
+    "priority": "acil",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Anadolu Market Zinciri A.Ş."
+      ],
+      "urun": [],
+      "miktar": [],
+      "tarih": [
+        "16 Aralık 2026"
+      ],
+      "siparis_no": [
+        "PO-2026-2612"
+      ]
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_044",
+    "category": "spam",
+    "secondary_category": null,
+    "priority": "düşük",
+    "language": "tr",
+    "entities": {
+      "firma": [],
+      "urun": [],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [
+      "spam"
+    ],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_045",
+    "category": "siparis",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Akdeniz Lojistik ve Ticaret A.Ş."
+      ],
+      "urun": [
+        "beyaz peynir"
+      ],
+      "miktar": [
+        "120 palet"
+      ],
+      "tarih": [
+        "19 Kasım 2026"
+      ],
+      "siparis_no": [
+        "PO-2026-6107"
+      ]
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_046",
+    "category": "sikayet",
+    "secondary_category": null,
+    "priority": "acil",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Akdeniz Lojistik ve Ticaret A.Ş."
+      ],
+      "urun": [
+        "bisküvi",
+        "makarna"
+      ],
+      "miktar": [
+        "200 koli"
+      ],
+      "tarih": [],
+      "siparis_no": [
+        "SO-2026-7788"
+      ]
+    },
+    "needs_human_expected": true,
+    "tags": [
+      "angry"
+    ],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_047",
+    "category": "sevkiyat_gumruk",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "en",
+    "entities": {
+      "firma": [
+        "Atlas Trading GmbH"
+      ],
+      "urun": [
+        "sunflower oil"
+      ],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": [
+        "PO-2026-2528"
+      ]
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_048",
+    "category": "bilgi",
+    "secondary_category": null,
+    "priority": "düşük",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Karadeniz Dağıtım A.Ş."
+      ],
+      "urun": [],
+      "miktar": [],
+      "tarih": [
+        "14 Aralık 2026"
+      ],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_049",
+    "category": "bilgi",
+    "secondary_category": null,
+    "priority": "düşük",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Akdeniz Lojistik ve Ticaret A.Ş."
+      ],
+      "urun": [
+        "beyaz peynir"
+      ],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_050",
+    "category": "bilgi",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [],
+      "urun": [],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": true,
+    "tags": [
+      "ambiguous"
+    ],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_051",
+    "category": "sevkiyat_gumruk",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "en",
+    "entities": {
+      "firma": [
+        "Atlas Trading GmbH"
+      ],
+      "urun": [],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [
+      "attachment"
+    ],
+    "has_attachment": true
+  },
+  {
+    "id": "mail_052",
+    "category": "sevkiyat_gumruk",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "en",
+    "entities": {
+      "firma": [
+        "Harbor Wholesale Inc."
+      ],
+      "urun": [
+        "hazelnut kernels"
+      ],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": [
+        "SO-2026-7669"
+      ]
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_053",
+    "category": "teklif_talebi",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Karadeniz Dağıtım A.Ş."
+      ],
+      "urun": [
+        "domates salçası"
+      ],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_054",
+    "category": "spam",
+    "secondary_category": null,
+    "priority": "düşük",
+    "language": "en",
+    "entities": {
+      "firma": [],
+      "urun": [],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [
+      "spam"
+    ],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_055",
+    "category": "siparis",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "en",
+    "entities": {
+      "firma": [
+        "Harbor Wholesale Inc."
+      ],
+      "urun": [
+        "extra virgin olive oil"
+      ],
+      "miktar": [
+        "50 cartons"
+      ],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_056",
+    "category": "siparis",
+    "secondary_category": "odeme_finans",
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Anadolu Market Zinciri A.Ş."
+      ],
+      "urun": [
+        "sızma zeytinyağı"
+      ],
+      "miktar": [
+        "400 koli"
+      ],
+      "tarih": [],
+      "siparis_no": [
+        "PO-2026-5521"
+      ]
+    },
+    "needs_human_expected": true,
+    "tags": [
+      "two_topics"
+    ],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_057",
+    "category": "odeme_finans",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "en",
+    "entities": {
+      "firma": [
+        "Nordic Fresh Distribution AB"
+      ],
+      "urun": [],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [
+      "attachment"
+    ],
+    "has_attachment": true
+  },
+  {
+    "id": "mail_058",
+    "category": "sikayet",
+    "secondary_category": null,
+    "priority": "acil",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Karadeniz Dağıtım A.Ş."
+      ],
+      "urun": [],
+      "miktar": [
+        "3 hafta"
+      ],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": true,
+    "tags": [
+      "angry"
+    ],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_059",
+    "category": "odeme_finans",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "en",
+    "entities": {
+      "firma": [
+        "Harbor Wholesale Inc."
+      ],
+      "urun": [],
+      "miktar": [],
+      "tarih": [],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  },
+  {
+    "id": "mail_060",
+    "category": "odeme_finans",
+    "secondary_category": null,
+    "priority": "normal",
+    "language": "tr",
+    "entities": {
+      "firma": [
+        "Başkent Gıda Toptan Ltd. Şti."
+      ],
+      "urun": [],
+      "miktar": [],
+      "tarih": [
+        "27 Aralık 2026"
+      ],
+      "siparis_no": []
+    },
+    "needs_human_expected": false,
+    "tags": [],
+    "has_attachment": false
+  }
+]

@@ -1,0 +1,622 @@
+[
+  {
+    "id": "mail_001",
+    "message_id": "<mail_001@sample.example>",
+    "received_at": "2026-11-16T10:47:00",
+    "from": "Emma Brown <emma@nordicfresh.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Payment remittance",
+    "body": "Hello,\n\nWe sent the bank transfer today. It went to IBAN TR12 3456 7890 1234 5678 9012 34. You can reach me at +90 532 000 00 01 for questions.\n\nKind regards,\nEmma Brown\nNordic Fresh Distribution AB",
+    "attachments": []
+  },
+  {
+    "id": "mail_002",
+    "message_id": "<mail_002@sample.example>",
+    "received_at": "2026-11-16T15:28:00",
+    "from": "Burcu Şahin <burcu@akdenizlojistik.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Tekrar sipariş SO-2026-6573",
+    "body": "Merhaba,\n\nGeçen siparişimizin aynısını tekrarlamak istiyoruz: 300 koli toz şeker, referans SO-2026-6573. Teslim tarihi 23 Kasım 2026 olabilir mi?\n\nTeşekkürler,\nBurcu Şahin\nAkdeniz Lojistik ve Ticaret A.Ş.",
+    "attachments": []
+  },
+  {
+    "id": "mail_003",
+    "message_id": "<mail_003@sample.example>",
+    "received_at": "2026-11-16T12:48:00",
+    "from": "Ahmet Yılmaz <ahmet@anadolumarket.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Rica",
+    "body": "Gerekli işlemi yapabilirseniz seviniriz, teşekkürler.\n\nAhmet Yılmaz",
+    "attachments": []
+  },
+  {
+    "id": "mail_004",
+    "message_id": "<mail_004@sample.example>",
+    "received_at": "2026-11-16T11:53:00",
+    "from": "Mehmet Kaya <mehmet@baskentgida.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Hasarlı palet ve iade ödemesi",
+    "body": "Merhaba,\n\nSON PARTİDE paletlerin yarısı hasarlı geldi, bu kabul edilemez. Hasar bedelinin iadesini bugün hesabımıza yatırmazsanız ödemelerimizi durduracağız.\n\nMehmet Kaya\nBaşkent Gıda Toptan Ltd. Şti.",
+    "attachments": []
+  },
+  {
+    "id": "mail_005",
+    "message_id": "<mail_005@sample.example>",
+    "received_at": "2026-11-16T12:49:00",
+    "from": "John Miller <john@bosphorusfoods.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Documents needed for customs declaration",
+    "body": "Hello,\n\nFor the import of extra virgin olive oil we need the HS code and the certificate of origin for the customs declaration. Reference: PO-2026-4044. Authorised person ID (TCKN): 10000000146, phone: +90 532 000 00 01.\n\nRegards,\nJohn Miller\nBosphorus Foods Ltd",
+    "attachments": []
+  },
+  {
+    "id": "mail_006",
+    "message_id": "<mail_006@sample.example>",
+    "received_at": "2026-11-16T16:31:00",
+    "from": "Elif Demir <elif@anadolumarket.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Fatura ektedir",
+    "body": "Merhaba,\n\nEkte ticari faturamızı gönderiyoruz. Faturanın ödeme planını bize iletmenizi rica ederiz.\n\nİyi çalışmalar,\nElif Demir\nAnadolu Market Zinciri A.Ş.",
+    "attachments": [
+      {
+        "filename": "doc_08_commercial_invoice.pdf",
+        "source_document": "documents/doc_08_commercial_invoice.pdf"
+      }
+    ]
+  },
+  {
+    "id": "mail_007",
+    "message_id": "<mail_007@sample.example>",
+    "received_at": "2026-11-16T11:17:00",
+    "from": "Can Aydın <can@baskentgida.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Fiyat teklifi talebi - toz şeker",
+    "body": "Merhaba,\n\nBaşkent Gıda Toptan Ltd. Şti. olarak toz şeker için 500 koli bazında fiyat teklifi almak istiyoruz. EXW Genoa teslim koşuluyla 19 Kasım 2026 tarihine kadar dönüş yapabilir misiniz?\n\nİyi çalışmalar,\nCan Aydın\nBaşkent Gıda Toptan Ltd. Şti.",
+    "attachments": []
+  },
+  {
+    "id": "mail_008",
+    "message_id": "<mail_008@sample.example>",
+    "received_at": "2026-11-16T15:04:00",
+    "from": "Ahmet Yılmaz <ahmet@anadolumarket.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Konteyner MSKU5672073 ETA güncellemesi",
+    "body": "Merhaba,\n\nPO-2026-9423 siparişine ait MSKU5672073 numaralı konteynerin varış tarihi 12 Kasım 2026 olarak güncellendi. Mersin limanında gümrük işlemleri için belgeleri hazır tutmanızı rica ederiz.\n\nAhmet Yılmaz\nAnadolu Market Zinciri A.Ş.",
+    "attachments": []
+  },
+  {
+    "id": "mail_009",
+    "message_id": "<mail_009@sample.example>",
+    "received_at": "2026-11-17T12:15:00",
+    "from": "Emma Brown <emma@bosphorusfoods.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Follow up",
+    "body": "Hi,\n\nJust following up on my previous message. Please advise.\n\nThanks,\nEmma Brown",
+    "attachments": []
+  },
+  {
+    "id": "mail_010",
+    "message_id": "<mail_010@sample.example>",
+    "received_at": "2026-11-17T12:21:00",
+    "from": "Ahmet Yılmaz <ahmet@anadolumarket.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Sertifika bilgisi",
+    "body": "Merhaba,\n\nkahve çekirdeği için Helal ve ISO 22000 sertifikalarınızın bir kopyasını paylaşabilir misiniz?\n\nTeşekkürler,\nAhmet Yılmaz\nAnadolu Market Zinciri A.Ş.",
+    "attachments": []
+  },
+  {
+    "id": "mail_011",
+    "message_id": "<mail_011@sample.example>",
+    "received_at": "2026-11-17T13:57:00",
+    "from": "John Miller <john@harborwholesale.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Completely unacceptable service",
+    "body": "This is the THIRD time the delivery is late and nobody answers my emails. This is completely unacceptable. If this is not fixed today I will cancel our contract.\n\nJohn Miller\nHarbor Wholesale Inc.",
+    "attachments": []
+  },
+  {
+    "id": "mail_012",
+    "message_id": "<mail_012@sample.example>",
+    "received_at": "2026-11-17T16:05:00",
+    "from": "Anna Rossi <anna@nordicfresh.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Information about your product catalogue",
+    "body": "Hello,\n\nI would like some information about your product catalogue and packaging options.\n\nBest,\nAnna Rossi\nNordic Fresh Distribution AB",
+    "attachments": []
+  },
+  {
+    "id": "mail_013",
+    "message_id": "<mail_013@sample.example>",
+    "received_at": "2026-11-17T10:09:00",
+    "from": "Mehmet Kaya <mehmet@akdenizlojistik.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Konteyner MSKU2022698 ETA güncellemesi",
+    "body": "Merhaba,\n\nSO-2026-4566 siparişine ait MSKU2022698 numaralı konteynerin varış tarihi 8 Kasım 2026 olarak güncellendi. Mersin limanında gümrük işlemleri için belgeleri hazır tutmanızı rica ederiz.\n\nMehmet Kaya\nAkdeniz Lojistik ve Ticaret A.Ş.",
+    "attachments": []
+  },
+  {
+    "id": "mail_014",
+    "message_id": "<mail_014@sample.example>",
+    "received_at": "2026-11-17T11:24:00",
+    "from": "Elif Demir <elif@anadolumarket.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Güncel fiyat listesi",
+    "body": "Merhaba,\n\nsade bisküvi dahil ürün gruplarınızın güncel fiyat listesini ve minimum sipariş miktarlarını paylaşabilir misiniz?\n\nTeşekkürler,\nElif Demir\nAnadolu Market Zinciri A.Ş.",
+    "attachments": []
+  },
+  {
+    "id": "mail_015",
+    "message_id": "<mail_015@sample.example>",
+    "received_at": "2026-11-17T10:45:00",
+    "from": "Prize Center <win@lucky-draw.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Tebrikler! 50.000 TL ödül kazandınız",
+    "body": "Tebrikler, çekilişimizi kazandınız! Ödülünüzü almak için hemen bağlantıya tıklayıp kart bilgilerinizi girin.",
+    "attachments": []
+  },
+  {
+    "id": "mail_016",
+    "message_id": "<mail_016@sample.example>",
+    "received_at": "2026-11-18T11:04:00",
+    "from": "SEO Boost <hello@rankfast.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Web sitenizi Google'da 1. sıraya çıkaralım!",
+    "body": "Merhaba, SEO paketlerimizle sitenizi garanti 1. sıraya taşıyoruz. %100 ücretsiz analiz için hemen tıklayın! Aboneliği iptal etmek için buraya tıklayın.",
+    "attachments": []
+  },
+  {
+    "id": "mail_017",
+    "message_id": "<mail_017@sample.example>",
+    "received_at": "2026-11-18T14:26:00",
+    "from": "Lukas Weber <lukas@harborwholesale.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "New order - Harbor Wholesale Inc.",
+    "body": "Hi,\n\nWe would like to place an order for 50 cartons of sunflower oil. Could you confirm availability and send the order form?\n\nRegards,\nLukas Weber\nHarbor Wholesale Inc.",
+    "attachments": []
+  },
+  {
+    "id": "mail_018",
+    "message_id": "<mail_018@sample.example>",
+    "received_at": "2026-11-18T13:34:00",
+    "from": "SEO Boost <hello@rankfast.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Rank #1 on Google - guaranteed backlinks",
+    "body": "Hello, our SEO packages guarantee page-one rankings with 10,000 backlinks. Limited time offer, click here for a 100% free audit. Unsubscribe here.",
+    "attachments": []
+  },
+  {
+    "id": "mail_019",
+    "message_id": "<mail_019@sample.example>",
+    "received_at": "2026-11-18T15:26:00",
+    "from": "Zeynep Çelik <zeynep@baskentgida.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Sevkiyat gecikti - demuraj riski PO-2026-7868",
+    "body": "Merhaba,\n\nPO-2026-7868 sevkiyatı limanda bekliyor, 21 Kasım 2026 tarihinden itibaren demuraj başlayacak. Gümrük çıkışı için acil aksiyon gerekiyor.\n\nZeynep Çelik\nBaşkent Gıda Toptan Ltd. Şti.",
+    "attachments": []
+  },
+  {
+    "id": "mail_020",
+    "message_id": "<mail_020@sample.example>",
+    "received_at": "2026-11-18T08:13:00",
+    "from": "Sara Lindqvist <sara@bosphorusfoods.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "New order - Bosphorus Foods Ltd",
+    "body": "Hi,\n\nWe would like to place an order for 300 cartons of hazelnut kernels. Could you confirm availability and send the order form?\n\nRegards,\nSara Lindqvist\nBosphorus Foods Ltd",
+    "attachments": []
+  },
+  {
+    "id": "mail_021",
+    "message_id": "<mail_021@sample.example>",
+    "received_at": "2026-11-18T14:24:00",
+    "from": "Ahmet Yılmaz <ahmet@anadolumarket.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Fiyat teklifi talebi - kahve çekirdeği",
+    "body": "Merhaba,\n\nAnadolu Market Zinciri A.Ş. olarak kahve çekirdeği için 50 palet bazında fiyat teklifi almak istiyoruz. EXW Genoa teslim koşuluyla 21 Aralık 2026 tarihine kadar dönüş yapabilir misiniz?\n\nİyi çalışmalar,\nAhmet Yılmaz\nAnadolu Market Zinciri A.Ş.",
+    "attachments": []
+  },
+  {
+    "id": "mail_022",
+    "message_id": "<mail_022@sample.example>",
+    "received_at": "2026-11-18T17:44:00",
+    "from": "Ahmet Yılmaz <ahmet@anadolumarket.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Fiyat teklifi talebi - toz şeker",
+    "body": "Merhaba,\n\nAnadolu Market Zinciri A.Ş. olarak toz şeker için 80 koli bazında fiyat teklifi almak istiyoruz. CIF Mersin teslim koşuluyla 25 Kasım 2026 tarihine kadar dönüş yapabilir misiniz?\n\nİyi çalışmalar,\nAhmet Yılmaz\nAnadolu Market Zinciri A.Ş.",
+    "attachments": []
+  },
+  {
+    "id": "mail_023",
+    "message_id": "<mail_023@sample.example>",
+    "received_at": "2026-11-18T08:54:00",
+    "from": "Mehmet Kaya <mehmet@anadolumarket.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Hasarlı ürün teslimatı - PO-2026-7755",
+    "body": "Merhaba,\n\nPO-2026-7755 numaralı siparişte gelen paletlerde (fındık içi) hasar tespit ettik. Fotoğraflar ektedir. Konuyla ilgili çözüm bekliyoruz.\n\nSaygılar,\nMehmet Kaya\nAnadolu Market Zinciri A.Ş.",
+    "attachments": []
+  },
+  {
+    "id": "mail_024",
+    "message_id": "<mail_024@sample.example>",
+    "received_at": "2026-11-19T17:24:00",
+    "from": "Ahmet Yılmaz <ahmet@karadenizdagitim.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Konteyner MSKU8761611 ETA güncellemesi",
+    "body": "Merhaba,\n\nSO-2026-4006 siparişine ait MSKU8761611 numaralı konteynerin varış tarihi 6 Aralık 2026 olarak güncellendi. Mersin limanında gümrük işlemleri için belgeleri hazır tutmanızı rica ederiz.\n\nAhmet Yılmaz\nKaradeniz Dağıtım A.Ş.",
+    "attachments": []
+  },
+  {
+    "id": "mail_025",
+    "message_id": "<mail_025@sample.example>",
+    "received_at": "2026-11-19T15:00:00",
+    "from": "Emma Brown <emma@bosphorusfoods.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Complaint: incomplete delivery",
+    "body": "Hello,\n\nOrder PO-2026-8711 was delivered with fewer units than the 120 cartons of tomato paste ordered. We are not satisfied; please send the missing items.\n\nEmma Brown\nBosphorus Foods Ltd",
+    "attachments": []
+  },
+  {
+    "id": "mail_026",
+    "message_id": "<mail_026@sample.example>",
+    "received_at": "2026-11-19T13:19:00",
+    "from": "Anna Rossi <anna@bosphorusfoods.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "URGENT quote needed: hazelnut kernels",
+    "body": "Hi,\n\nWe need a price quote for 80 pallets of hazelnut kernels by tomorrow morning for a tender. Please reply as soon as possible.\n\nBest regards,\nAnna Rossi\nBosphorus Foods Ltd",
+    "attachments": []
+  },
+  {
+    "id": "mail_027",
+    "message_id": "<mail_027@sample.example>",
+    "received_at": "2026-11-19T14:54:00",
+    "from": "Elif Demir <elif@karadenizdagitim.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Hesap ekstresi talebi",
+    "body": "Merhaba,\n\nYıl sonu mutabakatı için cari hesap ekstrenizi gönderebilir misiniz?\n\nTeşekkürler,\nElif Demir\nKaradeniz Dağıtım A.Ş.",
+    "attachments": []
+  },
+  {
+    "id": "mail_028",
+    "message_id": "<mail_028@sample.example>",
+    "received_at": "2026-11-19T14:34:00",
+    "from": "Mehmet Kaya <mehmet@anadolumarket.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Hasarlı ürün teslimatı - PO-2026-5279",
+    "body": "Merhaba,\n\nPO-2026-5279 numaralı siparişte gelen paletlerde (sade bisküvi) hasar tespit ettik. Fotoğraflar ektedir. Konuyla ilgili çözüm bekliyoruz.\n\nSaygılar,\nMehmet Kaya\nAnadolu Market Zinciri A.Ş.",
+    "attachments": []
+  },
+  {
+    "id": "mail_029",
+    "message_id": "<mail_029@sample.example>",
+    "received_at": "2026-11-19T16:51:00",
+    "from": "Can Aydın <can@baskentgida.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Hesap ekstresi talebi",
+    "body": "Merhaba,\n\nYıl sonu mutabakatı için cari hesap ekstrenizi gönderebilir misiniz?\n\nTeşekkürler,\nCan Aydın\nBaşkent Gıda Toptan Ltd. Şti.",
+    "attachments": []
+  },
+  {
+    "id": "mail_030",
+    "message_id": "<mail_030@sample.example>",
+    "received_at": "2026-11-19T17:57:00",
+    "from": "Mehmet Kaya <mehmet@akdenizlojistik.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Kalite şikayeti: toz şeker",
+    "body": "Merhaba,\n\nSon partideki toz şeker ürününde kalite sorunu var, raf ömrü beklenenden çok kısa. Bu durum müşterilerimizden şikayet almamıza neden oldu.\n\nSaygılar,\nMehmet Kaya\nAkdeniz Lojistik ve Ticaret A.Ş.",
+    "attachments": []
+  },
+  {
+    "id": "mail_031",
+    "message_id": "<mail_031@sample.example>",
+    "received_at": "2026-11-20T11:31:00",
+    "from": "Zeynep Çelik <zeynep@akdenizlojistik.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Sevkiyat gecikti - demuraj riski SO-2026-1035",
+    "body": "Merhaba,\n\nSO-2026-1035 sevkiyatı limanda bekliyor, 7 Kasım 2026 tarihinden itibaren demuraj başlayacak. Gümrük çıkışı için acil aksiyon gerekiyor.\n\nZeynep Çelik\nAkdeniz Lojistik ve Ticaret A.Ş.",
+    "attachments": []
+  },
+  {
+    "id": "mail_032",
+    "message_id": "<mail_032@sample.example>",
+    "received_at": "2026-11-20T11:17:00",
+    "from": "Lukas Weber <lukas@atlas-trading.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Quote request and shipping question",
+    "body": "Hello,\n\nPlease quote 10 pallets of spaghetti pasta CIF Mersin. Also, can you arrange customs clearance and the container shipment for us, or do we need our own broker?\n\nRegards,\nLukas Weber\nAtlas Trading GmbH",
+    "attachments": []
+  },
+  {
+    "id": "mail_033",
+    "message_id": "<mail_033@sample.example>",
+    "received_at": "2026-11-20T14:31:00",
+    "from": "Can Aydın <can@baskentgida.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Vadesi gelen fatura hatırlatması",
+    "body": "Merhaba,\n\nVadesi 6 Aralık 2026 tarihinde dolan faturalarımızla ilgili ödeme planınızı paylaşmanızı rica ederiz.\n\nSaygılar,\nCan Aydın\nBaşkent Gıda Toptan Ltd. Şti.",
+    "attachments": []
+  },
+  {
+    "id": "mail_034",
+    "message_id": "<mail_034@sample.example>",
+    "received_at": "2026-11-20T08:24:00",
+    "from": "Ahmet Yılmaz <ahmet@anadolumarket.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Vadesi gelen fatura hatırlatması",
+    "body": "Merhaba,\n\nVadesi 21 Aralık 2026 tarihinde dolan faturalarımızla ilgili ödeme planınızı paylaşmanızı rica ederiz.\n\nSaygılar,\nAhmet Yılmaz\nAnadolu Market Zinciri A.Ş.",
+    "attachments": []
+  },
+  {
+    "id": "mail_035",
+    "message_id": "<mail_035@sample.example>",
+    "received_at": "2026-11-20T13:42:00",
+    "from": "Emma Brown <emma@nordicfresh.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "URGENT quote needed: spaghetti pasta",
+    "body": "Hi,\n\nWe need a price quote for 300 pallets of spaghetti pasta by tomorrow morning for a tender. Please reply as soon as possible.\n\nBest regards,\nEmma Brown\nNordic Fresh Distribution AB",
+    "attachments": []
+  },
+  {
+    "id": "mail_036",
+    "message_id": "<mail_036@sample.example>",
+    "received_at": "2026-11-20T14:46:00",
+    "from": "Mehmet Kaya <mehmet@baskentgida.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Proforma onayı - siparişi başlatabilirsiniz",
+    "body": "Merhaba,\n\nEkteki proforma faturayı onayladık, siparişi başlatabilirsiniz.\n\nSaygılar,\nMehmet Kaya\nBaşkent Gıda Toptan Ltd. Şti.",
+    "attachments": [
+      {
+        "filename": "doc_03_proforma_invoice.pdf",
+        "source_document": "documents/doc_03_proforma_invoice.pdf"
+      }
+    ]
+  },
+  {
+    "id": "mail_037",
+    "message_id": "<mail_037@sample.example>",
+    "received_at": "2026-11-20T10:53:00",
+    "from": "SEO Boost <hello@rankfast.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Easy profit with bitcoin",
+    "body": "Earn 5% daily with crypto investments! Sign up now for loan and bitcoin opportunities, limited spots.",
+    "attachments": []
+  },
+  {
+    "id": "mail_038",
+    "message_id": "<mail_038@sample.example>",
+    "received_at": "2026-11-20T15:58:00",
+    "from": "Burcu Şahin <burcu@akdenizlojistik.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Güncel fiyat listesi",
+    "body": "Merhaba,\n\ntoz şeker dahil ürün gruplarınızın güncel fiyat listesini ve minimum sipariş miktarlarını paylaşabilir misiniz?\n\nTeşekkürler,\nBurcu Şahin\nAkdeniz Lojistik ve Ticaret A.Ş.",
+    "attachments": []
+  },
+  {
+    "id": "mail_039",
+    "message_id": "<mail_039@sample.example>",
+    "received_at": "2026-11-21T10:39:00",
+    "from": "John Miller <john@nordicfresh.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "URGENT quote needed: spaghetti pasta",
+    "body": "Hi,\n\nWe need a price quote for 80 cartons of spaghetti pasta by tomorrow morning for a tender. Please reply as soon as possible.\n\nBest regards,\nJohn Miller\nNordic Fresh Distribution AB",
+    "attachments": []
+  },
+  {
+    "id": "mail_040",
+    "message_id": "<mail_040@sample.example>",
+    "received_at": "2026-11-21T16:01:00",
+    "from": "Can Aydın <can@baskentgida.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Sipariş onayı SO-2026-6930",
+    "body": "Merhaba,\n\nSO-2026-6930 numaralı siparişimizi (300 palet fındık içi) onaylıyoruz. Teslimat 20 Aralık 2026 tarihinde yapılacak şekilde planlanmasını rica ederiz.\n\nİyi çalışmalar,\nCan Aydın\nBaşkent Gıda Toptan Ltd. Şti.",
+    "attachments": []
+  },
+  {
+    "id": "mail_041",
+    "message_id": "<mail_041@sample.example>",
+    "received_at": "2026-11-21T14:37:00",
+    "from": "Elif Demir <elif@akdenizlojistik.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Sipariş onayı PO-2026-5889",
+    "body": "Merhaba,\n\nPO-2026-5889 numaralı siparişimizi (50 palet ayçiçek yağı) onaylıyoruz. Teslimat 18 Kasım 2026 tarihinde yapılacak şekilde planlanmasını rica ederiz.\n\nİyi çalışmalar,\nElif Demir\nAkdeniz Lojistik ve Ticaret A.Ş.",
+    "attachments": []
+  },
+  {
+    "id": "mail_042",
+    "message_id": "<mail_042@sample.example>",
+    "received_at": "2026-11-21T17:42:00",
+    "from": "Ahmet Yılmaz <ahmet@baskentgida.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Tekrar sipariş SO-2026-2133",
+    "body": "Merhaba,\n\nGeçen siparişimizin aynısını tekrarlamak istiyoruz: 300 koli domates salçası, referans SO-2026-2133. Teslim tarihi 25 Kasım 2026 olabilir mi?\n\nTeşekkürler,\nAhmet Yılmaz\nBaşkent Gıda Toptan Ltd. Şti.",
+    "attachments": []
+  },
+  {
+    "id": "mail_043",
+    "message_id": "<mail_043@sample.example>",
+    "received_at": "2026-11-21T08:05:00",
+    "from": "Can Aydın <can@anadolumarket.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Sevkiyat gecikti - demuraj riski PO-2026-2612",
+    "body": "Merhaba,\n\nPO-2026-2612 sevkiyatı limanda bekliyor, 16 Aralık 2026 tarihinden itibaren demuraj başlayacak. Gümrük çıkışı için acil aksiyon gerekiyor.\n\nCan Aydın\nAnadolu Market Zinciri A.Ş.",
+    "attachments": []
+  },
+  {
+    "id": "mail_044",
+    "message_id": "<mail_044@sample.example>",
+    "received_at": "2026-11-21T14:08:00",
+    "from": "SEO Boost <hello@rankfast.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Hesabınız askıya alınacak - doğrulayın",
+    "body": "Güvenlik nedeniyle hesabınız 24 saat içinde askıya alınacaktır. Hesabınızı doğrulamak için bağlantıya tıklayıp şifrenizi girin.",
+    "attachments": []
+  },
+  {
+    "id": "mail_045",
+    "message_id": "<mail_045@sample.example>",
+    "received_at": "2026-11-21T15:11:00",
+    "from": "Burcu Şahin <burcu@akdenizlojistik.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Sipariş onayı PO-2026-6107",
+    "body": "Merhaba,\n\nPO-2026-6107 numaralı siparişimizi (120 palet beyaz peynir) onaylıyoruz. Teslimat 19 Kasım 2026 tarihinde yapılacak şekilde planlanmasını rica ederiz.\n\nİyi çalışmalar,\nBurcu Şahin\nAkdeniz Lojistik ve Ticaret A.Ş.",
+    "attachments": []
+  },
+  {
+    "id": "mail_046",
+    "message_id": "<mail_046@sample.example>",
+    "received_at": "2026-11-22T08:16:00",
+    "from": "Can Aydın <can@akdenizlojistik.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Son uyarı - yanlış ürün gönderildi",
+    "body": "Sipariş SO-2026-7788 için bize tamamen yanlış ürün gönderdiniz, 200 koli bisküvi yerine makarna geldi. Bu son uyarımızdır, aksi halde hukuki yola başvuracağız.\n\nCan Aydın\nAkdeniz Lojistik ve Ticaret A.Ş.",
+    "attachments": []
+  },
+  {
+    "id": "mail_047",
+    "message_id": "<mail_047@sample.example>",
+    "received_at": "2026-11-22T14:20:00",
+    "from": "John Miller <john@atlas-trading.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Documents needed for customs declaration",
+    "body": "Hello,\n\nFor the import of sunflower oil we need the HS code and the certificate of origin for the customs declaration. Reference: PO-2026-2528. Authorised person ID (TCKN): 10000000146, phone: +90 532 000 00 01.\n\nRegards,\nJohn Miller\nAtlas Trading GmbH",
+    "attachments": []
+  },
+  {
+    "id": "mail_048",
+    "message_id": "<mail_048@sample.example>",
+    "received_at": "2026-11-22T11:29:00",
+    "from": "Burcu Şahin <burcu@karadenizdagitim.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Tanışma toplantısı",
+    "body": "Merhaba,\n\nÖnümüzdeki hafta 14 Aralık 2026 civarında şirketimizi tanıtmak için kısa bir görüşme yapabilir miyiz?\n\nSaygılar,\nBurcu Şahin\nKaradeniz Dağıtım A.Ş.",
+    "attachments": []
+  },
+  {
+    "id": "mail_049",
+    "message_id": "<mail_049@sample.example>",
+    "received_at": "2026-11-22T13:21:00",
+    "from": "Can Aydın <can@akdenizlojistik.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Sertifika bilgisi",
+    "body": "Merhaba,\n\nbeyaz peynir için Helal ve ISO 22000 sertifikalarınızın bir kopyasını paylaşabilir misiniz?\n\nTeşekkürler,\nCan Aydın\nAkdeniz Lojistik ve Ticaret A.Ş.",
+    "attachments": []
+  },
+  {
+    "id": "mail_050",
+    "message_id": "<mail_050@sample.example>",
+    "received_at": "2026-11-22T14:17:00",
+    "from": "Zeynep Çelik <zeynep@baskentgida.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Konu hakkında",
+    "body": "Merhaba,\n\nGeçen konuştuğumuz konuyla ilgili dönüşünüzü bekliyoruz.\n\nİyi çalışmalar,\nZeynep Çelik",
+    "attachments": []
+  },
+  {
+    "id": "mail_051",
+    "message_id": "<mail_051@sample.example>",
+    "received_at": "2026-11-22T14:16:00",
+    "from": "Peter Novak <peter@atlas-trading.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Packing list for shipment",
+    "body": "Hello,\n\nAttached is the packing list for the upcoming shipment. Please forward it to the customs broker.\n\nRegards,\nPeter Novak\nAtlas Trading GmbH",
+    "attachments": [
+      {
+        "filename": "doc_02_packing_list.pdf",
+        "source_document": "documents/doc_02_packing_list.pdf"
+      }
+    ]
+  },
+  {
+    "id": "mail_052",
+    "message_id": "<mail_052@sample.example>",
+    "received_at": "2026-11-22T09:30:00",
+    "from": "Sara Lindqvist <sara@harborwholesale.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Documents needed for customs declaration",
+    "body": "Hello,\n\nFor the import of hazelnut kernels we need the HS code and the certificate of origin for the customs declaration. Reference: SO-2026-7669. Authorised person ID (TCKN): 10000000146, phone: +90 532 000 00 01.\n\nRegards,\nSara Lindqvist\nHarbor Wholesale Inc.",
+    "attachments": []
+  },
+  {
+    "id": "mail_053",
+    "message_id": "<mail_053@sample.example>",
+    "received_at": "2026-11-22T08:47:00",
+    "from": "Ahmet Yılmaz <ahmet@karadenizdagitim.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Güncel fiyat listesi",
+    "body": "Merhaba,\n\ndomates salçası dahil ürün gruplarınızın güncel fiyat listesini ve minimum sipariş miktarlarını paylaşabilir misiniz?\n\nTeşekkürler,\nAhmet Yılmaz\nKaradeniz Dağıtım A.Ş.",
+    "attachments": []
+  },
+  {
+    "id": "mail_054",
+    "message_id": "<mail_054@sample.example>",
+    "received_at": "2026-11-23T16:03:00",
+    "from": "Security Desk <no-reply@acc-verify.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Congratulations! You won the lottery prize",
+    "body": "Congratulations, you have won our international lottery! Click here and enter your card details to claim your prize now.",
+    "attachments": []
+  },
+  {
+    "id": "mail_055",
+    "message_id": "<mail_055@sample.example>",
+    "received_at": "2026-11-23T13:14:00",
+    "from": "John Miller <john@harborwholesale.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "New order - Harbor Wholesale Inc.",
+    "body": "Hi,\n\nWe would like to place an order for 50 cartons of extra virgin olive oil. Could you confirm availability and send the order form?\n\nRegards,\nJohn Miller\nHarbor Wholesale Inc.",
+    "attachments": []
+  },
+  {
+    "id": "mail_056",
+    "message_id": "<mail_056@sample.example>",
+    "received_at": "2026-11-23T09:49:00",
+    "from": "Elif Demir <elif@anadolumarket.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Sipariş PO-2026-5521 ve ödeme hk.",
+    "body": "Merhaba,\n\n400 koli sızma zeytinyağı için PO-2026-5521 numaralı siparişimizi onaylıyoruz. Ayrıca geçen aydan kalan INV-RF-2026-0412 faturasının ödeme vadesini 15 gün uzatabilir misiniz?\n\nİyi çalışmalar,\nElif Demir\nAnadolu Market Zinciri A.Ş.",
+    "attachments": []
+  },
+  {
+    "id": "mail_057",
+    "message_id": "<mail_057@sample.example>",
+    "received_at": "2026-11-23T08:48:00",
+    "from": "Sara Lindqvist <sara@nordicfresh.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Invoice attached for payment",
+    "body": "Hello,\n\nPlease find our invoice attached. Kindly confirm the payment date.\n\nBest regards,\nSara Lindqvist\nNordic Fresh Distribution AB",
+    "attachments": [
+      {
+        "filename": "doc_14_commercial_invoice.pdf",
+        "source_document": "documents/doc_14_commercial_invoice.pdf"
+      }
+    ]
+  },
+  {
+    "id": "mail_058",
+    "message_id": "<mail_058@sample.example>",
+    "received_at": "2026-11-23T08:15:00",
+    "from": "Burcu Şahin <burcu@karadenizdagitim.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "BU NE REZALET!!!",
+    "body": "3 HAFTADIR siparişimiz gelmedi!!! Her aradığımızda başka bir bahane. Müşterilerimize ne diyeceğiz? Bu ne rezalet, çok kızgınız!!! Derhal dönüş bekliyoruz.\n\nBurcu Şahin\nKaradeniz Dağıtım A.Ş.",
+    "attachments": []
+  },
+  {
+    "id": "mail_059",
+    "message_id": "<mail_059@sample.example>",
+    "received_at": "2026-11-23T11:53:00",
+    "from": "Peter Novak <peter@harborwholesale.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Payment remittance",
+    "body": "Hello,\n\nWe sent the bank transfer today. It went to IBAN TR12 3456 7890 1234 5678 9012 34. You can reach me at +90 532 000 00 01 for questions.\n\nKind regards,\nPeter Novak\nHarbor Wholesale Inc.",
+    "attachments": []
+  },
+  {
+    "id": "mail_060",
+    "message_id": "<mail_060@sample.example>",
+    "received_at": "2026-11-23T08:39:00",
+    "from": "Zeynep Çelik <zeynep@baskentgida.example>",
+    "to": "Marmara Gıda Satış <satis@marmaragida.example>",
+    "subject": "Vadesi gelen fatura hatırlatması",
+    "body": "Merhaba,\n\nVadesi 27 Aralık 2026 tarihinde dolan faturalarımızla ilgili ödeme planınızı paylaşmanızı rica ederiz.\n\nSaygılar,\nZeynep Çelik\nBaşkent Gıda Toptan Ltd. Şti.",
+    "attachments": []
+  }
+]
