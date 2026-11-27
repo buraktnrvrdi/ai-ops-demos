@@ -38,7 +38,7 @@ def test_default_provider_is_mock(monkeypatch):
 
 
 def test_unknown_provider_rejected():
-    with pytest.raises(LLMError, match="Unknown"):
+    with pytest.raises(LLMError, match="Bilinmeyen"):
         get_llm("nope")
 
 
@@ -69,9 +69,7 @@ def test_mock_uses_registered_handler():
 def test_mock_is_deterministic():
     register_mock(Out, lambda s, u: Out(label=u, score=0.5))
     c = MockClient()
-    assert c.complete(system="s", user="x", schema=Out) == c.complete(
-        system="s", user="x", schema=Out
-    )
+    assert c.complete(system="s", user="x", schema=Out) == c.complete(system="s", user="x", schema=Out)
 
 
 def test_mock_unregistered_schema_fails_loudly():
@@ -89,9 +87,7 @@ def test_openai_parses_structured_output(monkeypatch):
         msg = SimpleNamespace(parsed=Out(label="ok", score=1.0))
         return SimpleNamespace(choices=[SimpleNamespace(message=msg)])
 
-    client._client = SimpleNamespace(
-        chat=SimpleNamespace(completions=SimpleNamespace(parse=fake_parse))
-    )
+    client._client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(parse=fake_parse)))
     out = client.complete(system="s", user="u", schema=Out, images=[b"png"])
     assert out.label == "ok"
     assert captured["response_format"] is Out
@@ -109,7 +105,7 @@ def test_openai_refusal_raises(monkeypatch):
             )
         )
     )
-    with pytest.raises(LLMError, match="no parsable"):
+    with pytest.raises(LLMError, match="ayrıştırılabilir"):
         client.complete(system="s", user="u", schema=Out)
 
 
@@ -139,9 +135,9 @@ def test_anthropic_tool_output_validated(monkeypatch):
 def test_anthropic_invalid_output_raises(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
     client = AnthropicClient()
-    block = SimpleNamespace(type="tool_use", input={"label": "ok"})  # score missing
+    block = SimpleNamespace(type="tool_use", input={"label": "ok"})  # score eksik
     client._client = SimpleNamespace(
         messages=SimpleNamespace(create=lambda **kw: SimpleNamespace(content=[block]))
     )
-    with pytest.raises(LLMError, match="schema validation"):
+    with pytest.raises(LLMError, match="şema doğrulaması"):
         client.complete(system="s", user="u", schema=Out)

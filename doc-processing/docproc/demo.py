@@ -1,9 +1,9 @@
-"""One-shot demo: generate samples (if missing), reset the demo database, process everything.
+"""Tek komutluk demo: örnekleri üretir (yoksa), demo veritabanını sıfırlar, her şeyi işler.
 
     python -m docproc.demo            (``make demo``)
 
-Resets the tables of the configured DATABASE_URL and clears UPLOAD_DIR/*.pdf, so only use it
-with the demo database (default ``./data/app.db``).
+Yapılandırılmış DATABASE_URL tablolarını sıfırlar ve UPLOAD_DIR/*.pdf dosyalarını siler; yalnızca
+demo veritabanıyla kullanın (varsayılan ``./data/app.db``).
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ def _ensure_samples() -> None:
 
 
 def main() -> None:
-    from . import mock_llm  # noqa: F401  (registers the mock handler)
+    from . import mock_llm  # noqa: F401  (mock işleyiciyi kaydeder)
 
     settings = Settings.from_env()
     _ensure_samples()
@@ -43,7 +43,7 @@ def main() -> None:
             old.unlink()
 
     llm = get_llm()
-    print(f"Provider: {llm.name}\n")
+    print(f"Sağlayıcı: {llm.name}\n")
     with SessionLocal() as session:
         for pdf in sorted((SAMPLES / "documents").glob("*.pdf")):
             doc = ingest_pdf(session, settings.upload_dir, pdf.read_bytes(), pdf.name, llm, "demo")

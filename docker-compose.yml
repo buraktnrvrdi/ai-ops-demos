@@ -1,10 +1,10 @@
-# Stage 1: n8n + Mailpit. The `api` services (doc-processing, email-agent)
-# are added in later stages together with their Dockerfiles.
+# n8n + Mailpit. `api` servisleri (doc-processing, email-agent), Dockerfile'larıyla
+# birlikte ilgili aşamalarda eklenecek.
 services:
   mailpit:
     image: axllent/mailpit:v1.21
     ports:
-      - "8025:8025" # web UI + HTTP API
+      - "8025:8025" # web arayüzü + HTTP API
       - "1025:1025" # SMTP
     environment:
       MP_MAX_MESSAGES: 5000

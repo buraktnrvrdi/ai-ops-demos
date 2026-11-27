@@ -1,9 +1,9 @@
-"""Evaluate the pipeline against the synthetic ground truth and write EVAL.md.
+"""İşleme hattını sentetik ground truth ile karşılaştırır ve EVAL.md yazar.
 
     python -m docproc.evaluate        (``make eval``)
 
-Numbers are only meaningful for the provider that produced them; EVAL.md states which one.
-With ``LLM_PROVIDER=mock`` the "model" is the heuristic parser in ``mock_llm.py``.
+Sayılar yalnızca onları üreten sağlayıcı için anlamlıdır; EVAL.md hangisi olduğunu belirtir.
+``LLM_PROVIDER=mock`` iken "model", ``mock_llm.py`` içindeki sezgisel ayrıştırıcıdır.
 """
 
 from __future__ import annotations
@@ -34,8 +34,8 @@ def same(got, want) -> bool:
 def evaluate(samples: Path, llm: LLMClient) -> dict:
     docs = sorted((samples / "documents").glob("*.pdf"))
     seen: set[tuple[str, str]] = set()
-    field_ok: dict[str, list[int]] = defaultdict(lambda: [0, 0])  # name -> [correct, total]
-    defects: dict[str, list[int]] = {k: [0, 0] for k in DEFECT_KINDS}  # [sent to review, total]
+    field_ok: dict[str, list[int]] = defaultdict(lambda: [0, 0])  # ad -> [doğru, toplam]
+    defects: dict[str, list[int]] = {k: [0, 0] for k in DEFECT_KINDS}  # [incelemeye giden, toplam]
     per_doc = []
     wrong_total = 0
     seconds = []
@@ -180,7 +180,7 @@ def render_markdown(m: dict) -> str:
 
 
 def main() -> None:
-    from . import mock_llm  # noqa: F401  (registers the mock handler)
+    from . import mock_llm  # noqa: F401  (mock işleyiciyi kaydeder)
 
     llm = get_llm()
     samples = ROOT / "sample-data"
@@ -189,12 +189,12 @@ def main() -> None:
     metrics = evaluate(samples, llm)
     out = ROOT / "doc-processing" / "EVAL.md"
     out.write_text(render_markdown(metrics), encoding="utf-8")
-    print(f"Provider: {metrics['provider']}/{metrics['model']}")
-    print(f"Field accuracy: {_pct(metrics['cells_ok'], metrics['cells_total'])}")
+    print(f"Sağlayıcı: {metrics['provider']}/{metrics['model']}")
+    print(f"Alan doğruluğu: {_pct(metrics['cells_ok'], metrics['cells_total'])}")
     print(
-        f"Auto-pass: {metrics['auto_pass']}/{metrics['n_docs']}, wrong auto-approvals: {metrics['wrong_auto_approvals']}"
+        f"Otomatik geçen: {metrics['auto_pass']}/{metrics['n_docs']}, hatalı otomatik onay: {metrics['wrong_auto_approvals']}"
     )
-    print(f"Wrote {out}")
+    print(f"Yazıldı: {out}")
 
 
 if __name__ == "__main__":

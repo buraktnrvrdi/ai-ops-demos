@@ -1,7 +1,7 @@
-"""Rule-based validation of an LLM extraction.
+"""Bir LLM çıkarımının kural tabanlı doğrulaması.
 
-Every failed rule adds an :class:`Issue` and caps the confidence of the implicated fields, so a
-model that is confidently wrong still lands in the review queue.
+Başarısız her kural bir :class:`Issue` ekler ve ilgili alanların güvenini sınırlar; böylece
+yanlış ama kendinden emin bir model bile inceleme kuyruğuna düşer.
 """
 
 from __future__ import annotations
@@ -15,13 +15,13 @@ from .schemas import Extraction, Issue, NumField, StrField, ValidatedDocument
 REVIEW_THRESHOLD = 0.80
 PENALTY_CAP = 0.40
 
-# Common ISO 4217 codes (a pragmatic subset, not the full standard list).
+# Yaygın ISO 4217 kodları (pratik bir alt küme; standardın tam listesi değil).
 ISO_CURRENCIES = {
     "EUR", "USD", "TRY", "GBP", "CNY", "PLN", "CHF", "JPY", "RON", "BGN", "CZK", "HUF",
     "AED", "SAR", "RUB", "INR", "KRW", "CAD", "AUD", "SEK", "NOK", "DKK", "UAH", "EGP",
     "ILS", "MXN", "BRL", "ZAR", "SGD", "HKD", "THB", "VND", "IDR", "MYR", "PKR", "RSD",
 }  # fmt: skip
-# VAT rates seen in the demo's countries (TR, DE, IT, PL, ...), in percent.
+# Demodaki ülkelerde (TR, DE, IT, PL, ...) görülen KDV oranları, yüzde olarak.
 PLAUSIBLE_VAT_RATES = (0, 1, 8, 10, 18, 19, 20, 21, 22, 23)
 INCOTERMS = {"EXW", "FCA", "CPT", "CIP", "DAP", "DPU", "DDP", "FAS", "FOB", "CFR", "CIF"}
 HS_RE = re.compile(r"^\d{4}\.\d{2}(\.\d{2}(\.\d{2})?)?$|^\d{6,10}$")
@@ -52,7 +52,7 @@ def _parse_iso(value: str | None) -> date | None:
 
 
 def _close(a: float, b: float, abs_: float = 0.05) -> bool:
-    """Money comparison: absolute tolerance only (a relative one hides errors on big totals)."""
+    """Para karşılaştırması: yalnızca mutlak tolerans (göreli tolerans büyük toplam hatalarını gizler)."""
     return abs(a - b) <= abs_ + 1e-9
 
 
@@ -74,18 +74,18 @@ def validate(
     doc_type = ex.document_type.value
     is_invoice = doc_type in ("commercial_invoice", "proforma_invoice")
 
-    # -- document type --------------------------------------------------------------------
+    # -- belge türü --------------------------------------------------------------------
     if doc_type not in REQUIRED:
         issue("invalid_document_type", ["document_type"], "Belge türü tanınmadı.")
 
-    # -- required fields ------------------------------------------------------------------
+    # -- zorunlu alanlar ------------------------------------------------------------------
     for name in REQUIRED.get(doc_type or "", []):
         if getattr(ex, name).value is None:
             issue("missing_field", [name], f"Zorunlu alan bulunamadı: {name}.")
     if not ex.items:
         issue("missing_items", ["items"], "Kalem tablosu bulunamadı.")
 
-    # -- dates ----------------------------------------------------------------------------
+    # -- tarihler ----------------------------------------------------------------------------
     issued = _parse_iso(ex.issue_date.value)
     if ex.issue_date.value and issued is None:
         issue("invalid_date", ["issue_date"], "Belge tarihi geçerli bir tarih değil.")
@@ -97,7 +97,7 @@ def validate(
     elif due and issued and due < issued:
         issue("due_before_issue", ["payment_due_date"], "Vade tarihi belge tarihinden önce.")
 
-    # -- currency / incoterms -------------------------------------------------------------
+    # -- para birimi / incoterms -------------------------------------------------------------
     cur = ex.currency.value
     if cur and cur.upper() not in ISO_CURRENCIES:
         issue("invalid_currency", ["currency"], f"Para birimi ISO koduna uymuyor: {cur}.")
@@ -105,7 +105,7 @@ def validate(
     if inc and inc.upper() not in INCOTERMS:
         issue("invalid_incoterms", ["incoterms"], f"Bilinmeyen Incoterms: {inc}.")
 
-    # -- duplicates -----------------------------------------------------------------------
+    # -- mükerrer -----------------------------------------------------------------------
     num, seller = ex.document_number.value, ex.seller_name.value
     if num and seller and is_duplicate and is_duplicate(num, seller):
         issue(
@@ -114,7 +114,7 @@ def validate(
             "Bu belge numarası bu satıcı için daha önce işlendi (mükerrer).",
         )
 
-    # -- line items -----------------------------------------------------------------------
+    # -- kalemler -----------------------------------------------------------------------
     for i, it in enumerate(ex.items):
         hs = it.hs_code.value
         if hs and not HS_RE.match(hs.strip()):
@@ -131,7 +131,7 @@ def validate(
                     f"Kalem {i + 1}: miktar × birim fiyat toplamla uyuşmuyor.",
                 )
 
-    # -- totals (invoices) ----------------------------------------------------------------
+    # -- toplamlar (faturalar) ----------------------------------------------------------------
     if is_invoice:
         sub, vat, tot = ex.subtotal.value, ex.vat_amount.value, ex.total_amount.value
         item_totals = [it.total.value for it in ex.items]
@@ -155,7 +155,7 @@ def validate(
             if not any(abs(rate - r) <= 0.6 for r in PLAUSIBLE_VAT_RATES):
                 issue("implausible_vat", ["vat_amount"], f"KDV oranı olağandışı (%{rate:.1f}).")
 
-    # -- weights / packages ---------------------------------------------------------------
+    # -- ağırlık / koli ---------------------------------------------------------------
     g, n = ex.gross_weight_kg.value, ex.net_weight_kg.value
     if g is not None and n is not None and n > g + 1e-6:
         issue(
@@ -167,7 +167,7 @@ def validate(
     if pk is not None and (pk <= 0 or abs(pk - round(pk)) > 1e-9):
         issue("invalid_package_count", ["package_count"], "Koli sayısı pozitif tam sayı olmalı.")
 
-    # -- apply penalties, compute review list ---------------------------------------------
+    # -- cezaları uygula, inceleme listesini çıkar ---------------------------------------------
     for iss in issues:
         _cap_confidence(ex, iss.field)
 

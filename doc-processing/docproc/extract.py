@@ -1,4 +1,4 @@
-"""Text/vision extraction: PDF -> LLM -> :class:`Extraction`."""
+"""Metin/görüntü çıkarımı: PDF -> LLM -> :class:`Extraction`."""
 
 from __future__ import annotations
 
@@ -12,27 +12,27 @@ from shared.llm import LLMClient, get_llm
 
 from .schemas import Extraction
 
-MIN_TEXT_CHARS = 40  # below this the PDF is treated as a scan (no usable text layer)
-TEXT_MARKER = "=== DOCUMENT TEXT ==="
-NO_TEXT_MARKER = "=== NO TEXT LAYER: SEE ATTACHED PAGE IMAGES ==="
+MIN_TEXT_CHARS = 40  # bunun altında PDF bir tarama sayılır (kullanılabilir metin katmanı yok)
+TEXT_MARKER = "=== BELGE METNİ ==="
+NO_TEXT_MARKER = "=== METİN KATMANI YOK: EKTEKİ SAYFA GÖRÜNTÜLERİNE BAKIN ==="
 MAX_VISION_PAGES = 3
 
-SYSTEM_PROMPT = """You extract structured data from international trade documents \
-(commercial invoice, packing list, proforma invoice) written in Turkish or English.
+SYSTEM_PROMPT = """Türkçe veya İngilizce yazılmış uluslararası ticaret belgelerinden \
+(ticari fatura, packing list, proforma fatura) yapılandırılmış veri çıkarırsın.
 
-Rules:
-- Return every field. If a value is not present in the document, set value to null. Never guess.
-- confidence is your honest probability (0-1) that the value is exactly right. Use low values \
-for blurry, ambiguous or inferred values; use 0 when the value is null.
-- Dates: ISO 8601 (YYYY-MM-DD). If the year has two digits or the day/month order is \
-ambiguous, still convert but lower the confidence.
-- Numbers: plain decimals with a dot (no thousands separators, no currency symbols). \
-Turkish documents write 1.234,56 meaning 1234.56.
-- currency: ISO 4217 code. incoterms: the 3-letter Incoterms 2020 code.
-- document_type is one of: commercial_invoice, packing_list, proforma_invoice.
-- Copy printed values as they are, even if they look inconsistent (wrong totals, odd VAT). \
-Validation happens later; do not correct or recompute anything.
-- items: one entry per table line, in order."""
+Kurallar:
+- Her alanı döndür. Değer belgede yoksa value alanını null yap. Asla tahmin etme.
+- confidence, değerin tam olarak doğru olduğuna dair dürüst olasılığındır (0-1). Bulanık, belirsiz \
+veya çıkarım yoluyla bulunan değerlerde düşük, value null ise 0 ver.
+- Tarihler: ISO 8601 (YYYY-AA-GG). Yıl iki haneliyse veya gün/ay sırası belirsizse yine çevir \
+ama güveni düşür.
+- Sayılar: ondalık ayracı nokta olan düz sayı (binlik ayracı ve para simgesi yok). \
+Türkçe belgelerde 1.234,56 değeri 1234.56 demektir.
+- currency: ISO 4217 kodu. incoterms: 3 harfli Incoterms 2020 kodu.
+- document_type şunlardan biri: commercial_invoice, packing_list, proforma_invoice.
+- Basılı değerleri tutarsız görünseler bile (yanlış toplam, olağandışı KDV) olduğu gibi kopyala. \
+Doğrulama sonra yapılır; hiçbir şeyi düzeltme veya yeniden hesaplama.
+- items: tablodaki her satır için bir kayıt, sırasıyla."""
 
 
 @dataclass

@@ -1,9 +1,9 @@
-"""Offline "mock LLM" for ``LLM_PROVIDER=mock``: a label/regex heuristic parser.
+"""``LLM_PROVIDER=mock`` için çevrimdışı "sahte LLM": etiket/regex tabanlı sezgisel ayrıştırıcı.
 
-It reads only the document text it is given (never the ground truth). That makes mock-mode
-results a *heuristic baseline*: good on clean text PDFs, blind on scans (no vision), unsure
-about odd date formats. It exists so the whole pipeline runs without an API key; it says
-nothing about how a real LLM performs.
+Yalnızca kendisine verilen belge metnini okur (ground truth'a asla bakmaz). Bu yüzden mock modundaki
+sonuçlar bir *sezgisel taban çizgisidir*: temiz metin PDF'lerde iyi, taramalarda kör (görsel okuyamaz),
+garip tarih biçimlerinde kararsızdır. Amacı, tüm hattın API anahtarı olmadan çalışmasıdır;
+gerçek bir LLM'in nasıl performans göstereceği hakkında hiçbir şey söylemez.
 """
 
 from __future__ import annotations
@@ -96,16 +96,16 @@ def _safe_date(y: int, m: int, d: int) -> str | None:
 
 
 def parse_date(raw: str | None) -> tuple[str | None, float]:
-    """Return (ISO date or None, confidence). Unusual formats get lower confidence or None."""
+    """(ISO tarih veya None, güven) döndürür. Alışılmadık biçimlerde güven düşer ya da None döner."""
     if not raw:
         return None, 0.0
     s = raw.strip()
     if m := re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", s):
         return _safe_date(int(m[1]), int(m[2]), int(m[3])), 0.97
     if m := re.fullmatch(r"(\d{1,2})[./](\d{1,2})[./](\d{4})", s):
-        return _safe_date(int(m[3]), int(m[2]), int(m[1])), 0.94  # day-first assumed
+        return _safe_date(int(m[3]), int(m[2]), int(m[1])), 0.94  # gün-ay-yıl sırası varsayılır
     if m := re.fullmatch(r"(\d{1,2})[./](\d{1,2})[./](\d{2})", s):
-        return _safe_date(2000 + int(m[3]), int(m[2]), int(m[1])), 0.55  # century guessed
+        return _safe_date(2000 + int(m[3]), int(m[2]), int(m[1])), 0.55  # yüzyıl tahmin edildi
     if m := re.fullmatch(r"(\d{1,2}) ([^\W\d_]+) (\d{4})", s):
         mon = MONTHS.get(m[2].lower())
         return (_safe_date(int(m[3]), mon, int(m[1])), 0.95) if mon else (None, 0.0)
@@ -115,7 +115,7 @@ def parse_date(raw: str | None) -> tuple[str | None, float]:
     if m := re.fullmatch(r"(\d{1,2})-([A-Za-z]{3})-(\d{2})", s):
         mon = next((i for k, i in MONTHS.items() if k.startswith(m[2].lower())), None)
         return (_safe_date(2000 + int(m[3]), mon, int(m[1])), 0.6) if mon else (None, 0.0)
-    return None, 0.0  # e.g. "March 15, 2026" is not understood by this heuristic
+    return None, 0.0  # ör. "March 15, 2026" bu sezgisel yöntem tarafından anlaşılmaz
 
 
 def _empty() -> Extraction:
@@ -131,7 +131,7 @@ def _empty() -> Extraction:
 
 def mock_extract(system: str, user: str) -> Extraction:
     if NO_TEXT_MARKER in user or TEXT_MARKER not in user:
-        return _empty()  # a scan: this heuristic has no vision
+        return _empty()  # bir tarama: bu sezgisel yöntem görsel okuyamaz
     text = user.split(TEXT_MARKER, 1)[1].strip()
     style = _number_style(text)
 
@@ -198,9 +198,7 @@ def mock_extract(system: str, user: str) -> Extraction:
         ),
         subtotal=_n(num(r"^(?:Ara Toplam|Subtotal)\s*:\s*([\d.,]+)")),
         vat_amount=_n(num(r"^(?:KDV|VAT)\b[^:\n]*:\s*([\d.,]+)")),
-        total_amount=_n(
-            num(r"^(?:Genel Toplam|Grand Total|Toplam|Total)\s*\([A-Z]{3}\)\s*:\s*([\d.,]+)")
-        ),
+        total_amount=_n(num(r"^(?:Genel Toplam|Grand Total|Toplam|Total)\s*\([A-Z]{3}\)\s*:\s*([\d.,]+)")),
         payment_due_date=_s(due, due_c),
         shipping_from=_s(grab(r"^(?:Yükleme Limanı|Port of Loading)\s*:\s*(.+)$")),
         shipping_to=_s(grab(r"^(?:Varış Limanı|Port of Discharge)\s*:\s*(.+)$")),

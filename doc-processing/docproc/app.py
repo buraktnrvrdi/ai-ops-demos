@@ -1,6 +1,6 @@
-"""FastAPI app: REST API + server-rendered review screen.
+"""FastAPI uygulaması: REST API + sunucu tarafında üretilen inceleme ekranı.
 
-Run with ``uvicorn docproc.app:create_app --factory`` (see ``make run``).
+``uvicorn docproc.app:create_app --factory`` ile çalıştırın (bkz. ``make run``).
 """
 
 from __future__ import annotations
@@ -59,12 +59,12 @@ def _level(conf: float, value, messages: list[str]) -> str:
 def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     if not settings.api_token:
-        raise RuntimeError("API_TOKEN must be set (see .env.example).")
+        raise RuntimeError("API_TOKEN tanımlı olmalı (bkz. .env.example).")
     _, SessionLocal = make_session_factory(settings.database_url)
     app = FastAPI(title="Marmara Gıda — Evrak İşleme", version="0.3.0")
     llm_client = llm or get_llm()
 
-    # ---- infrastructure ---------------------------------------------------------------
+    # ---- altyapı ----------------------------------------------------------------------
     def get_session():
         with SessionLocal() as session:
             yield session
@@ -81,9 +81,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
 
     def api_auth(request: Request) -> str:
         if not _authorized(request):
-            raise HTTPException(
-                401, "Geçersiz veya eksik token", headers={"WWW-Authenticate": "Bearer"}
-            )
+            raise HTTPException(401, "Geçersiz veya eksik token", headers={"WWW-Authenticate": "Bearer"})
         return request.headers.get("x-actor", "api")[:60]
 
     def ui_auth(request: Request) -> str:
@@ -166,7 +164,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
         actor: str = Depends(api_auth),
         session: Session = Depends(get_session),
     ):
-        """Entry point for n8n: a PDF attachment plus the id of the e-mail it came from."""
+        """n8n için giriş noktası: bir PDF eki ve geldiği e-postanın kimliği."""
         ref = source_ref[:200] if source_ref else None
         doc = service.ingest_pdf(
             session, settings.upload_dir, read_pdf(file), file.filename or "", llm_client,
@@ -183,9 +181,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
         return [summary(d) for d in _queue(session, status)]
 
     @app.get("/documents/{doc_id}")
-    def get_document(
-        doc_id: int, _: str = Depends(api_auth), session: Session = Depends(get_session)
-    ):
+    def get_document(doc_id: int, _: str = Depends(api_auth), session: Session = Depends(get_session)):
         return detail(get_doc(session, doc_id))
 
     @app.get("/documents/{doc_id}/pdf")
@@ -247,12 +243,12 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
             headers={"Content-Disposition": 'attachment; filename="belgeler.csv"'},
         )
 
-    # ---- review UI --------------------------------------------------------------------
+    # ---- inceleme arayüzü -------------------------------------------------------------
     def _queue(session: Session, status: str | None) -> list[Document]:
         stmt = select(Document)
         if status:
             stmt = stmt.where(Document.status == status)
-        # pending first, least confident first (those need a human most)
+        # önce inceleme bekleyenler, en düşük güvenliler başta (insana en çok onlar gerekir)
         pending_first = case((Document.status == PENDING, 0), else_=1)
         return list(
             session.scalars(
@@ -317,9 +313,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
             data = read_pdf(file)
         except HTTPException as exc:
             return _redirect("/", error=exc.detail)
-        doc = service.ingest_pdf(
-            session, settings.upload_dir, data, file.filename or "", llm_client, actor
-        )
+        doc = service.ingest_pdf(session, settings.upload_dir, data, file.filename or "", llm_client, actor)
         return _redirect(f"/ui/documents/{doc.id}")
 
     @app.get("/ui/documents/{doc_id}")
@@ -331,11 +325,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
         session: Session = Depends(get_session),
     ):
         doc = get_doc(session, doc_id)
-        v = (
-            ValidatedDocument.model_validate_json(doc.validated_json)
-            if doc.validated_json
-            else None
-        )
+        v = ValidatedDocument.model_validate_json(doc.validated_json) if doc.validated_json else None
         groups, item_rows = [], []
         if v:
             by_field: dict[str, list[str]] = {}
@@ -397,7 +387,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
         session: Session = Depends(get_session),
     ):
         doc = get_doc(session, doc_id)
-        try:  # save pending edits first, then approve: one click does both
+        try:  # önce bekleyen düzeltmeler kaydedilir, sonra onaylanır: tek tıkla ikisi birden
             service.update_fields(session, doc, await _form_changes(request, doc), actor)
             service.approve(session, doc, actor)
         except (service.StateError, EditError) as exc:
@@ -405,9 +395,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
         return RedirectResponse("/", status_code=303)
 
     @app.post("/ui/documents/{doc_id}/reject")
-    def ui_reject(
-        doc_id: int, actor: str = Depends(ui_auth), session: Session = Depends(get_session)
-    ):
+    def ui_reject(doc_id: int, actor: str = Depends(ui_auth), session: Session = Depends(get_session)):
         try:
             service.reject(session, get_doc(session, doc_id), actor)
         except service.StateError as exc:

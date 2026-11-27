@@ -30,14 +30,17 @@ def test_parse_date_two_digit_year_is_low_confidence(raw):
 
 def test_parse_date_unknown_format_returns_none():
     assert parse_date("March 15, 2026") == (None, 0.0)
-    assert parse_date("31.02.2026") == (None, 0.94)  # impossible date is surfaced, not repaired
+    assert parse_date("31.02.2026") == (
+        None,
+        0.94,
+    )  # imkânsız tarih düzeltilmez, olduğu gibi gösterilir
 
 
 def test_number_style_detection_and_parsing():
     assert _number_style("Toplam 1.234,56 ve 99,00") == "tr"
     assert _number_style("Total 1,234.56 and 99.00") == "en"
     assert _parse_num("1.234,56", "tr") == 1234.56
-    assert _parse_num("5.467", "tr") == 5467.0  # thousands separator, not a decimal point
+    assert _parse_num("5.467", "tr") == 5467.0  # binlik ayraç, ondalık nokta değil
     assert _parse_num("1,234.56 kg", "en") == 1234.56
 
 
@@ -49,7 +52,7 @@ def test_text_pdf_is_read_via_text_layer(corpus):
     assert result.source == "text" and result.provider == "mock"
 
 
-@pytest.mark.parametrize("idx", [1, 2, 0])  # EN packing list, EN proforma, TR invoice
+@pytest.mark.parametrize("idx", [1, 2, 0])  # EN packing list, EN proforma, TR fatura
 def test_mock_extracts_clean_documents_exactly(corpus, ground_truth, idx):
     out, docs = corpus
     d = docs[idx]
@@ -77,7 +80,7 @@ def test_scanned_pdf_takes_vision_path(corpus, ground_truth):
     assert images and images[0].startswith(b"\x89PNG")
     result = process_document(path, get_llm("mock"))
     assert result.source == "vision"
-    assert result.document.needs_review  # the mock has no vision: nothing found -> human review
+    assert result.document.needs_review  # mock görsel okuyamaz: hiçbir şey bulunamaz -> insan incelemesi
 
 
 def test_vision_call_receives_images_and_marker(corpus):
@@ -97,14 +100,12 @@ def test_vision_call_receives_images_and_marker(corpus):
 
 
 def test_every_validator_detectable_defect_is_sent_to_review(corpus, ground_truth):
-    """No wrong total / missing field / duplicate may slip through as auto-approved."""
+    """Yanlış toplam / eksik alan / mükerrer hiçbiri otomatik onaylı olarak geçemez."""
     out, docs = corpus
     llm = get_llm("mock")
     seen: set[tuple[str, str]] = set()
-    for d in docs:  # processed in order, so the later duplicate is recognised as such
-        res = process_document(
-            out / "documents" / f"{d.stem}.pdf", llm, lambda n, s: (n, s) in seen
-        )
+    for d in docs:  # sırayla işlenir; böylece sonraki mükerrer olarak tanınır
+        res = process_document(out / "documents" / f"{d.stem}.pdf", llm, lambda n, s: (n, s) in seen)
         ex = res.document.extraction
         seen.add((ex.document_number.value, ex.seller_name.value))
         if ground_truth[d.stem]["meta"]["expect_review"] or d.scanned:

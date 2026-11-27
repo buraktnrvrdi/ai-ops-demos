@@ -4,7 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.12"
 
 [tool.ruff]
-line-length = 100
+line-length = 110
 target-version = "py312"
 
 [tool.ruff.lint]
@@ -15,13 +15,14 @@ testpaths = ["tests", "doc-processing/tests", "email-agent/tests"]
 pythonpath = [".", "doc-processing", "email-agent"]
 
 [tool.ruff.lint.per-file-ignores]
-"sample-data/generate.py" = ["E501"]  # wide data tables are easier to read unwrapped
-"doc-processing/docproc/app.py" = ["E501"]  # route signatures and Turkish UI strings
-"doc-processing/docproc/evaluate.py" = ["E501"]  # markdown report templates
-"doc-processing/docproc/exports.py" = ["E501"]  # column tables
+"sample-data/generate.py" = ["E501"]  # geniş veri tabloları satır bölünmeden daha okunaklı
+"doc-processing/docproc/app.py" = ["E501"]  # route imzaları ve Türkçe arayüz metinleri
+"doc-processing/docproc/evaluate.py" = ["E501"]  # markdown rapor şablonları
+"doc-processing/docproc/exports.py" = ["E501"]  # sütun tabloları
+"sample-data/generate_emails.py" = ["E501"]  # uzun e-posta şablonları
 
 [tool.ruff.lint.isort]
-known-first-party = ["shared", "docproc"]
+known-first-party = ["shared", "docproc", "emailagent"]
 
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = ["fastapi.Depends", "fastapi.File", "fastapi.Form"]

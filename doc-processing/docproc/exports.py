@@ -1,4 +1,4 @@
-"""Excel and CSV export."""
+"""Excel ve CSV dışa aktarma."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ MONEY = "#,##0.00"
 
 
 def safe_cell(value):
-    """Neutralise spreadsheet formula injection from document-derived text."""
+    """Belgeden gelen metindeki elektronik tablo formül enjeksiyonunu etkisizleştirir."""
     if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
         return "'" + value
     return value
@@ -118,9 +118,7 @@ def _write(ws, headers, rows, money_cols=(), pct_cols=(), date_cols=()):
         ws.append(row)
     for idx, name in enumerate(headers, 1):
         letter = get_column_letter(idx)
-        width = max(
-            [len(str(name))] + [len(str(r[idx - 1])) for r in rows if r[idx - 1] is not None]
-        )
+        width = max([len(str(name))] + [len(str(r[idx - 1])) for r in rows if r[idx - 1] is not None])
         ws.column_dimensions[letter].width = min(max(width + 2, 10), 50)
         fmt = (
             MONEY
@@ -145,4 +143,4 @@ def build_csv(session: Session) -> bytes:
     writer.writerow([c[0] for c in DOC_COLUMNS])
     for d in exportable_documents(session):
         writer.writerow([safe_cell(getattr(d, a)) for _, a in DOC_COLUMNS])
-    return buf.getvalue().encode("utf-8-sig")  # BOM so Excel opens Turkish characters correctly
+    return buf.getvalue().encode("utf-8-sig")  # Excel'in Türkçe karakterleri doğru açması için BOM

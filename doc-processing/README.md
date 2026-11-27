@@ -1,49 +1,49 @@
 # doc-processing — Ticari Evrak İşleme
 
 **Problem:** Fatura, packing list ve proforma PDF'lerini elle okuyup sisteme girmek yavaş ve hataya açık.
-**Çözüm:** PDF → metin (taramaysa görüntü + vision LLM) → alan bazında `value + confidence` → kural tabanlı doğrulama → düşük güvenli/hatalı belgeler **İnceleme Kuyruğu**'na → insan onayı → SQL → Excel/CSV.
+**Çözüm:** PDF → metin (taramaysa görüntü + vision destekli LLM) → alan bazında `value + confidence` → kural tabanlı doğrulama → düşük güvenli veya hatalı belgeler **İnceleme Kuyruğu**'na → insan onayı → SQL → Excel/CSV.
 **Sonuç:** Ölçülen sayılar için bkz. [EVAL.md](EVAL.md) (sağlayıcı etiketli; mock modu gerçek model doğruluğu iddia etmez).
 
-## Run
+## Çalıştırma
 
 ```bash
-make setup     # venv + dependencies + .env
-make demo      # generates 30 synthetic PDFs, processes them, fills the demo database
-make run       # http://localhost:8000  (log in with API_TOKEN from .env)
-make eval      # accuracy vs. ground truth -> doc-processing/EVAL.md
+make setup     # sanal ortam + bağımlılıklar + .env
+make demo      # 30 sentetik PDF üretir, işler, demo veritabanını doldurur
+make run       # http://localhost:8000  (.env içindeki API_TOKEN ile giriş yapın)
+make eval      # ground truth ile doğruluk ölçümü -> doc-processing/EVAL.md
 make test
 ```
 
-`LLM_PROVIDER=mock` (default) needs no key. For a real model set `LLM_PROVIDER=openai` (or `anthropic`) and the key in `.env`. `make demo` resets the demo database.
+`LLM_PROVIDER=mock` (varsayılan) anahtar gerektirmez. Gerçek model için `.env` içinde `LLM_PROVIDER=openai` (veya `anthropic`) ve ilgili anahtarı ayarlayın. `make demo` demo veritabanını sıfırlar.
 
-## Pipeline
+## İşleme hattı
 
-1. **Extract** — `pdfplumber` text layer; if there is none (scan) pages are rendered and sent as images to a vision-capable model. The LLM must return `value` + `confidence` for every field (strict JSON schema).
-2. **Validate** (`validation.py`) — line totals, subtotal, subtotal + VAT = total, VAT-rate plausibility, ISO dates / currency, Incoterms, HS-code format, required fields per document type, duplicate (number + seller). A failed rule caps the field's confidence at 0.4, so a confidently wrong model still ends up in review.
-3. **Decide** — any issue or field below 0.80 confidence → `pending_review`; otherwise `auto_approved`.
-4. **Review** — a human corrects fields and approves/rejects. Every change is written to `audit_log` (actor, time, field, old → new).
-5. **Export** — approved and auto-approved documents → SQL tables (`documents`, `line_items`), Excel (`Belgeler`, `Kalemler`, `İnceleme Gerekenler`) and CSV.
+1. **Çıkarım** — `pdfplumber` ile metin katmanı okunur; katman yoksa (tarama) sayfalar görüntüye çevrilip vision destekli modele gönderilir. LLM her alan için `value` + `confidence` döndürmek zorundadır (katı JSON şeması).
+2. **Doğrulama** (`validation.py`) — kalem toplamları, ara toplam, ara toplam + KDV = genel toplam, KDV oranı makullüğü, ISO tarih / para birimi, Incoterms, HS kodu biçimi, belge türüne göre zorunlu alanlar, mükerrer (belge no + satıcı). Başarısız kural alanın güvenini 0,4 ile sınırlar; böylece kendinden emin ama yanlış bir model bile incelemeye düşer.
+3. **Karar** — herhangi bir sorun veya güveni 0,80'in altında alan varsa `pending_review`; yoksa `auto_approved`.
+4. **İnceleme** — bir insan alanları düzeltir, onaylar veya reddeder. Her değişiklik `audit_log` tablosuna yazılır (kim, ne zaman, hangi alan, eski → yeni).
+5. **Dışa aktarma** — onaylı ve otomatik onaylı belgeler SQL tablolarına (`documents`, `line_items`), Excel'e (`Belgeler`, `Kalemler`, `İnceleme Gerekenler`) ve CSV'ye aktarılır.
 
 ## API
 
-All endpoints except `/health` need `Authorization: Bearer <API_TOKEN>` (the review UI uses an HttpOnly, SameSite=Strict cookie with the same token). Optional `X-Actor` header sets the name recorded in the audit log.
+`/health` dışındaki tüm uç noktalar `Authorization: Bearer <API_TOKEN>` ister (inceleme ekranı aynı token'ı HttpOnly, SameSite=Strict çerezle kullanır). İsteğe bağlı `X-Actor` başlığı denetim kaydına yazılacak adı belirler.
 
-| Method | Path | Purpose |
+| Yöntem | Yol | Amaç |
 |---|---|---|
-| POST | `/documents` | upload a PDF (≤ 10 MB), process it |
-| GET | `/documents?status=` | list (pending first, least confident first) |
-| GET | `/documents/{id}` | detail: values, confidences, issues |
-| GET | `/documents/{id}/pdf`, `/documents/{id}/audit` | original file, audit trail |
-| PATCH | `/documents/{id}/fields` | `{"changes": {"subtotal": "1234.50", "items[0].unit": "kg"}}`, re-validates |
-| POST | `/documents/{id}/approve`, `/reject` | human decision (only from `pending_review`) |
-| GET | `/stats` | processed, auto-approval rate, avg. time, queue size |
-| GET | `/export.xlsx`, `/export.csv` | exports |
-| POST | `/webhooks/document` | multipart `file` + optional `source_ref` (e-mail id), for n8n |
+| POST | `/documents` | PDF yükle (en fazla 10 MB) ve işle |
+| GET | `/documents?status=` | liste (önce bekleyenler, en düşük güvenli başta) |
+| GET | `/documents/{id}` | ayrıntı: değerler, güvenler, sorunlar |
+| GET | `/documents/{id}/pdf`, `/documents/{id}/audit` | özgün dosya, denetim kaydı |
+| PATCH | `/documents/{id}/fields` | `{"changes": {"subtotal": "1234.50", "items[0].unit": "kg"}}`, yeniden doğrular |
+| POST | `/documents/{id}/approve`, `/reject` | insan kararı (yalnızca `pending_review` durumundan) |
+| GET | `/stats` | işlenen belge, otomatik onay oranı, ortalama süre, kuyruk boyutu |
+| GET | `/export.xlsx`, `/export.csv` | dışa aktarma |
+| POST | `/webhooks/document` | multipart `file` + isteğe bağlı `source_ref` (e-posta kimliği); n8n için |
 
-## Notes and limits
+## Notlar ve sınırlar
 
-- Spreadsheet exports prefix cells that start with `= + - @` with `'` (formula injection).
-- Uploads are stored under random names; the original filename is sanitised and only kept as a label.
-- Logs pass through the PII masking filter; document text is never written to logs or error messages.
-- Auth is a single shared token — fine for a demo, not a multi-user system.
-- The mock "LLM" is a regex heuristic: it cannot read scans and is not a model-quality benchmark.
+- Elektronik tablo çıktılarında `= + - @` ile başlayan hücrelerin başına `'` eklenir (formül enjeksiyonu koruması).
+- Yüklenen dosyalar rastgele adlarla saklanır; özgün dosya adı temizlenir ve yalnızca etiket olarak tutulur.
+- Loglar kişisel veri maskeleme filtresinden geçer; belge metni hiçbir zaman log veya hata mesajına yazılmaz.
+- Yetkilendirme tek bir paylaşımlı token'dır: demo için yeterli, çok kullanıcılı bir sistem değildir.
+- Mock "LLM" bir regex sezgiselidir: taramaları okuyamaz ve model kalitesi ölçütü değildir.

@@ -1,4 +1,4 @@
-"""Business logic: ingest -> review -> approve, with an audit trail for every change."""
+"""İş mantığı: alım -> inceleme -> onay; her değişiklik için denetim kaydıyla."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ AUDIT_VALUE_MAX = 500
 
 
 class StateError(RuntimeError):
-    """The requested action is not allowed in the document's current status."""
+    """İstenen işlem belgenin mevcut durumunda yapılamaz."""
 
 
 def audit(
@@ -62,7 +62,7 @@ def safe_filename(name: str | None) -> str:
 
 
 def _duplicate_checker(session: Session, doc_id: int):
-    """A document is a duplicate only of an *earlier*, non-rejected one with the same key."""
+    """Bir belge, yalnızca aynı anahtara sahip *daha önceki* ve reddedilmemiş bir belgenin mükerreridir."""
 
     def check(number: str, seller: str) -> bool:
         stmt = select(Document.id).where(
@@ -126,11 +126,11 @@ def ingest_pdf(
         result = process_document(path, llm, is_duplicate=_duplicate_checker(session, doc.id))
     except Exception as exc:  # noqa: BLE001 - one bad file must not break a batch
         doc.status = FAILED
-        # LLMError messages are written by us (no document text); other errors: type only
+        # LLMError mesajlarını biz yazıyoruz (belge metni içermez); diğer hatalarda yalnızca tür
         doc.error = str(exc)[:200] if isinstance(exc, LLMError) else type(exc).__name__
         audit(session, actor, "ingested", doc.id, new=FAILED)
         session.commit()
-        log.warning("document %s failed: %s", doc.id, type(exc).__name__)
+        log.warning("belge %s işlenemedi: %s", doc.id, type(exc).__name__)
         return doc
     doc.source, doc.provider = result.source, result.provider
     doc.processing_seconds = result.seconds
@@ -138,7 +138,7 @@ def ingest_pdf(
     doc.status = PENDING if validated.needs_review else AUTO_APPROVED
     audit(session, actor, "ingested", doc.id, new=doc.status)
     session.commit()
-    log.info("document %s ingested: status=%s", doc.id, doc.status)
+    log.info("belge %s alındı: durum=%s", doc.id, doc.status)
     return doc
 
 
@@ -148,7 +148,7 @@ def update_fields(
     if doc.status != PENDING:
         raise StateError("Yalnızca inceleme bekleyen belgeler düzenlenebilir.")
     raw = Extraction.model_validate_json(doc.raw_json)
-    applied = apply_changes(raw, changes)  # raises EditError before anything is changed
+    applied = apply_changes(raw, changes)  # hiçbir şey değişmeden önce EditError fırlatır
     for field, old, new in applied:
         audit(session, actor, "field_edited", doc.id, field, old, new)
     if applied:
@@ -184,9 +184,7 @@ def stats(session: Session) -> dict:
     failed = count(Document.status == FAILED)
     processed = total - failed
     auto = count(Document.status == AUTO_APPROVED)
-    avg = session.scalar(
-        select(func.avg(Document.processing_seconds)).where(Document.status != FAILED)
-    )
+    avg = session.scalar(select(func.avg(Document.processing_seconds)).where(Document.status != FAILED))
     return {
         "total": total,
         "processed": processed,

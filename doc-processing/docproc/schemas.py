@@ -1,7 +1,7 @@
-"""Pydantic schemas: what the LLM must return, and what the pipeline produces.
+"""Pydantic şemaları: LLM'den beklenen çıktı ve işleme hattının ürettiği sonuç.
 
-LLM output uses ``value`` + ``confidence`` per field. All fields are required (nullable value)
-so the schema is compatible with provider-side strict structured outputs.
+LLM çıktısında her alan ``value`` + ``confidence`` taşır. Sağlayıcı tarafındaki katı yapılandırılmış
+çıktılarla uyumlu olması için tüm alanlar zorunludur (değer null olabilir).
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ class LineItem(BaseModel):
 
 
 class Extraction(BaseModel):
-    """Structured result requested from the LLM (one per document)."""
+    """LLM'den istenen yapılandırılmış sonuç (belge başına bir tane)."""
 
     document_type: StrField  # commercial_invoice | packing_list | proforma_invoice
     document_number: StrField
@@ -62,22 +62,22 @@ class Extraction(BaseModel):
 
 SCALAR_FIELDS = [
     name for name in Extraction.model_fields if name != "items"
-]  # fields validated and reviewed one by one
+]  # tek tek doğrulanan ve incelenen alanlar
 
 
 class Issue(BaseModel):
-    """A validation problem. ``field`` is a scalar field name or ``items[i].<name>``."""
+    """Bir doğrulama sorunu. ``field``: skaler alan adı veya ``items[i].<ad>``."""
 
     code: str
     field: str
-    message: str  # Turkish, shown on the review screen
+    message: str  # Türkçe, inceleme ekranında gösterilir
 
 
 class ValidatedDocument(BaseModel):
-    """Extraction after rule-based validation: confidences adjusted, issues listed."""
+    """Kural tabanlı doğrulama sonrası çıkarım: güvenler ayarlandı, sorunlar listelendi."""
 
     extraction: Extraction
     issues: list[Issue]
-    review_fields: list[str]  # fields a human must look at
+    review_fields: list[str]  # bir insanın bakması gereken alanlar
     overall_confidence: float
     needs_review: bool

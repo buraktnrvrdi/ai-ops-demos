@@ -1,12 +1,12 @@
-# Stage 1 runtime dependencies (more are added per stage, with rationale in the commit message)
-pydantic>=2.8,<3          # schemas and structured-output validation
-openai>=1.99,<2           # default LLM provider (structured outputs)
-anthropic>=0.40           # second LLM provider
-reportlab>=4.2        # sample-data PDF generation
-pdfplumber>=0.11      # text extraction from PDFs (also pulls pypdfium2 + Pillow, used for page rendering)
-fastapi>=0.115        # REST API + review UI
-uvicorn>=0.30         # ASGI server
-sqlalchemy>=2.0       # ORM (SQLite default, PostgreSQL compatible)
-jinja2>=3.1           # server-rendered review screen
-python-multipart>=0.0.9  # file uploads (required by FastAPI for multipart)
-openpyxl>=3.1         # formatted Excel export
+# Çalışma zamanı bağımlılıkları (her biri için gerekçe satır sonunda)
+pydantic>=2.8,<3          # şemalar ve yapılandırılmış çıktı doğrulaması
+openai>=1.99,<2           # varsayılan LLM sağlayıcısı (yapılandırılmış çıktı)
+anthropic>=0.40           # ikinci LLM sağlayıcısı
+reportlab>=4.2            # örnek PDF üretimi
+pdfplumber>=0.11          # PDF'ten metin çıkarımı (pypdfium2 ve Pillow'u da getirir; sayfa görüntüleme için kullanılır)
+fastapi>=0.115            # REST API + inceleme arayüzü
+uvicorn>=0.30             # ASGI sunucusu
+sqlalchemy>=2.0           # ORM (varsayılan SQLite, PostgreSQL uyumlu)
+jinja2>=3.1               # sunucu tarafı inceleme ekranı
+python-multipart>=0.0.9   # dosya yükleme (FastAPI multipart için gerektirir)
+openpyxl>=3.1             # biçimlendirilmiş Excel çıktısı

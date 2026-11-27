@@ -62,9 +62,7 @@ def test_clean_documents_have_consistent_totals(corpus, ground_truth):
 
 def test_missing_fields_are_null_in_ground_truth(corpus, ground_truth):
     _, docs = corpus
-    missing = {
-        d.stem: d.defects for d in docs if any(x.startswith("missing_field") for x in d.defects)
-    }
+    missing = {d.stem: d.defects for d in docs if any(x.startswith("missing_field") for x in d.defects)}
     assert len(missing) == 3
     kinds = {x.split(":")[1] for v in missing.values() for x in v if x.startswith("missing_field")}
     assert kinds == {"incoterms", "seller_tax_id", "payment_due_date"}
@@ -78,9 +76,7 @@ def test_generation_is_deterministic(tmp_path, generator):
     again = tmp_path / "again"
     generator.generate(again, seed=7)
     for f in sorted((tmp_path / "ground_truth").glob("*.json")):
-        assert json.loads(f.read_text()) == json.loads(
-            (again / "ground_truth" / f.name).read_text()
-        )
+        assert json.loads(f.read_text()) == json.loads((again / "ground_truth" / f.name).read_text())
 
 
 def test_all_data_is_fictional(corpus, ground_truth):

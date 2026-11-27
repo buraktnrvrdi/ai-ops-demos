@@ -55,7 +55,7 @@ def test_evaluate_reports_consistent_metrics(corpus):
     m = evaluate(out, get_llm("mock"))
     assert m["n_docs"] == 30 and m["provider"] == "mock"
     assert 0 < m["cells_ok"] <= m["cells_total"]
-    assert m["wrong_auto_approvals"] == 0  # nothing wrong may be auto-approved in mock mode
+    assert m["wrong_auto_approvals"] == 0  # mock modda hatalı hiçbir şey otomatik onaylanmamalı
     assert m["defects"]["total_mismatch"] == [3, 3]
     assert m["defects"]["scanned"] == [3, 3]
     assert 0 < m["auto_pass"] < 30

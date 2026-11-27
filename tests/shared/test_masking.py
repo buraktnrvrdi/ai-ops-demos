@@ -1,6 +1,6 @@
 import logging
 
-from shared.masking import MaskingFilter, mask_pii
+from shared.masking import MaskingFilter, mask_pii, mask_pii_counted
 
 
 def test_masks_iban():
@@ -39,3 +39,18 @@ def test_logging_filter_masks_args(caplog):
     with caplog.at_level(logging.INFO, logger="mask-test"):
         logger.info("from %s", "ali@example.com")
     assert "ali@example.com" not in caplog.text
+
+
+def test_counted_masking_reports_what_was_masked():
+    text, counts = mask_pii_counted(
+        "a@b.example IBAN DE89370400440532013000 tel +90 532 123 45 67 TC 10000000146"
+    )
+    assert counts == {"IBAN": 1, "E-POSTA": 1, "TCKN": 1, "TELEFON": 1}
+    assert "10000000146" not in text
+
+
+def test_counted_masking_of_clean_text_is_empty():
+    assert mask_pii_counted("Sipariş SO-2026-0042, 120 koli") == (
+        "Sipariş SO-2026-0042, 120 koli",
+        {},
+    )

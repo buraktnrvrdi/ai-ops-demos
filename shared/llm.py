@@ -1,7 +1,7 @@
-"""Provider-agnostic LLM client with structured (schema-validated) output.
+"""Yapılandırılmış (şema doğrulamalı) çıktı veren, sağlayıcıdan bağımsız LLM istemcisi.
 
-Providers: ``openai`` (default), ``anthropic``, ``mock`` (no API key, deterministic).
-Select with the ``LLM_PROVIDER`` env var; override the model with ``LLM_MODEL``.
+Sağlayıcılar: ``openai`` (varsayılan), ``anthropic``, ``mock`` (API anahtarı gerektirmez, deterministik).
+``LLM_PROVIDER`` ortam değişkeniyle seçilir; modeli ``LLM_MODEL`` ile değiştirebilirsiniz.
 """
 
 from __future__ import annotations
@@ -19,11 +19,11 @@ DEFAULT_MODELS = {"openai": "gpt-4o-mini", "anthropic": "claude-sonnet-5-5"}
 
 
 class LLMError(RuntimeError):
-    """Raised when the provider fails or returns output that does not match the schema."""
+    """Sağlayıcı hata verdiğinde veya çıktı şemaya uymadığında fırlatılır."""
 
 
 class MockNotConfiguredError(LLMError):
-    """Raised when mock mode is asked for a schema that has no registered handler."""
+    """Mock modunda, kayıtlı işleyicisi olmayan bir şema istendiğinde fırlatılır."""
 
 
 class LLMClient(Protocol):
@@ -47,7 +47,7 @@ class OpenAIClient:
 
         key = api_key or os.environ.get("OPENAI_API_KEY")
         if not key:
-            raise LLMError("OPENAI_API_KEY is not set (or use LLM_PROVIDER=mock)")
+            raise LLMError("OPENAI_API_KEY tanımlı değil (veya LLM_PROVIDER=mock kullanın)")
         self.model = model or DEFAULT_MODELS["openai"]
         self._client = OpenAI(api_key=key)
 
@@ -55,9 +55,7 @@ class OpenAIClient:
         content: list[dict] = [{"type": "text", "text": user}]
         for img in images or []:
             b64 = base64.b64encode(img).decode()
-            content.append(
-                {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}}
-            )
+            content.append({"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}})
         try:
             resp = self._client.chat.completions.parse(
                 model=self.model,
@@ -68,11 +66,11 @@ class OpenAIClient:
                 response_format=schema,
                 temperature=0,
             )
-        except Exception as exc:  # network, auth, rate limit...
-            raise LLMError(f"OpenAI request failed: {type(exc).__name__}") from exc
+        except Exception as exc:  # ağ, yetkilendirme, hız sınırı...
+            raise LLMError(f"OpenAI isteği başarısız: {type(exc).__name__}") from exc
         parsed = resp.choices[0].message.parsed
         if parsed is None:
-            raise LLMError("OpenAI returned no parsable output (refusal or truncation)")
+            raise LLMError("OpenAI ayrıştırılabilir çıktı döndürmedi (ret veya kesilme)")
         return parsed
 
 
@@ -84,7 +82,7 @@ class AnthropicClient:
 
         key = api_key or os.environ.get("ANTHROPIC_API_KEY")
         if not key:
-            raise LLMError("ANTHROPIC_API_KEY is not set (or use LLM_PROVIDER=mock)")
+            raise LLMError("ANTHROPIC_API_KEY tanımlı değil (veya LLM_PROVIDER=mock kullanın)")
         self.model = model or DEFAULT_MODELS["anthropic"]
         self._client = anthropic.Anthropic(api_key=key)
 
@@ -104,7 +102,7 @@ class AnthropicClient:
         content.append({"type": "text", "text": user})
         tool = {
             "name": "emit",
-            "description": "Return the structured result.",
+            "description": "Yapılandırılmış sonucu döndür.",
             "input_schema": schema.model_json_schema(),
         }
         try:
@@ -118,14 +116,14 @@ class AnthropicClient:
                 temperature=0,
             )
         except Exception as exc:
-            raise LLMError(f"Anthropic request failed: {type(exc).__name__}") from exc
+            raise LLMError(f"Anthropic isteği başarısız: {type(exc).__name__}") from exc
         for block in resp.content:
             if block.type == "tool_use":
                 try:
                     return schema.model_validate(block.input)
                 except Exception as exc:
-                    raise LLMError("Anthropic output failed schema validation") from exc
-        raise LLMError("Anthropic returned no tool output")
+                    raise LLMError("Anthropic çıktısı şema doğrulamasından geçemedi") from exc
+        raise LLMError("Anthropic araç çıktısı döndürmedi")
 
 
 MockHandler = Callable[[str, str], BaseModel]
@@ -133,15 +131,15 @@ _MOCK_HANDLERS: dict[type[BaseModel], MockHandler] = {}
 
 
 def register_mock(schema: type[BaseModel], handler: MockHandler) -> None:
-    """Register a deterministic ``handler(system, user) -> schema instance`` for mock mode."""
+    """Mock modu için deterministik bir ``handler(system, user) -> şema örneği`` kaydeder."""
     _MOCK_HANDLERS[schema] = handler
 
 
 class MockClient:
-    """Deterministic offline client. Each project registers handlers for its own schemas.
+    """Deterministik çevrimdışı istemci. Her proje kendi şemaları için işleyici kaydeder.
 
-    Mock output only exercises the pipeline (validation, review queue, API, UI). It is NOT
-    a measure of model accuracy; see EVAL.md for how results are labelled per provider.
+    Mock çıktısı yalnızca hattı (doğrulama, inceleme kuyruğu, API, arayüz) çalıştırır. Model
+    doğruluğunun ölçüsü DEĞİLDİR; sonuçların sağlayıcıya göre nasıl etiketlendiğini EVAL.md'de görün.
     """
 
     name = "mock"
@@ -149,7 +147,7 @@ class MockClient:
     def complete(self, *, system, user, schema, images=None):
         handler = _MOCK_HANDLERS.get(schema)
         if handler is None:
-            raise MockNotConfiguredError(f"No mock handler registered for {schema.__name__}")
+            raise MockNotConfiguredError(f"{schema.__name__} için kayıtlı mock işleyici yok")
         result = handler(system, user)
         return schema.model_validate(result.model_dump())
 
@@ -163,4 +161,4 @@ def get_llm(provider: str | None = None, model: str | None = None) -> LLMClient:
         return AnthropicClient(model=model)
     if provider == "mock":
         return MockClient()
-    raise LLMError(f"Unknown LLM_PROVIDER: {provider!r} (expected openai|anthropic|mock)")
+    raise LLMError(f"Bilinmeyen LLM_PROVIDER: {provider!r} (beklenen: openai|anthropic|mock)")

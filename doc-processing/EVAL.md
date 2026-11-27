@@ -16,7 +16,7 @@
 | **Hatalı otomatik onay** (otomatik geçti ama en az 1 alan yanlış) | **0** |
 | Hatalı alan içeren belgelerin incelemeye gitme oranı | %100.0 (4/4) |
 | Gereksiz inceleme (tüm alanlar doğru ve belge kusursuz ama incelemeye düşen) | 2 |
-| Ortalama işlem süresi | 0.03 sn/belge |
+| Ortalama işlem süresi | 0.032 sn/belge |
 
 ## Bilinçli zorluklar: incelemeye düşme
 

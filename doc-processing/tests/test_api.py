@@ -33,7 +33,7 @@ def client(env):
 def pdfs(corpus):
     out, docs = corpus
     by_idx = {d.idx: (d.stem, (out / "documents" / f"{d.stem}.pdf").read_bytes()) for d in docs}
-    return by_idx  # idx -> (stem, bytes); 1 clean PL, 5 wrong total, 9 scan, 11 duplicate of 1
+    return by_idx  # idx -> (ad, bayt); 1 temiz PL, 5 yanlış toplam, 9 tarama, 11: 1'in mükerreri
 
 
 def upload(client, pdf, name="x.pdf", url="/documents"):
@@ -139,9 +139,7 @@ def test_patch_rejects_unknown_field_and_bad_number(client, pdfs):
 
 def test_item_field_can_be_corrected(client, pdfs):
     doc_id = upload(client, pdfs[5][1]).json()["id"]
-    r = client.patch(
-        f"/documents/{doc_id}/fields", headers=AUTH, json={"changes": {"items[0].unit": "kg"}}
-    )
+    r = client.patch(f"/documents/{doc_id}/fields", headers=AUTH, json={"changes": {"items[0].unit": "kg"}})
     assert r.json()["extraction"]["items"][0]["unit"]["value"] == "kg"
 
 
@@ -149,10 +147,8 @@ def test_approve_flow_and_state_guards(client, pdfs):
     doc_id = upload(client, pdfs[5][1]).json()["id"]
     assert client.post(f"/documents/{doc_id}/approve", headers=AUTH).json()["status"] == "approved"
     assert client.post(f"/documents/{doc_id}/approve", headers=AUTH).status_code == 409
-    r = client.patch(
-        f"/documents/{doc_id}/fields", headers=AUTH, json={"changes": {"subtotal": "1"}}
-    )
-    assert r.status_code == 409  # approved documents are frozen
+    r = client.patch(f"/documents/{doc_id}/fields", headers=AUTH, json={"changes": {"subtotal": "1"}})
+    assert r.status_code == 409  # onaylı belgeler dondurulur
     actions = [a["action"] for a in client.get(f"/documents/{doc_id}/audit", headers=AUTH).json()]
     assert "approved" in actions and "ingested" in actions
 
@@ -167,9 +163,7 @@ def test_reject_flow(client, pdfs):
 
 def test_auto_approved_documents_cannot_be_edited(client, pdfs):
     doc_id = upload(client, pdfs[1][1]).json()["id"]
-    r = client.patch(
-        f"/documents/{doc_id}/fields", headers=AUTH, json={"changes": {"seller_name": "X"}}
-    )
+    r = client.patch(f"/documents/{doc_id}/fields", headers=AUTH, json={"changes": {"seller_name": "X"}})
     assert r.status_code == 409
 
 
@@ -178,7 +172,7 @@ def test_duplicate_upload_is_flagged_and_rejected_original_frees_the_number(clie
     dup = upload(client, pdfs[11][1]).json()
     assert dup["status"] == "pending_review"
     assert "duplicate_document" in {i["code"] for i in dup["issues"]}
-    assert first["status"] == "auto_approved"  # the earlier document is not affected
+    assert first["status"] == "auto_approved"  # önceki belge etkilenmez
 
 
 def test_webhook_stores_source_reference_and_actor(client, pdfs):
@@ -201,8 +195,8 @@ def test_stats(client, pdfs):
 
 
 def test_xlsx_export_has_three_formatted_sheets(client, pdfs):
-    upload(client, pdfs[1][1])  # auto approved -> exported
-    pending = upload(client, pdfs[5][1]).json()["id"]  # pending -> only in review sheet
+    upload(client, pdfs[1][1])  # otomatik onaylı -> dışa aktarılır
+    pending = upload(client, pdfs[5][1]).json()["id"]  # bekleyen -> yalnızca inceleme sayfasında
     r = client.get("/export.xlsx", headers=AUTH)
     assert r.status_code == 200 and "spreadsheetml" in r.headers["content-type"]
     wb = openpyxl.load_workbook(io.BytesIO(r.content))
@@ -218,16 +212,11 @@ def test_csv_export_contains_only_approved_documents(client, pdfs):
     upload(client, pdfs[1][1])
     pending = upload(client, pdfs[5][1]).json()["id"]
     r = client.get("/export.csv", headers=AUTH)
-    assert r.content.startswith(b"\xef\xbb\xbf")  # BOM for Excel
+    assert r.content.startswith(b"\xef\xbb\xbf")  # Excel için BOM
     lines = r.content.decode("utf-8-sig").strip().splitlines()
     assert len(lines) == 2 and not any(line.startswith(f"{pending},") for line in lines[1:])
     client.post(f"/documents/{pending}/approve", headers=AUTH)
-    assert (
-        len(
-            client.get("/export.csv", headers=AUTH).content.decode("utf-8-sig").strip().splitlines()
-        )
-        == 3
-    )
+    assert len(client.get("/export.csv", headers=AUTH).content.decode("utf-8-sig").strip().splitlines()) == 3
 
 
 def test_export_neutralises_formula_injection(client, pdfs):
@@ -273,7 +262,7 @@ def test_ui_review_screen_highlights_and_saves_corrections(client, pdfs):
     assert page.status_code == 200
     html = page.text
     assert "<iframe" in html and f"/documents/{doc_id}/pdf" in html
-    assert "border-red-400" in html  # problematic fields are highlighted
+    assert "border-red-400" in html  # sorunlu alanlar vurgulanır
     assert "Onayla" in html and "Reddet" in html
     true_subtotal = sum(i["total"]["value"] for i in body["extraction"]["items"])
     r = client.post(

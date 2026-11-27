@@ -1,4 +1,4 @@
-"""SQLAlchemy 2 models. SQLite by default; any SQLAlchemy URL (e.g. PostgreSQL) works."""
+"""SQLAlchemy 2 modelleri. Varsayılan SQLite; her SQLAlchemy URL'si (ör. PostgreSQL) çalışır."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from sqlalchemy import DateTime, ForeignKey, Text, create_engine
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
-# Document.status values
+# Document.status değerleri
 PENDING = "pending_review"
 AUTO_APPROVED = "auto_approved"
 APPROVED = "approved"
@@ -33,9 +33,9 @@ class Document(Base):
     filename: Mapped[str]
     stored_name: Mapped[str]
     status: Mapped[str] = mapped_column(index=True)
-    source: Mapped[str | None]  # text | vision
+    source: Mapped[str | None]  # text | vision (metin katmanı | görüntü)
     provider: Mapped[str | None]
-    source_ref: Mapped[str | None]  # e.g. e-mail id when posted by n8n
+    source_ref: Mapped[str | None]  # ör. n8n'den geldiyse e-posta kimliği
     doc_type: Mapped[str | None]
     document_number: Mapped[str | None] = mapped_column(index=True)
     seller_name: Mapped[str | None]
@@ -45,13 +45,11 @@ class Document(Base):
     overall_confidence: Mapped[float | None]
     needs_review: Mapped[bool] = mapped_column(default=False)
     processing_seconds: Mapped[float | None]
-    raw_json: Mapped[str | None] = mapped_column(Text)  # Extraction incl. human edits
-    validated_json: Mapped[str | None] = mapped_column(Text)  # ValidatedDocument (derived)
+    raw_json: Mapped[str | None] = mapped_column(Text)  # İnsan düzeltmeleri dahil Extraction
+    validated_json: Mapped[str | None] = mapped_column(Text)  # ValidatedDocument (türetilmiş)
     error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=utcnow, onupdate=utcnow
-    )
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
     items: Mapped[list[LineItemRow]] = relationship(
         back_populates="document", cascade="all, delete-orphan", order_by="LineItemRow.position"
@@ -75,7 +73,7 @@ class LineItemRow(Base):
 
 
 class AuditLog(Base):
-    """Who changed what, when. Rows are only ever inserted."""
+    """Kim, neyi, ne zaman değiştirdi. Satırlar yalnızca eklenir, hiç değiştirilmez."""
 
     __tablename__ = "audit_log"
 
@@ -92,9 +90,7 @@ class AuditLog(Base):
 def make_session_factory(database_url: str) -> tuple[Engine, sessionmaker]:
     if database_url.startswith("sqlite:///") and ":memory:" not in database_url:
         Path(database_url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
-    kwargs = (
-        {"connect_args": {"check_same_thread": False}} if database_url.startswith("sqlite") else {}
-    )
+    kwargs = {"connect_args": {"check_same_thread": False}} if database_url.startswith("sqlite") else {}
     engine = create_engine(database_url, **kwargs)
     Base.metadata.create_all(engine)
     return engine, sessionmaker(engine, expire_on_commit=False)

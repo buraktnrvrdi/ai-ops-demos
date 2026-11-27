@@ -1,4 +1,4 @@
-"""End-to-end processing of one PDF: extract -> validate -> review decision."""
+"""Tek bir PDF'in uçtan uca işlenmesi: çıkarım -> doğrulama -> inceleme kararı."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 
 from shared.llm import LLMClient, get_llm
 
-from . import mock_llm  # noqa: F401  (registers the mock handler for LLM_PROVIDER=mock)
+from . import mock_llm  # noqa: F401  (LLM_PROVIDER=mock için mock işleyiciyi kaydeder)
 from .extract import extract_document
 from .schemas import Extraction, ValidatedDocument
 from .validation import IsDuplicate, validate
@@ -16,7 +16,7 @@ from .validation import IsDuplicate, validate
 
 @dataclass
 class ProcessResult:
-    raw: Extraction  # as returned by the LLM, before validation penalties
+    raw: Extraction  # LLM'in döndürdüğü hâli; doğrulama cezalarından önce
     document: ValidatedDocument
     source: str  # "text" | "vision"
     provider: str

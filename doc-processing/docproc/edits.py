@@ -1,4 +1,4 @@
-"""Apply human corrections to an Extraction (used by PATCH /fields and the review screen)."""
+"""Bir Extraction'a insan düzeltmelerini uygular (PATCH /fields ve inceleme ekranı kullanır)."""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ def format_value(value: str | float | None) -> str:
 def _parse_number(raw: str) -> float:
     s = raw.strip().replace(" ", "")
     if "," in s and "." not in s:
-        s = s.replace(",", ".")  # accept "12,5"; thousands separators are not supported
+        s = s.replace(",", ".")  # "12,5" kabul edilir; binlik ayraçlar desteklenmez
     try:
         return float(s)
     except ValueError as exc:
@@ -72,13 +72,11 @@ def _locate(ex: Extraction, key: str):
     raise EditError(f"Bilinmeyen alan: {key}")
 
 
-def apply_changes(
-    ex: Extraction, changes: dict[str, str | float | None]
-) -> list[tuple[str, str, str]]:
-    """Mutate ``ex`` in place; return [(field, old, new)] for values that really changed.
+def apply_changes(ex: Extraction, changes: dict[str, str | float | None]) -> list[tuple[str, str, str]]:
+    """``ex`` nesnesini yerinde değiştirir; gerçekten değişen değerler için [(alan, eski, yeni)] döndürür.
 
-    Edited fields get confidence 1.0 (a human verified them). Raises EditError on bad input
-    before changing anything.
+    Düzeltilen alanların güveni 1.0 olur (bir insan doğruladı). Hatalı girdide hiçbir şeyi değiştirmeden
+    EditError fırlatır.
     """
     staged = []
     for key, raw in changes.items():

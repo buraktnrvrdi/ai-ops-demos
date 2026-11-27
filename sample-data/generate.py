@@ -1,14 +1,13 @@
-"""Synthetic trade-document generator (invoices, packing lists, proformas).
+"""Sentetik ticari evrak üreticisi (fatura, packing list, proforma).
 
-(Text PDFs are byte-reproducible; the 3 scans contain unseeded image noise and differ per run.)
-
-Everything is fictional: "Marmara Gıda İthalat A.Ş." is the buyer, suppliers are invented, tax
-ids start with 999 on purpose. Output is deterministic for a given seed.
+Her şey kurgusaldır: alıcı "Marmara Gıda İthalat A.Ş.", tedarikçiler uydurmadır, vergi numaraları
+bilerek 999 ile başlar. Aynı seed her seferinde aynı çıktıyı verir (metin PDF'leri bayt düzeyinde
+tekrarlanabilir; 3 taramada tohumsuz görüntü gürültüsü olduğundan her çalıştırmada farklıdır).
 
     python sample-data/generate.py [--out sample-data] [--seed 42]
 
-Writes ``documents/*.pdf`` and ``ground_truth/*.json`` (what a perfect extractor returns for
-what is *printed*, including deliberately wrong totals) under ``--out``.
+``documents/*.pdf`` ve ``ground_truth/*.json`` yazar (ground truth: kusursuz bir çıkarıcının belgede
+*basılı* olan değerler için döndüreceği sonuç; bilerek yanlış toplamlar dahil).
 """
 
 from __future__ import annotations
@@ -27,7 +26,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 
 # --------------------------------------------------------------------------------------------
-# Fonts (need Turkish glyphs: ğ ş ı İ ç ö ü). Try macOS system fonts, then Linux DejaVu.
+# Yazı tipleri (Türkçe karakterler gerekir: ğ ş ı İ ç ö ü). Önce macOS, sonra Linux DejaVu denenir.
 # --------------------------------------------------------------------------------------------
 _FONT_CANDIDATES = {
     "sans": [
@@ -46,7 +45,7 @@ _FONT_CANDIDATES = {
 
 
 def register_fonts() -> dict[str, tuple[str, str]]:
-    """Register one regular/bold pair per family; returns {family: (regular, bold)} names."""
+    """Her aile için bir normal/kalın çift kaydeder; {aile: (normal, kalın)} adlarını döndürür."""
     out = {}
     for family, options in _FONT_CANDIDATES.items():
         for regular, bold in options:
@@ -64,7 +63,7 @@ def register_fonts() -> dict[str, tuple[str, str]]:
 
 
 # --------------------------------------------------------------------------------------------
-# Fictional entities and catalog
+# Kurgusal varlıklar ve katalog
 # --------------------------------------------------------------------------------------------
 BUYER = {
     "name": "Marmara Gıda İthalat A.Ş.",
@@ -88,7 +87,7 @@ SUPPLIERS = [
 DEST_PORTS = ["Mersin", "Ambarlı (İstanbul)", "İzmir Alsancak"]
 INCOTERMS = ["FOB", "CIF", "EXW", "CFR", "DAP", "FCA"]
 
-# key, tr, en, hs, tr_unit, en_unit, unit price (EUR), qty range
+# anahtar, tr, en, gtip, tr_birim, en_birim, birim fiyat (EUR), miktar aralığı
 CATALOG = [
     ("oo", "Sızma Zeytinyağı 1 L", "Extra Virgin Olive Oil 1 L", "1509.20", "adet", "pcs", 6.8, (500, 3000)),
     ("pasta", "Spagetti Makarna 500 g", "Spaghetti Pasta 500 g", "1902.19", "adet", "pcs", 0.9, (2000, 12000)),
@@ -103,7 +102,7 @@ CATALOG = [
     ("hazel", "Fındık İçi 25 kg", "Hazelnut Kernels 25 kg", "0802.22.00", "çuval", "bag", 140.0, (20, 160)),
 ]  # fmt: skip
 
-FX = {"EUR": 1.0, "USD": 1.08, "TRY": 36.0}  # illustrative only
+FX = {"EUR": 1.0, "USD": 1.08, "TRY": 36.0}  # yalnızca örnek amaçlı
 
 MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August",
              "September", "October", "November", "December"]  # fmt: skip
@@ -114,17 +113,17 @@ TYPES = ["commercial_invoice", "packing_list", "proforma_invoice", "commercial_i
          "packing_list", "commercial_invoice", "proforma_invoice", "commercial_invoice",
          "packing_list", "proforma_invoice"]  # fmt: skip
 
-# Deliberate difficulties (indexes into the 30 generated documents)
+# Bilinçli zorluklar (üretilen 30 belgenin indeksleri)
 TOTAL_MISMATCH = {5, 17, 26}
 MISSING = {3: "incoterms", 12: "seller_tax_id", 15: "payment_due_date"}
 SCANNED = {9, 16, 24}
-DUPLICATE_OF = {11: 1, 27: 7}  # later doc reuses number + seller of the earlier one
+DUPLICATE_OF = {11: 1, 27: 7}  # sonraki belge, öncekinin numarasını ve satıcısını yeniden kullanır
 ODD_DATE = {0: "dmy_slash_2y", 4: "d_mon_yy", 10: "ordinal", 21: "us_long"}
 STD_DATE_STYLES = ["dmy_dot", "dmy_slash", "iso", "d_month"]
 
 
 # --------------------------------------------------------------------------------------------
-# Document model
+# Belge modeli
 # --------------------------------------------------------------------------------------------
 @dataclass
 class Doc:
@@ -196,16 +195,10 @@ def build_docs(seed: int = 42, count: int = 30) -> list[Doc]:
         lang = "tr" if seller["country"] == "TR" or i % 7 == 3 else "en"
         currency = seller["currency"]
         issue = date(2026, 1, 5) + timedelta(days=rng.randint(0, 300))
-        due = (
-            issue + timedelta(days=rng.choice([30, 45, 60]))
-            if doc_type == "commercial_invoice"
-            else None
-        )
+        due = issue + timedelta(days=rng.choice([30, 45, 60])) if doc_type == "commercial_invoice" else None
 
         items = []
-        for _key, tr, en, hs, u_tr, u_en, eur_price, (qlo, qhi) in rng.sample(
-            CATALOG, rng.randint(4, 7)
-        ):
+        for _key, tr, en, hs, u_tr, u_en, eur_price, (qlo, qhi) in rng.sample(CATALOG, rng.randint(4, 7)):
             qty = rng.randint(qlo, qhi)
             price = round(eur_price * FX[currency] * rng.uniform(0.92, 1.08), 2)
             items.append(
@@ -225,12 +218,10 @@ def build_docs(seed: int = 42, count: int = 30) -> list[Doc]:
         net = round(sum(it["quantity"] for it in items) * rng.uniform(0.5, 4.0), 2)
         gross = round(net * rng.uniform(1.04, 1.12), 2)
 
-        prefix = {"commercial_invoice": "INV", "packing_list": "PL", "proforma_invoice": "PF"}[
-            doc_type
-        ]
+        prefix = {"commercial_invoice": "INV", "packing_list": "PL", "proforma_invoice": "PF"}[doc_type]
         number = f"{prefix}-{seller['code']}-2026-{rng.randint(100, 899):04d}"
         if src is not None:
-            number = docs[src].number  # re-sent document with an already used number
+            number = docs[src].number  # daha önce kullanılmış numarayla yeniden gönderilen belge
 
         doc = Doc(
             idx=i, doc_type=doc_type, lang=lang, template=i % 3, seller=seller, number=number,
@@ -245,7 +236,7 @@ def build_docs(seed: int = 42, count: int = 30) -> list[Doc]:
             doc.defects.append("odd_date_format")
         if i in TOTAL_MISMATCH and doc.is_invoice:
             doc.subtotal = round(doc.subtotal + rng.choice([-1, 1]) * rng.uniform(40, 400), 2)
-            doc.defects.append("total_mismatch")  # printed subtotal no longer matches the lines
+            doc.defects.append("total_mismatch")  # basılı ara toplam artık kalemlerle uyuşmuyor
         if i in MISSING:
             field_name = MISSING[i]
             if field_name == "incoterms":
@@ -265,7 +256,7 @@ def build_docs(seed: int = 42, count: int = 30) -> list[Doc]:
 
 
 # --------------------------------------------------------------------------------------------
-# Labels (two wording variants per concept so documents do not all look alike)
+# Etiketler (her kavram için iki ifade biçimi; belgeler birbirine benzemesin)
 # --------------------------------------------------------------------------------------------
 TITLES = {
     ("commercial_invoice", "tr"): "TİCARİ FATURA",
@@ -283,7 +274,7 @@ NUMBER_LABEL = {
     ("proforma_invoice", "tr"): ("Proforma No", "Belge No"),
     ("proforma_invoice", "en"): ("Proforma Invoice No", "Document No"),
 }
-L = {  # key -> {lang: (variant A, variant B)}
+L = {  # anahtar -> {dil: (biçim A, biçim B)}
     "date": {"tr": ("Tarih", "Düzenleme Tarihi"), "en": ("Date", "Issue Date")},
     "due": {"tr": ("Vade", "Ödeme Vadesi"), "en": ("Due Date", "Payment Due")},
     "incoterms": {"tr": ("Teslim Şekli (Incoterms)", "Incoterms"), "en": ("Incoterms", "Delivery Terms (Incoterms)")},
@@ -319,7 +310,7 @@ def label(key: str, doc: Doc) -> str:
 
 
 def header_lines(doc: Doc) -> dict[str, list[str]]:
-    """Return text groups ('Label: value' lines) shared by every template."""
+    """Tüm şablonların paylaştığı metin gruplarını ('Etiket: değer' satırları) döndürür."""
     lang = doc.lang
     meta = [
         f"{label('number', doc)}: {doc.number}",
@@ -348,7 +339,7 @@ def totals_lines(doc: Doc) -> list[str]:
         f"{label('net', doc)}: {fmt_num(doc.net, lang)} kg",
     ]
     if doc.doc_type == "proforma_invoice":
-        lines = []  # proformas do not carry weights in this demo
+        lines = []  # bu demoda proformalarda ağırlık yok
     if doc.is_invoice:
         pct = f"%{doc.vat_rate}" if lang == "tr" else f"{doc.vat_rate}%"
         lines += [
@@ -376,7 +367,7 @@ def table_rows(doc: Doc) -> list[list[str]]:
 
 
 # --------------------------------------------------------------------------------------------
-# Rendering (three visual designs)
+# Çizim (üç farklı tasarım)
 # --------------------------------------------------------------------------------------------
 def _columns(doc: Doc, x0: float) -> list[tuple[str, float, str]]:
     heads = TABLE_HEAD[doc.lang]
@@ -388,7 +379,7 @@ def _columns(doc: Doc, x0: float) -> list[tuple[str, float, str]]:
     for h, w, a in zip(heads, widths, aligns, strict=True):
         cols.append((h, x, a))
         x += w
-    return cols + [("", x, "l")]  # sentinel gives the right edge
+    return cols + [("", x, "l")]  # son eleman sağ kenarı verir
 
 
 def _draw_table(c, doc, x0, y, fonts, *, head_fill, head_text, grid, size=8.5):
@@ -435,13 +426,13 @@ def _draw_totals(c, doc, x, y, fonts, size=9.5, align="right"):
 
 
 def render_pdf(doc: Doc, path: Path, fonts: dict[str, tuple[str, str]]) -> None:
-    c = canvas.Canvas(str(path), pagesize=A4, invariant=1)  # reproducible bytes
+    c = canvas.Canvas(str(path), pagesize=A4, invariant=1)  # tekrarlanabilir baytlar
     w, h = A4
     title = TITLES[(doc.doc_type, doc.lang)]
     groups = header_lines(doc)
     c.setTitle(f"{title} {doc.number}")
 
-    if doc.template == 0:  # classic: centered title, stacked blocks, ruled table
+    if doc.template == 0:  # klasik: ortalı başlık, alt alta bloklar, çizgili tablo
         reg, bold = fonts["sans"]
         c.setFont(bold, 18)
         c.drawCentredString(w / 2, h - 60, title)
@@ -460,7 +451,7 @@ def render_pdf(doc: Doc, path: Path, fonts: dict[str, tuple[str, str]]) -> None:
             grid=True,
         )
         _draw_totals(c, doc, w - 54, y - 16, (reg, bold))
-    elif doc.template == 1:  # modern: colored band, shaded info boxes, serif body
+    elif doc.template == 1:  # modern: renkli bant, gölgeli bilgi kutuları, serifli gövde
         reg, bold = fonts["serif"]
         navy = colors.HexColor("#1f3a5f")
         c.setFillColor(navy)
@@ -489,7 +480,7 @@ def render_pdf(doc: Doc, path: Path, fonts: dict[str, tuple[str, str]]) -> None:
             size=9,
         )
         _draw_totals(c, doc, w - 54, yy - 16, (reg, bold), size=10)
-    else:  # compact: monospace, two columns, minimal rules
+    else:  # kompakt: sabit genişlikli yazı, iki sütun, az çizgi
         reg, bold = fonts["mono"]
         c.setFont(bold, 14)
         c.drawString(40, h - 50, f"== {title} ==")
@@ -520,7 +511,7 @@ def render_pdf(doc: Doc, path: Path, fonts: dict[str, tuple[str, str]]) -> None:
 
 
 def make_scanned(path: Path, seed: int) -> None:
-    """Replace the PDF by a noisy, slightly rotated raster scan (no text layer)."""
+    """PDF'i gürültülü, hafif döndürülmüş bir raster taramayla değiştirir (metin katmanı yok)."""
     import pypdfium2 as pdfium
     from PIL import Image, ImageDraw, ImageFilter
 
@@ -532,14 +523,14 @@ def make_scanned(path: Path, seed: int) -> None:
     noise = Image.effect_noise(img.size, 38)
     img = Image.blend(img, noise, 0.16)
     draw = ImageDraw.Draw(img)
-    for _ in range(900):  # dust specks
+    for _ in range(900):  # toz lekeleri
         x, y = rng.randrange(img.width), rng.randrange(img.height)
         draw.point((x, y), fill=rng.randint(0, 90))
     img.convert("RGB").save(path, "PDF", resolution=110)
 
 
 # --------------------------------------------------------------------------------------------
-# Ground truth + CLI
+# Ground truth + komut satırı
 # --------------------------------------------------------------------------------------------
 def ground_truth(doc: Doc) -> dict:
     inv = doc.is_invoice
@@ -569,10 +560,9 @@ def ground_truth(doc: Doc) -> dict:
             "lang": doc.lang,
             "template": doc.template,
             "defects": doc.defects,
-            # defects the validator is expected to catch (everything but scan quality / date style)
+            # doğrulayıcının yakalaması beklenen kusurlar (tarama kalitesi / tarih biçimi hariç hepsi)
             "expect_review": any(
-                d.startswith(("total_mismatch", "missing_field", "duplicate_number"))
-                for d in doc.defects
+                d.startswith(("total_mismatch", "missing_field", "duplicate_number")) for d in doc.defects
             ),
         },
     }
@@ -599,4 +589,4 @@ if __name__ == "__main__":
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
     docs = generate(args.out, args.seed)
-    print(f"Generated {len(docs)} documents in {args.out}/documents")
+    print(f"{len(docs)} belge üretildi: {args.out}/documents")
