@@ -1,0 +1,4 @@
+# Stage 1 runtime dependencies (more are added per stage, with rationale in the commit message)
+pydantic>=2.8,<3          # schemas and structured-output validation
+openai>=1.99,<2           # default LLM provider (structured outputs)
+anthropic>=0.40           # second LLM provider
