@@ -1,0 +1,69 @@
+{
+  "file": "doc_20_proforma_invoice.pdf",
+  "document_type": "proforma_invoice",
+  "document_number": "PF-PM-2026-0812",
+  "issue_date": "2026-01-28",
+  "seller_name": "Polska Mleczarnia Sp. z o.o.",
+  "seller_tax_id": "PL9990001112",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": "EUR",
+  "incoterms": "DAP",
+  "items": [
+    {
+      "description": "Coffee Beans 1 kg",
+      "hs_code": "0901.21",
+      "quantity": 2979.0,
+      "unit": "kg",
+      "unit_price": 9.62,
+      "total": 28657.98
+    },
+    {
+      "description": "Sunflower Oil 5 L",
+      "hs_code": "1512.19",
+      "quantity": 1972.0,
+      "unit": "pcs",
+      "unit_price": 7.89,
+      "total": 15559.08
+    },
+    {
+      "description": "Spaghetti Pasta 500 g",
+      "hs_code": "1902.19",
+      "quantity": 5997.0,
+      "unit": "pcs",
+      "unit_price": 0.85,
+      "total": 5097.45
+    },
+    {
+      "description": "Hazelnut Kernels 25 kg",
+      "hs_code": "0802.22.00",
+      "quantity": 21.0,
+      "unit": "bag",
+      "unit_price": 148.8,
+      "total": 3124.8
+    },
+    {
+      "description": "Tomato Paste 700 g",
+      "hs_code": "2002.90",
+      "quantity": 7308.0,
+      "unit": "pcs",
+      "unit_price": 1.49,
+      "total": 10888.92
+    }
+  ],
+  "gross_weight_kg": null,
+  "net_weight_kg": null,
+  "package_count": null,
+  "subtotal": 63328.23,
+  "vat_amount": 14565.49,
+  "total_amount": 77893.72,
+  "payment_due_date": null,
+  "shipping_from": "Gdynia",
+  "shipping_to": "Ambarlı (İstanbul)",
+  "meta": {
+    "lang": "en",
+    "template": 1,
+    "defects": [],
+    "expect_review": false
+  }
+}

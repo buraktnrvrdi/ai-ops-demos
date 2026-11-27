@@ -1,0 +1,71 @@
+{
+  "file": "doc_18_commercial_invoice.pdf",
+  "document_type": "commercial_invoice",
+  "document_number": "INV-PB-2026-0488",
+  "issue_date": "2026-08-16",
+  "seller_name": "Pasta Bella S.r.l.",
+  "seller_tax_id": "IT99900011122",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": "EUR",
+  "incoterms": "FCA",
+  "items": [
+    {
+      "description": "Sade Bisküvi 200 g",
+      "hs_code": "1905.31",
+      "quantity": 842.0,
+      "unit": "koli",
+      "unit_price": 11.8,
+      "total": 9935.6
+    },
+    {
+      "description": "Doğal Kaynak Suyu 0,5 L",
+      "hs_code": "2201.10",
+      "quantity": 1010.0,
+      "unit": "koli",
+      "unit_price": 3.0,
+      "total": 3030.0
+    },
+    {
+      "description": "Spagetti Makarna 500 g",
+      "hs_code": "1902.19",
+      "quantity": 6920.0,
+      "unit": "adet",
+      "unit_price": 0.9,
+      "total": 6228.0
+    },
+    {
+      "description": "Fındık İçi 25 kg",
+      "hs_code": "0802.22.00",
+      "quantity": 124.0,
+      "unit": "çuval",
+      "unit_price": 136.11,
+      "total": 16877.64
+    },
+    {
+      "description": "Toz Şeker 50 kg",
+      "hs_code": "1701.99",
+      "quantity": 456.0,
+      "unit": "çuval",
+      "unit_price": 27.08,
+      "total": 12348.48
+    }
+  ],
+  "gross_weight_kg": 11976.28,
+  "net_weight_kg": 10955.31,
+  "package_count": 936.0,
+  "subtotal": 48158.13,
+  "vat_amount": 10652.34,
+  "total_amount": 59072.06,
+  "payment_due_date": "2026-09-15",
+  "shipping_from": "Genoa",
+  "shipping_to": "İzmir Alsancak",
+  "meta": {
+    "lang": "tr",
+    "template": 2,
+    "defects": [
+      "total_mismatch"
+    ],
+    "expect_review": true
+  }
+}

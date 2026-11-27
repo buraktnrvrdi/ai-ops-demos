@@ -1,0 +1,87 @@
+{
+  "file": "doc_22_packing_list.pdf",
+  "document_type": "packing_list",
+  "document_number": "PL-RF-2026-0498",
+  "issue_date": "2026-05-26",
+  "seller_name": "Rhein Feinkost GmbH",
+  "seller_tax_id": "DE999000111",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": null,
+  "incoterms": null,
+  "items": [
+    {
+      "description": "Hazelnut Kernels 25 kg",
+      "hs_code": "0802.22.00",
+      "quantity": 80.0,
+      "unit": "bag",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Tomato Paste 700 g",
+      "hs_code": "2002.90",
+      "quantity": 3619.0,
+      "unit": "pcs",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Granulated Sugar 50 kg",
+      "hs_code": "1701.99",
+      "quantity": 141.0,
+      "unit": "bag",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Coffee Beans 1 kg",
+      "hs_code": "0901.21",
+      "quantity": 1347.0,
+      "unit": "kg",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Extra Virgin Olive Oil 1 L",
+      "hs_code": "1509.20",
+      "quantity": 1125.0,
+      "unit": "pcs",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Plain Biscuits 200 g",
+      "hs_code": "1905.31",
+      "quantity": 331.0,
+      "unit": "ctn",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "White Cheese 800 g",
+      "hs_code": "0406.90",
+      "quantity": 977.0,
+      "unit": "pcs",
+      "unit_price": null,
+      "total": null
+    }
+  ],
+  "gross_weight_kg": 6053.97,
+  "net_weight_kg": 5470.63,
+  "package_count": 545.0,
+  "subtotal": null,
+  "vat_amount": null,
+  "total_amount": null,
+  "payment_due_date": null,
+  "shipping_from": "Hamburg",
+  "shipping_to": "İzmir Alsancak",
+  "meta": {
+    "lang": "en",
+    "template": 0,
+    "defects": [
+      "odd_date_format"
+    ],
+    "expect_review": false
+  }
+}

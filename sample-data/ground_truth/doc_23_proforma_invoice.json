@@ -1,0 +1,85 @@
+{
+  "file": "doc_23_proforma_invoice.pdf",
+  "document_type": "proforma_invoice",
+  "document_number": "PF-PB-2026-0646",
+  "issue_date": "2026-01-15",
+  "seller_name": "Pasta Bella S.r.l.",
+  "seller_tax_id": "IT99900011122",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": "EUR",
+  "incoterms": "FOB",
+  "items": [
+    {
+      "description": "Coffee Beans 1 kg",
+      "hs_code": "0901.21",
+      "quantity": 2604.0,
+      "unit": "kg",
+      "unit_price": 9.88,
+      "total": 25727.52
+    },
+    {
+      "description": "Extra Virgin Olive Oil 1 L",
+      "hs_code": "1509.20",
+      "quantity": 2736.0,
+      "unit": "pcs",
+      "unit_price": 7.13,
+      "total": 19507.68
+    },
+    {
+      "description": "Plain Biscuits 200 g",
+      "hs_code": "1905.31",
+      "quantity": 651.0,
+      "unit": "ctn",
+      "unit_price": 11.48,
+      "total": 7473.48
+    },
+    {
+      "description": "Granulated Sugar 50 kg",
+      "hs_code": "1701.99",
+      "quantity": 239.0,
+      "unit": "bag",
+      "unit_price": 27.71,
+      "total": 6622.69
+    },
+    {
+      "description": "Natural Mineral Water 0.5 L",
+      "hs_code": "2201.10",
+      "quantity": 618.0,
+      "unit": "ctn",
+      "unit_price": 2.85,
+      "total": 1761.3
+    },
+    {
+      "description": "Tomato Paste 700 g",
+      "hs_code": "2002.90",
+      "quantity": 6479.0,
+      "unit": "pcs",
+      "unit_price": 1.44,
+      "total": 9329.76
+    },
+    {
+      "description": "Milk Chocolate 100 g",
+      "hs_code": "1806.90",
+      "quantity": 16248.0,
+      "unit": "pcs",
+      "unit_price": 0.88,
+      "total": 14298.24
+    }
+  ],
+  "gross_weight_kg": null,
+  "net_weight_kg": null,
+  "package_count": null,
+  "subtotal": 84720.67,
+  "vat_amount": 18638.55,
+  "total_amount": 103359.22,
+  "payment_due_date": null,
+  "shipping_from": "Genoa",
+  "shipping_to": "Ambarlı (İstanbul)",
+  "meta": {
+    "lang": "en",
+    "template": 1,
+    "defects": [],
+    "expect_review": false
+  }
+}

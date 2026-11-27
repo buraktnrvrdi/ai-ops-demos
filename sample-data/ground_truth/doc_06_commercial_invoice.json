@@ -1,0 +1,79 @@
+{
+  "file": "doc_06_commercial_invoice.pdf",
+  "document_type": "commercial_invoice",
+  "document_number": "INV-EZ-2026-0643",
+  "issue_date": "2026-10-06",
+  "seller_name": "Ege Zeytin Ürünleri San. Ltd. Şti.",
+  "seller_tax_id": "9990112233",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": "TRY",
+  "incoterms": "FOB",
+  "items": [
+    {
+      "description": "Spagetti Makarna 500 g",
+      "hs_code": "1902.19",
+      "quantity": 6315.0,
+      "unit": "adet",
+      "unit_price": 34.85,
+      "total": 220077.75
+    },
+    {
+      "description": "Toz Şeker 50 kg",
+      "hs_code": "1701.99",
+      "quantity": 490.0,
+      "unit": "çuval",
+      "unit_price": 956.17,
+      "total": 468523.3
+    },
+    {
+      "description": "Doğal Kaynak Suyu 0,5 L",
+      "hs_code": "2201.10",
+      "quantity": 935.0,
+      "unit": "koli",
+      "unit_price": 110.59,
+      "total": 103401.65
+    },
+    {
+      "description": "Beyaz Peynir 800 g",
+      "hs_code": "0406.90",
+      "quantity": 911.0,
+      "unit": "adet",
+      "unit_price": 197.43,
+      "total": 179858.73
+    },
+    {
+      "description": "Domates Salçası 700 g",
+      "hs_code": "2002.90",
+      "quantity": 5158.0,
+      "unit": "adet",
+      "unit_price": 51.28,
+      "total": 264502.24
+    },
+    {
+      "description": "Sızma Zeytinyağı 1 L",
+      "hs_code": "1509.20",
+      "quantity": 1126.0,
+      "unit": "adet",
+      "unit_price": 239.86,
+      "total": 270082.36
+    }
+  ],
+  "gross_weight_kg": 39310.08,
+  "net_weight_kg": 35662.19,
+  "package_count": 1494.0,
+  "subtotal": 1506661.93,
+  "vat_amount": 150644.6,
+  "total_amount": 1657090.63,
+  "payment_due_date": "2026-11-20",
+  "shipping_from": "İzmir",
+  "shipping_to": "İzmir Alsancak",
+  "meta": {
+    "lang": "tr",
+    "template": 2,
+    "defects": [
+      "total_mismatch"
+    ],
+    "expect_review": true
+  }
+}

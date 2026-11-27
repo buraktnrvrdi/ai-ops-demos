@@ -1,0 +1,79 @@
+{
+  "file": "doc_01_commercial_invoice.pdf",
+  "document_type": "commercial_invoice",
+  "document_number": "INV-EZ-2026-0106",
+  "issue_date": "2026-03-03",
+  "seller_name": "Ege Zeytin Ürünleri San. Ltd. Şti.",
+  "seller_tax_id": "9990112233",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": "TRY",
+  "incoterms": "CIF",
+  "items": [
+    {
+      "description": "Domates Salçası 700 g",
+      "hs_code": "2002.90",
+      "quantity": 5467.0,
+      "unit": "adet",
+      "unit_price": 47.07,
+      "total": 257331.69
+    },
+    {
+      "description": "Fındık İçi 25 kg",
+      "hs_code": "0802.22.00",
+      "quantity": 128.0,
+      "unit": "çuval",
+      "unit_price": 4662.43,
+      "total": 596791.04
+    },
+    {
+      "description": "Beyaz Peynir 800 g",
+      "hs_code": "0406.90",
+      "quantity": 491.0,
+      "unit": "adet",
+      "unit_price": 178.77,
+      "total": 87776.07
+    },
+    {
+      "description": "Spagetti Makarna 500 g",
+      "hs_code": "1902.19",
+      "quantity": 10279.0,
+      "unit": "adet",
+      "unit_price": 32.93,
+      "total": 338487.47
+    },
+    {
+      "description": "Sade Bisküvi 200 g",
+      "hs_code": "1905.31",
+      "quantity": 1349.0,
+      "unit": "koli",
+      "unit_price": 394.05,
+      "total": 531573.45
+    },
+    {
+      "description": "Doğal Kaynak Suyu 0,5 L",
+      "hs_code": "2201.10",
+      "quantity": 3161.0,
+      "unit": "koli",
+      "unit_price": 107.76,
+      "total": 340629.36
+    }
+  ],
+  "gross_weight_kg": 28856.47,
+  "net_weight_kg": 26543.44,
+  "package_count": 1492.0,
+  "subtotal": 2152589.08,
+  "vat_amount": 215258.91,
+  "total_amount": 2367847.99,
+  "payment_due_date": "2026-04-02",
+  "shipping_from": "İzmir",
+  "shipping_to": "İzmir Alsancak",
+  "meta": {
+    "lang": "tr",
+    "template": 0,
+    "defects": [
+      "odd_date_format"
+    ],
+    "expect_review": false
+  }
+}

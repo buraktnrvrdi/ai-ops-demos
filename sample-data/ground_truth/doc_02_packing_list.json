@@ -1,0 +1,77 @@
+{
+  "file": "doc_02_packing_list.pdf",
+  "document_type": "packing_list",
+  "document_number": "PL-RF-2026-0296",
+  "issue_date": "2026-08-09",
+  "seller_name": "Rhein Feinkost GmbH",
+  "seller_tax_id": "DE999000111",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": null,
+  "incoterms": null,
+  "items": [
+    {
+      "description": "Granulated Sugar 50 kg",
+      "hs_code": "1701.99",
+      "quantity": 294.0,
+      "unit": "bag",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "White Cheese 800 g",
+      "hs_code": "0406.90",
+      "quantity": 1004.0,
+      "unit": "pcs",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Tomato Paste 700 g",
+      "hs_code": "2002.90",
+      "quantity": 7611.0,
+      "unit": "pcs",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Plain Biscuits 200 g",
+      "hs_code": "1905.31",
+      "quantity": 1140.0,
+      "unit": "ctn",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Extra Virgin Olive Oil 1 L",
+      "hs_code": "1509.20",
+      "quantity": 2050.0,
+      "unit": "pcs",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Natural Mineral Water 0.5 L",
+      "hs_code": "2201.10",
+      "quantity": 1700.0,
+      "unit": "ctn",
+      "unit_price": null,
+      "total": null
+    }
+  ],
+  "gross_weight_kg": 53087.08,
+  "net_weight_kg": 49663.72,
+  "package_count": 812.0,
+  "subtotal": null,
+  "vat_amount": null,
+  "total_amount": null,
+  "payment_due_date": null,
+  "shipping_from": "Hamburg",
+  "shipping_to": "Mersin",
+  "meta": {
+    "lang": "en",
+    "template": 1,
+    "defects": [],
+    "expect_review": false
+  }
+}

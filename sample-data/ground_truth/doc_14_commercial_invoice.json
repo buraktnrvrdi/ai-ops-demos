@@ -1,0 +1,69 @@
+{
+  "file": "doc_14_commercial_invoice.pdf",
+  "document_type": "commercial_invoice",
+  "document_number": "INV-SS-2026-0752",
+  "issue_date": "2026-02-28",
+  "seller_name": "Shenzhen Sunrise Foods Co., Ltd.",
+  "seller_tax_id": "91440300999000111X",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": "USD",
+  "incoterms": "EXW",
+  "items": [
+    {
+      "description": "Granulated Sugar 50 kg",
+      "hs_code": "1701.99",
+      "quantity": 451.0,
+      "unit": "bag",
+      "unit_price": 30.89,
+      "total": 13931.39
+    },
+    {
+      "description": "Hazelnut Kernels 25 kg",
+      "hs_code": "0802.22.00",
+      "quantity": 87.0,
+      "unit": "bag",
+      "unit_price": 151.33,
+      "total": 13165.71
+    },
+    {
+      "description": "Tomato Paste 700 g",
+      "hs_code": "2002.90",
+      "quantity": 3057.0,
+      "unit": "pcs",
+      "unit_price": 1.61,
+      "total": 4921.77
+    },
+    {
+      "description": "Plain Biscuits 200 g",
+      "hs_code": "1905.31",
+      "quantity": 304.0,
+      "unit": "ctn",
+      "unit_price": 11.61,
+      "total": 3529.44
+    },
+    {
+      "description": "Spaghetti Pasta 500 g",
+      "hs_code": "1902.19",
+      "quantity": 8939.0,
+      "unit": "pcs",
+      "unit_price": 1.02,
+      "total": 9117.78
+    }
+  ],
+  "gross_weight_kg": 7247.27,
+  "net_weight_kg": 6578.32,
+  "package_count": 1605.0,
+  "subtotal": 44666.09,
+  "vat_amount": 0.0,
+  "total_amount": 44666.09,
+  "payment_due_date": "2026-04-29",
+  "shipping_from": "Shenzhen",
+  "shipping_to": "Mersin",
+  "meta": {
+    "lang": "en",
+    "template": 1,
+    "defects": [],
+    "expect_review": false
+  }
+}

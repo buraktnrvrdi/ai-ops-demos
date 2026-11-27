@@ -1,0 +1,69 @@
+{
+  "file": "doc_21_commercial_invoice.pdf",
+  "document_type": "commercial_invoice",
+  "document_number": "INV-EZ-2026-0365",
+  "issue_date": "2026-01-30",
+  "seller_name": "Ege Zeytin Ürünleri San. Ltd. Şti.",
+  "seller_tax_id": "9990112233",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": "TRY",
+  "incoterms": "CIF",
+  "items": [
+    {
+      "description": "Spagetti Makarna 500 g",
+      "hs_code": "1902.19",
+      "quantity": 10702.0,
+      "unit": "adet",
+      "unit_price": 34.93,
+      "total": 373820.86
+    },
+    {
+      "description": "Kahve Çekirdeği 1 kg",
+      "hs_code": "0901.21",
+      "quantity": 2838.0,
+      "unit": "kg",
+      "unit_price": 332.0,
+      "total": 942216.0
+    },
+    {
+      "description": "Beyaz Peynir 800 g",
+      "hs_code": "0406.90",
+      "quantity": 1846.0,
+      "unit": "adet",
+      "unit_price": 198.92,
+      "total": 367206.32
+    },
+    {
+      "description": "Ayçiçek Yağı 5 L",
+      "hs_code": "1512.19",
+      "quantity": 2467.0,
+      "unit": "adet",
+      "unit_price": 281.07,
+      "total": 693399.69
+    },
+    {
+      "description": "Sade Bisküvi 200 g",
+      "hs_code": "1905.31",
+      "quantity": 1322.0,
+      "unit": "koli",
+      "unit_price": 410.42,
+      "total": 542575.24
+    }
+  ],
+  "gross_weight_kg": 64135.22,
+  "net_weight_kg": 59496.08,
+  "package_count": 1918.0,
+  "subtotal": 2919218.11,
+  "vat_amount": 291921.81,
+  "total_amount": 3211139.92,
+  "payment_due_date": "2026-03-31",
+  "shipping_from": "İzmir",
+  "shipping_to": "İzmir Alsancak",
+  "meta": {
+    "lang": "tr",
+    "template": 2,
+    "defects": [],
+    "expect_review": false
+  }
+}

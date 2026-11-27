@@ -1,0 +1,71 @@
+{
+  "file": "doc_28_commercial_invoice.pdf",
+  "document_type": "commercial_invoice",
+  "document_number": "INV-PB-2026-0584",
+  "issue_date": "2026-09-15",
+  "seller_name": "Pasta Bella S.r.l.",
+  "seller_tax_id": "IT99900011122",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": "EUR",
+  "incoterms": "FCA",
+  "items": [
+    {
+      "description": "Coffee Beans 1 kg",
+      "hs_code": "0901.21",
+      "quantity": 1545.0,
+      "unit": "kg",
+      "unit_price": 10.08,
+      "total": 15573.6
+    },
+    {
+      "description": "Tomato Paste 700 g",
+      "hs_code": "2002.90",
+      "quantity": 6744.0,
+      "unit": "pcs",
+      "unit_price": 1.49,
+      "total": 10048.56
+    },
+    {
+      "description": "Plain Biscuits 200 g",
+      "hs_code": "1905.31",
+      "quantity": 1338.0,
+      "unit": "ctn",
+      "unit_price": 10.6,
+      "total": 14182.8
+    },
+    {
+      "description": "Granulated Sugar 50 kg",
+      "hs_code": "1701.99",
+      "quantity": 585.0,
+      "unit": "bag",
+      "unit_price": 26.62,
+      "total": 15572.7
+    },
+    {
+      "description": "White Cheese 800 g",
+      "hs_code": "0406.90",
+      "quantity": 794.0,
+      "unit": "pcs",
+      "unit_price": 5.38,
+      "total": 4271.72
+    }
+  ],
+  "gross_weight_kg": 28481.46,
+  "net_weight_kg": 26888.94,
+  "package_count": 734.0,
+  "subtotal": 59649.38,
+  "vat_amount": 13122.86,
+  "total_amount": 72772.24,
+  "payment_due_date": "2026-10-30",
+  "shipping_from": "Genoa",
+  "shipping_to": "İzmir Alsancak",
+  "meta": {
+    "lang": "en",
+    "template": 0,
+    "defects": [
+      "duplicate_number"
+    ],
+    "expect_review": true
+  }
+}

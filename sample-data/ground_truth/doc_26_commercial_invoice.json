@@ -1,0 +1,77 @@
+{
+  "file": "doc_26_commercial_invoice.pdf",
+  "document_type": "commercial_invoice",
+  "document_number": "INV-EZ-2026-0530",
+  "issue_date": "2026-10-28",
+  "seller_name": "Ege Zeytin Ürünleri San. Ltd. Şti.",
+  "seller_tax_id": "9990112233",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": "TRY",
+  "incoterms": "CFR",
+  "items": [
+    {
+      "description": "Ayçiçek Yağı 5 L",
+      "hs_code": "1512.19",
+      "quantity": 1394.0,
+      "unit": "adet",
+      "unit_price": 266.28,
+      "total": 371194.32
+    },
+    {
+      "description": "Doğal Kaynak Suyu 0,5 L",
+      "hs_code": "2201.10",
+      "quantity": 3664.0,
+      "unit": "koli",
+      "unit_price": 101.09,
+      "total": 370393.76
+    },
+    {
+      "description": "Fındık İçi 25 kg",
+      "hs_code": "0802.22.00",
+      "quantity": 50.0,
+      "unit": "çuval",
+      "unit_price": 5278.88,
+      "total": 263944.0
+    },
+    {
+      "description": "Domates Salçası 700 g",
+      "hs_code": "2002.90",
+      "quantity": 5636.0,
+      "unit": "adet",
+      "unit_price": 52.68,
+      "total": 296904.48
+    },
+    {
+      "description": "Sızma Zeytinyağı 1 L",
+      "hs_code": "1509.20",
+      "quantity": 1922.0,
+      "unit": "adet",
+      "unit_price": 246.08,
+      "total": 472965.76
+    },
+    {
+      "description": "Toz Şeker 50 kg",
+      "hs_code": "1701.99",
+      "quantity": 438.0,
+      "unit": "çuval",
+      "unit_price": 987.13,
+      "total": 432362.94
+    }
+  ],
+  "gross_weight_kg": 37737.65,
+  "net_weight_kg": 36250.92,
+  "package_count": 820.0,
+  "subtotal": 2207765.26,
+  "vat_amount": 220776.53,
+  "total_amount": 2428541.79,
+  "payment_due_date": "2026-11-27",
+  "shipping_from": "İzmir",
+  "shipping_to": "Mersin",
+  "meta": {
+    "lang": "tr",
+    "template": 1,
+    "defects": [],
+    "expect_review": false
+  }
+}

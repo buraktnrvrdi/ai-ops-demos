@@ -1,0 +1,87 @@
+{
+  "file": "doc_10_proforma_invoice.pdf",
+  "document_type": "proforma_invoice",
+  "document_number": "PF-PM-2026-0813",
+  "issue_date": "2026-05-27",
+  "seller_name": "Polska Mleczarnia Sp. z o.o.",
+  "seller_tax_id": "PL9990001112",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": "EUR",
+  "incoterms": "FCA",
+  "items": [
+    {
+      "description": "Tomato Paste 700 g",
+      "hs_code": "2002.90",
+      "quantity": 7848.0,
+      "unit": "pcs",
+      "unit_price": 1.29,
+      "total": 10123.92
+    },
+    {
+      "description": "Spaghetti Pasta 500 g",
+      "hs_code": "1902.19",
+      "quantity": 3528.0,
+      "unit": "pcs",
+      "unit_price": 0.96,
+      "total": 3386.88
+    },
+    {
+      "description": "Coffee Beans 1 kg",
+      "hs_code": "0901.21",
+      "quantity": 1368.0,
+      "unit": "kg",
+      "unit_price": 8.99,
+      "total": 12298.32
+    },
+    {
+      "description": "Sunflower Oil 5 L",
+      "hs_code": "1512.19",
+      "quantity": 2389.0,
+      "unit": "pcs",
+      "unit_price": 7.88,
+      "total": 18825.32
+    },
+    {
+      "description": "Extra Virgin Olive Oil 1 L",
+      "hs_code": "1509.20",
+      "quantity": 2142.0,
+      "unit": "pcs",
+      "unit_price": 7.24,
+      "total": 15508.08
+    },
+    {
+      "description": "Plain Biscuits 200 g",
+      "hs_code": "1905.31",
+      "quantity": 537.0,
+      "unit": "ctn",
+      "unit_price": 11.28,
+      "total": 6057.36
+    },
+    {
+      "description": "Granulated Sugar 50 kg",
+      "hs_code": "1701.99",
+      "quantity": 299.0,
+      "unit": "bag",
+      "unit_price": 26.95,
+      "total": 8058.05
+    }
+  ],
+  "gross_weight_kg": null,
+  "net_weight_kg": null,
+  "package_count": null,
+  "subtotal": 74257.93,
+  "vat_amount": 17079.32,
+  "total_amount": 91337.25,
+  "payment_due_date": null,
+  "shipping_from": "Gdynia",
+  "shipping_to": "İzmir Alsancak",
+  "meta": {
+    "lang": "en",
+    "template": 0,
+    "defects": [
+      "scanned"
+    ],
+    "expect_review": false
+  }
+}

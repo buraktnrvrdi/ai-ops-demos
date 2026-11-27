@@ -1,0 +1,87 @@
+{
+  "file": "doc_17_proforma_invoice.pdf",
+  "document_type": "proforma_invoice",
+  "document_number": "PF-RF-2026-0294",
+  "issue_date": "2026-04-13",
+  "seller_name": "Rhein Feinkost GmbH",
+  "seller_tax_id": "DE999000111",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": "EUR",
+  "incoterms": "EXW",
+  "items": [
+    {
+      "description": "Plain Biscuits 200 g",
+      "hs_code": "1905.31",
+      "quantity": 1018.0,
+      "unit": "ctn",
+      "unit_price": 11.83,
+      "total": 12042.94
+    },
+    {
+      "description": "Granulated Sugar 50 kg",
+      "hs_code": "1701.99",
+      "quantity": 531.0,
+      "unit": "bag",
+      "unit_price": 28.16,
+      "total": 14952.96
+    },
+    {
+      "description": "Spaghetti Pasta 500 g",
+      "hs_code": "1902.19",
+      "quantity": 2452.0,
+      "unit": "pcs",
+      "unit_price": 0.84,
+      "total": 2059.68
+    },
+    {
+      "description": "Sunflower Oil 5 L",
+      "hs_code": "1512.19",
+      "quantity": 1469.0,
+      "unit": "pcs",
+      "unit_price": 7.49,
+      "total": 11002.81
+    },
+    {
+      "description": "White Cheese 800 g",
+      "hs_code": "0406.90",
+      "quantity": 843.0,
+      "unit": "pcs",
+      "unit_price": 4.82,
+      "total": 4063.26
+    },
+    {
+      "description": "Hazelnut Kernels 25 kg",
+      "hs_code": "0802.22.00",
+      "quantity": 131.0,
+      "unit": "bag",
+      "unit_price": 136.54,
+      "total": 17886.74
+    },
+    {
+      "description": "Coffee Beans 1 kg",
+      "hs_code": "0901.21",
+      "quantity": 1684.0,
+      "unit": "kg",
+      "unit_price": 9.4,
+      "total": 15829.6
+    }
+  ],
+  "gross_weight_kg": null,
+  "net_weight_kg": null,
+  "package_count": null,
+  "subtotal": 77837.99,
+  "vat_amount": 14789.22,
+  "total_amount": 92627.21,
+  "payment_due_date": null,
+  "shipping_from": "Hamburg",
+  "shipping_to": "Mersin",
+  "meta": {
+    "lang": "en",
+    "template": 1,
+    "defects": [
+      "scanned"
+    ],
+    "expect_review": false
+  }
+}

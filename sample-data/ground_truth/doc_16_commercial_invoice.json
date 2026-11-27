@@ -1,0 +1,71 @@
+{
+  "file": "doc_16_commercial_invoice.pdf",
+  "document_type": "commercial_invoice",
+  "document_number": "INV-EZ-2026-0333",
+  "issue_date": "2026-05-06",
+  "seller_name": "Ege Zeytin Ürünleri San. Ltd. Şti.",
+  "seller_tax_id": "9990112233",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": "TRY",
+  "incoterms": "CIF",
+  "items": [
+    {
+      "description": "Doğal Kaynak Suyu 0,5 L",
+      "hs_code": "2201.10",
+      "quantity": 2186.0,
+      "unit": "koli",
+      "unit_price": 109.45,
+      "total": 239257.7
+    },
+    {
+      "description": "Sızma Zeytinyağı 1 L",
+      "hs_code": "1509.20",
+      "quantity": 1516.0,
+      "unit": "adet",
+      "unit_price": 235.67,
+      "total": 357275.72
+    },
+    {
+      "description": "Beyaz Peynir 800 g",
+      "hs_code": "0406.90",
+      "quantity": 1912.0,
+      "unit": "adet",
+      "unit_price": 193.23,
+      "total": 369455.76
+    },
+    {
+      "description": "Sade Bisküvi 200 g",
+      "hs_code": "1905.31",
+      "quantity": 983.0,
+      "unit": "koli",
+      "unit_price": 438.65,
+      "total": 431192.95
+    },
+    {
+      "description": "Fındık İçi 25 kg",
+      "hs_code": "0802.22.00",
+      "quantity": 140.0,
+      "unit": "çuval",
+      "unit_price": 4816.17,
+      "total": 674263.8
+    }
+  ],
+  "gross_weight_kg": 12840.13,
+  "net_weight_kg": 11613.27,
+  "package_count": 450.0,
+  "subtotal": 2071445.93,
+  "vat_amount": 207144.59,
+  "total_amount": 2278590.52,
+  "payment_due_date": null,
+  "shipping_from": "İzmir",
+  "shipping_to": "Mersin",
+  "meta": {
+    "lang": "tr",
+    "template": 0,
+    "defects": [
+      "missing_field:payment_due_date"
+    ],
+    "expect_review": true
+  }
+}

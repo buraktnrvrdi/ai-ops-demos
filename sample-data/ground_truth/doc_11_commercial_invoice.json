@@ -1,0 +1,71 @@
+{
+  "file": "doc_11_commercial_invoice.pdf",
+  "document_type": "commercial_invoice",
+  "document_number": "INV-EZ-2026-0222",
+  "issue_date": "2026-09-11",
+  "seller_name": "Ege Zeytin Ürünleri San. Ltd. Şti.",
+  "seller_tax_id": "9990112233",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": "TRY",
+  "incoterms": "DAP",
+  "items": [
+    {
+      "description": "Toz Şeker 50 kg",
+      "hs_code": "1701.99",
+      "quantity": 260.0,
+      "unit": "çuval",
+      "unit_price": 936.58,
+      "total": 243510.8
+    },
+    {
+      "description": "Domates Salçası 700 g",
+      "hs_code": "2002.90",
+      "quantity": 5785.0,
+      "unit": "adet",
+      "unit_price": 50.21,
+      "total": 290464.85
+    },
+    {
+      "description": "Sızma Zeytinyağı 1 L",
+      "hs_code": "1509.20",
+      "quantity": 2675.0,
+      "unit": "adet",
+      "unit_price": 231.38,
+      "total": 618941.5
+    },
+    {
+      "description": "Sütlü Çikolata 100 g",
+      "hs_code": "1806.90",
+      "quantity": 19640.0,
+      "unit": "adet",
+      "unit_price": 28.54,
+      "total": 560525.6
+    },
+    {
+      "description": "Sade Bisküvi 200 g",
+      "hs_code": "1905.31",
+      "quantity": 580.0,
+      "unit": "koli",
+      "unit_price": 385.42,
+      "total": 223543.6
+    }
+  ],
+  "gross_weight_kg": 87735.93,
+  "net_weight_kg": 82862.28,
+  "package_count": 3216.0,
+  "subtotal": 1936986.35,
+  "vat_amount": 193698.64,
+  "total_amount": 2130684.99,
+  "payment_due_date": "2026-10-11",
+  "shipping_from": "İzmir",
+  "shipping_to": "Mersin",
+  "meta": {
+    "lang": "tr",
+    "template": 1,
+    "defects": [
+      "odd_date_format"
+    ],
+    "expect_review": false
+  }
+}

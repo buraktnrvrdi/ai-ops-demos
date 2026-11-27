@@ -1,0 +1,85 @@
+{
+  "file": "doc_29_packing_list.pdf",
+  "document_type": "packing_list",
+  "document_number": "PL-SS-2026-0880",
+  "issue_date": "2026-09-13",
+  "seller_name": "Shenzhen Sunrise Foods Co., Ltd.",
+  "seller_tax_id": "91440300999000111X",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": null,
+  "incoterms": null,
+  "items": [
+    {
+      "description": "Extra Virgin Olive Oil 1 L",
+      "hs_code": "1509.20",
+      "quantity": 1754.0,
+      "unit": "pcs",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Spaghetti Pasta 500 g",
+      "hs_code": "1902.19",
+      "quantity": 8046.0,
+      "unit": "pcs",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Granulated Sugar 50 kg",
+      "hs_code": "1701.99",
+      "quantity": 371.0,
+      "unit": "bag",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Tomato Paste 700 g",
+      "hs_code": "2002.90",
+      "quantity": 7110.0,
+      "unit": "pcs",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Coffee Beans 1 kg",
+      "hs_code": "0901.21",
+      "quantity": 1841.0,
+      "unit": "kg",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Plain Biscuits 200 g",
+      "hs_code": "1905.31",
+      "quantity": 754.0,
+      "unit": "ctn",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Sunflower Oil 5 L",
+      "hs_code": "1512.19",
+      "quantity": 1344.0,
+      "unit": "pcs",
+      "unit_price": null,
+      "total": null
+    }
+  ],
+  "gross_weight_kg": 37430.94,
+  "net_weight_kg": 34045.75,
+  "package_count": 1930.0,
+  "subtotal": null,
+  "vat_amount": null,
+  "total_amount": null,
+  "payment_due_date": null,
+  "shipping_from": "Shenzhen",
+  "shipping_to": "Mersin",
+  "meta": {
+    "lang": "en",
+    "template": 1,
+    "defects": [],
+    "expect_review": false
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "file": "doc_05_packing_list.pdf",
+  "document_type": "packing_list",
+  "document_number": "PL-PM-2026-0838",
+  "issue_date": "2026-07-09",
+  "seller_name": "Polska Mleczarnia Sp. z o.o.",
+  "seller_tax_id": "PL9990001112",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": null,
+  "incoterms": null,
+  "items": [
+    {
+      "description": "White Cheese 800 g",
+      "hs_code": "0406.90",
+      "quantity": 396.0,
+      "unit": "pcs",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Milk Chocolate 100 g",
+      "hs_code": "1806.90",
+      "quantity": 8008.0,
+      "unit": "pcs",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Coffee Beans 1 kg",
+      "hs_code": "0901.21",
+      "quantity": 2129.0,
+      "unit": "kg",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Spaghetti Pasta 500 g",
+      "hs_code": "1902.19",
+      "quantity": 8304.0,
+      "unit": "pcs",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Natural Mineral Water 0.5 L",
+      "hs_code": "2201.10",
+      "quantity": 2417.0,
+      "unit": "ctn",
+      "unit_price": null,
+      "total": null
+    }
+  ],
+  "gross_weight_kg": 77714.5,
+  "net_weight_kg": 74659.54,
+  "package_count": 1329.0,
+  "subtotal": null,
+  "vat_amount": null,
+  "total_amount": null,
+  "payment_due_date": null,
+  "shipping_from": "Gdynia",
+  "shipping_to": "İzmir Alsancak",
+  "meta": {
+    "lang": "en",
+    "template": 1,
+    "defects": [
+      "odd_date_format"
+    ],
+    "expect_review": false
+  }
+}

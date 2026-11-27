@@ -1,0 +1,79 @@
+{
+  "file": "doc_25_packing_list.pdf",
+  "document_type": "packing_list",
+  "document_number": "PL-PM-2026-0267",
+  "issue_date": "2026-01-31",
+  "seller_name": "Polska Mleczarnia Sp. z o.o.",
+  "seller_tax_id": "PL9990001112",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": null,
+  "incoterms": null,
+  "items": [
+    {
+      "description": "Domates Salçası 700 g",
+      "hs_code": "2002.90",
+      "quantity": 7874.0,
+      "unit": "adet",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Spagetti Makarna 500 g",
+      "hs_code": "1902.19",
+      "quantity": 4496.0,
+      "unit": "adet",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Sızma Zeytinyağı 1 L",
+      "hs_code": "1509.20",
+      "quantity": 2439.0,
+      "unit": "adet",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Sütlü Çikolata 100 g",
+      "hs_code": "1806.90",
+      "quantity": 10142.0,
+      "unit": "adet",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Ayçiçek Yağı 5 L",
+      "hs_code": "1512.19",
+      "quantity": 1449.0,
+      "unit": "adet",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Doğal Kaynak Suyu 0,5 L",
+      "hs_code": "2201.10",
+      "quantity": 1187.0,
+      "unit": "koli",
+      "unit_price": null,
+      "total": null
+    }
+  ],
+  "gross_weight_kg": 91654.41,
+  "net_weight_kg": 83154.12,
+  "package_count": 1452.0,
+  "subtotal": null,
+  "vat_amount": null,
+  "total_amount": null,
+  "payment_due_date": null,
+  "shipping_from": "Gdynia",
+  "shipping_to": "Mersin",
+  "meta": {
+    "lang": "tr",
+    "template": 0,
+    "defects": [
+      "scanned"
+    ],
+    "expect_review": false
+  }
+}

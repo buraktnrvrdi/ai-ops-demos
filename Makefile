@@ -5,7 +5,7 @@ BIN := $(VENV)/bin
 -include .env
 export
 
-.PHONY: setup test lint fmt up down clean
+.PHONY: setup test lint fmt up down clean samples
 
 setup:
 	$(PYTHON) -m venv $(VENV)
@@ -32,3 +32,6 @@ down:
 
 clean:
 	rm -rf .pytest_cache .ruff_cache data
+
+samples:
+	$(BIN)/python sample-data/generate.py

@@ -1,0 +1,85 @@
+{
+  "file": "doc_15_packing_list.pdf",
+  "document_type": "packing_list",
+  "document_number": "PL-PM-2026-0735",
+  "issue_date": "2026-08-19",
+  "seller_name": "Polska Mleczarnia Sp. z o.o.",
+  "seller_tax_id": "PL9990001112",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": null,
+  "incoterms": null,
+  "items": [
+    {
+      "description": "Milk Chocolate 100 g",
+      "hs_code": "1806.90",
+      "quantity": 4180.0,
+      "unit": "pcs",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Extra Virgin Olive Oil 1 L",
+      "hs_code": "1509.20",
+      "quantity": 2885.0,
+      "unit": "pcs",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Spaghetti Pasta 500 g",
+      "hs_code": "1902.19",
+      "quantity": 9041.0,
+      "unit": "pcs",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Hazelnut Kernels 25 kg",
+      "hs_code": "0802.22.00",
+      "quantity": 98.0,
+      "unit": "bag",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Plain Biscuits 200 g",
+      "hs_code": "1905.31",
+      "quantity": 281.0,
+      "unit": "ctn",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Coffee Beans 1 kg",
+      "hs_code": "0901.21",
+      "quantity": 1260.0,
+      "unit": "kg",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Granulated Sugar 50 kg",
+      "hs_code": "1701.99",
+      "quantity": 441.0,
+      "unit": "bag",
+      "unit_price": null,
+      "total": null
+    }
+  ],
+  "gross_weight_kg": 49649.44,
+  "net_weight_kg": 44730.15,
+  "package_count": 910.0,
+  "subtotal": null,
+  "vat_amount": null,
+  "total_amount": null,
+  "payment_due_date": null,
+  "shipping_from": "Gdynia",
+  "shipping_to": "Mersin",
+  "meta": {
+    "lang": "en",
+    "template": 2,
+    "defects": [],
+    "expect_review": false
+  }
+}

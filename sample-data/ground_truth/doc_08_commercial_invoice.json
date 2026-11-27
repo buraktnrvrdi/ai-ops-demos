@@ -1,0 +1,85 @@
+{
+  "file": "doc_08_commercial_invoice.pdf",
+  "document_type": "commercial_invoice",
+  "document_number": "INV-PB-2026-0584",
+  "issue_date": "2026-07-15",
+  "seller_name": "Pasta Bella S.r.l.",
+  "seller_tax_id": "IT99900011122",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": "EUR",
+  "incoterms": "CIF",
+  "items": [
+    {
+      "description": "Spaghetti Pasta 500 g",
+      "hs_code": "1902.19",
+      "quantity": 11075.0,
+      "unit": "pcs",
+      "unit_price": 0.86,
+      "total": 9524.5
+    },
+    {
+      "description": "Tomato Paste 700 g",
+      "hs_code": "2002.90",
+      "quantity": 2804.0,
+      "unit": "pcs",
+      "unit_price": 1.29,
+      "total": 3617.16
+    },
+    {
+      "description": "Sunflower Oil 5 L",
+      "hs_code": "1512.19",
+      "quantity": 641.0,
+      "unit": "pcs",
+      "unit_price": 7.56,
+      "total": 4845.96
+    },
+    {
+      "description": "Hazelnut Kernels 25 kg",
+      "hs_code": "0802.22.00",
+      "quantity": 28.0,
+      "unit": "bag",
+      "unit_price": 148.06,
+      "total": 4145.68
+    },
+    {
+      "description": "White Cheese 800 g",
+      "hs_code": "0406.90",
+      "quantity": 445.0,
+      "unit": "pcs",
+      "unit_price": 5.21,
+      "total": 2318.45
+    },
+    {
+      "description": "Extra Virgin Olive Oil 1 L",
+      "hs_code": "1509.20",
+      "quantity": 1640.0,
+      "unit": "pcs",
+      "unit_price": 6.98,
+      "total": 11447.2
+    },
+    {
+      "description": "Granulated Sugar 50 kg",
+      "hs_code": "1701.99",
+      "quantity": 209.0,
+      "unit": "bag",
+      "unit_price": 28.18,
+      "total": 5889.62
+    }
+  ],
+  "gross_weight_kg": 69013.38,
+  "net_weight_kg": 63566.76,
+  "package_count": 887.0,
+  "subtotal": 41788.57,
+  "vat_amount": 9193.49,
+  "total_amount": 50982.06,
+  "payment_due_date": "2026-08-29",
+  "shipping_from": "Genoa",
+  "shipping_to": "Ambarlı (İstanbul)",
+  "meta": {
+    "lang": "en",
+    "template": 1,
+    "defects": [],
+    "expect_review": false
+  }
+}

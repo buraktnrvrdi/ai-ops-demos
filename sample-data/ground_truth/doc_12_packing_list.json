@@ -1,0 +1,63 @@
+{
+  "file": "doc_12_packing_list.pdf",
+  "document_type": "packing_list",
+  "document_number": "PL-RF-2026-0296",
+  "issue_date": "2026-10-28",
+  "seller_name": "Rhein Feinkost GmbH",
+  "seller_tax_id": "DE999000111",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": null,
+  "incoterms": null,
+  "items": [
+    {
+      "description": "Sunflower Oil 5 L",
+      "hs_code": "1512.19",
+      "quantity": 1468.0,
+      "unit": "pcs",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Spaghetti Pasta 500 g",
+      "hs_code": "1902.19",
+      "quantity": 7147.0,
+      "unit": "pcs",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Natural Mineral Water 0.5 L",
+      "hs_code": "2201.10",
+      "quantity": 2121.0,
+      "unit": "ctn",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Plain Biscuits 200 g",
+      "hs_code": "1905.31",
+      "quantity": 814.0,
+      "unit": "ctn",
+      "unit_price": null,
+      "total": null
+    }
+  ],
+  "gross_weight_kg": 45378.64,
+  "net_weight_kg": 43602.06,
+  "package_count": 578.0,
+  "subtotal": null,
+  "vat_amount": null,
+  "total_amount": null,
+  "payment_due_date": null,
+  "shipping_from": "Hamburg",
+  "shipping_to": "Mersin",
+  "meta": {
+    "lang": "en",
+    "template": 2,
+    "defects": [
+      "duplicate_number"
+    ],
+    "expect_review": true
+  }
+}

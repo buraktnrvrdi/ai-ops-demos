@@ -1,0 +1,61 @@
+{
+  "file": "doc_24_commercial_invoice.pdf",
+  "document_type": "commercial_invoice",
+  "document_number": "INV-SS-2026-0119",
+  "issue_date": "2026-10-20",
+  "seller_name": "Shenzhen Sunrise Foods Co., Ltd.",
+  "seller_tax_id": "91440300999000111X",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": "USD",
+  "incoterms": "FCA",
+  "items": [
+    {
+      "description": "Spaghetti Pasta 500 g",
+      "hs_code": "1902.19",
+      "quantity": 4977.0,
+      "unit": "pcs",
+      "unit_price": 0.9,
+      "total": 4479.3
+    },
+    {
+      "description": "Natural Mineral Water 0.5 L",
+      "hs_code": "2201.10",
+      "quantity": 2052.0,
+      "unit": "ctn",
+      "unit_price": 3.05,
+      "total": 6258.6
+    },
+    {
+      "description": "White Cheese 800 g",
+      "hs_code": "0406.90",
+      "quantity": 1231.0,
+      "unit": "pcs",
+      "unit_price": 5.46,
+      "total": 6721.26
+    },
+    {
+      "description": "Coffee Beans 1 kg",
+      "hs_code": "0901.21",
+      "quantity": 1952.0,
+      "unit": "kg",
+      "unit_price": 9.9,
+      "total": 19324.8
+    }
+  ],
+  "gross_weight_kg": 14780.14,
+  "net_weight_kg": 14122.69,
+  "package_count": 730.0,
+  "subtotal": 36783.96,
+  "vat_amount": 0.0,
+  "total_amount": 36783.96,
+  "payment_due_date": "2026-12-19",
+  "shipping_from": "Shenzhen",
+  "shipping_to": "İzmir Alsancak",
+  "meta": {
+    "lang": "en",
+    "template": 2,
+    "defects": [],
+    "expect_review": false
+  }
+}

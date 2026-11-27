@@ -1,0 +1,69 @@
+{
+  "file": "doc_09_packing_list.pdf",
+  "document_type": "packing_list",
+  "document_number": "PL-SS-2026-0243",
+  "issue_date": "2026-08-01",
+  "seller_name": "Shenzhen Sunrise Foods Co., Ltd.",
+  "seller_tax_id": "91440300999000111X",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": null,
+  "incoterms": null,
+  "items": [
+    {
+      "description": "Spaghetti Pasta 500 g",
+      "hs_code": "1902.19",
+      "quantity": 8735.0,
+      "unit": "pcs",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Hazelnut Kernels 25 kg",
+      "hs_code": "0802.22.00",
+      "quantity": 33.0,
+      "unit": "bag",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Natural Mineral Water 0.5 L",
+      "hs_code": "2201.10",
+      "quantity": 3146.0,
+      "unit": "ctn",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Plain Biscuits 200 g",
+      "hs_code": "1905.31",
+      "quantity": 1024.0,
+      "unit": "ctn",
+      "unit_price": null,
+      "total": null
+    },
+    {
+      "description": "Tomato Paste 700 g",
+      "hs_code": "2002.90",
+      "quantity": 7558.0,
+      "unit": "pcs",
+      "unit_price": null,
+      "total": null
+    }
+  ],
+  "gross_weight_kg": 25980.91,
+  "net_weight_kg": 23991.91,
+  "package_count": 1864.0,
+  "subtotal": null,
+  "vat_amount": null,
+  "total_amount": null,
+  "payment_due_date": null,
+  "shipping_from": "Shenzhen",
+  "shipping_to": "Mersin",
+  "meta": {
+    "lang": "en",
+    "template": 2,
+    "defects": [],
+    "expect_review": false
+  }
+}

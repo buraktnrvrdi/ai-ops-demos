@@ -1,0 +1,69 @@
+{
+  "file": "doc_03_proforma_invoice.pdf",
+  "document_type": "proforma_invoice",
+  "document_number": "PF-PB-2026-0573",
+  "issue_date": "2026-01-28",
+  "seller_name": "Pasta Bella S.r.l.",
+  "seller_tax_id": "IT99900011122",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": "EUR",
+  "incoterms": "CFR",
+  "items": [
+    {
+      "description": "Granulated Sugar 50 kg",
+      "hs_code": "1701.99",
+      "quantity": 242.0,
+      "unit": "bag",
+      "unit_price": 27.79,
+      "total": 6725.18
+    },
+    {
+      "description": "Spaghetti Pasta 500 g",
+      "hs_code": "1902.19",
+      "quantity": 7977.0,
+      "unit": "pcs",
+      "unit_price": 0.85,
+      "total": 6780.45
+    },
+    {
+      "description": "Tomato Paste 700 g",
+      "hs_code": "2002.90",
+      "quantity": 3910.0,
+      "unit": "pcs",
+      "unit_price": 1.33,
+      "total": 5200.3
+    },
+    {
+      "description": "Sunflower Oil 5 L",
+      "hs_code": "1512.19",
+      "quantity": 1493.0,
+      "unit": "pcs",
+      "unit_price": 8.16,
+      "total": 12182.88
+    },
+    {
+      "description": "Milk Chocolate 100 g",
+      "hs_code": "1806.90",
+      "quantity": 5339.0,
+      "unit": "pcs",
+      "unit_price": 0.86,
+      "total": 4591.54
+    }
+  ],
+  "gross_weight_kg": null,
+  "net_weight_kg": null,
+  "package_count": null,
+  "subtotal": 35480.35,
+  "vat_amount": 7805.68,
+  "total_amount": 43286.03,
+  "payment_due_date": null,
+  "shipping_from": "Genoa",
+  "shipping_to": "Ambarlı (İstanbul)",
+  "meta": {
+    "lang": "en",
+    "template": 2,
+    "defects": [],
+    "expect_review": false
+  }
+}

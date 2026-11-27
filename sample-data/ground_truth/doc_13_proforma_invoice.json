@@ -1,0 +1,71 @@
+{
+  "file": "doc_13_proforma_invoice.pdf",
+  "document_type": "proforma_invoice",
+  "document_number": "PF-PB-2026-0237",
+  "issue_date": "2026-02-11",
+  "seller_name": "Pasta Bella S.r.l.",
+  "seller_tax_id": null,
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": "EUR",
+  "incoterms": "EXW",
+  "items": [
+    {
+      "description": "Milk Chocolate 100 g",
+      "hs_code": "1806.90",
+      "quantity": 11004.0,
+      "unit": "pcs",
+      "unit_price": 0.83,
+      "total": 9133.32
+    },
+    {
+      "description": "Granulated Sugar 50 kg",
+      "hs_code": "1701.99",
+      "quantity": 180.0,
+      "unit": "bag",
+      "unit_price": 27.72,
+      "total": 4989.6
+    },
+    {
+      "description": "White Cheese 800 g",
+      "hs_code": "0406.90",
+      "quantity": 1412.0,
+      "unit": "pcs",
+      "unit_price": 5.37,
+      "total": 7582.44
+    },
+    {
+      "description": "Plain Biscuits 200 g",
+      "hs_code": "1905.31",
+      "quantity": 1452.0,
+      "unit": "ctn",
+      "unit_price": 12.39,
+      "total": 17990.28
+    },
+    {
+      "description": "Extra Virgin Olive Oil 1 L",
+      "hs_code": "1509.20",
+      "quantity": 2666.0,
+      "unit": "pcs",
+      "unit_price": 6.26,
+      "total": 16689.16
+    }
+  ],
+  "gross_weight_kg": null,
+  "net_weight_kg": null,
+  "package_count": null,
+  "subtotal": 56384.8,
+  "vat_amount": 12404.66,
+  "total_amount": 68789.46,
+  "payment_due_date": null,
+  "shipping_from": "Genoa",
+  "shipping_to": "Mersin",
+  "meta": {
+    "lang": "en",
+    "template": 0,
+    "defects": [
+      "missing_field:seller_tax_id"
+    ],
+    "expect_review": true
+  }
+}

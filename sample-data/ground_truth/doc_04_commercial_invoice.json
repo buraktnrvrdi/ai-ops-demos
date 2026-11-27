@@ -1,0 +1,79 @@
+{
+  "file": "doc_04_commercial_invoice.pdf",
+  "document_type": "commercial_invoice",
+  "document_number": "INV-SS-2026-0538",
+  "issue_date": "2026-10-17",
+  "seller_name": "Shenzhen Sunrise Foods Co., Ltd.",
+  "seller_tax_id": "91440300999000111X",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": "USD",
+  "incoterms": null,
+  "items": [
+    {
+      "description": "Sızma Zeytinyağı 1 L",
+      "hs_code": "1509.20",
+      "quantity": 771.0,
+      "unit": "adet",
+      "unit_price": 7.0,
+      "total": 5397.0
+    },
+    {
+      "description": "Domates Salçası 700 g",
+      "hs_code": "2002.90",
+      "quantity": 5646.0,
+      "unit": "adet",
+      "unit_price": 1.6,
+      "total": 9033.6
+    },
+    {
+      "description": "Fındık İçi 25 kg",
+      "hs_code": "0802.22.00",
+      "quantity": 100.0,
+      "unit": "çuval",
+      "unit_price": 144.25,
+      "total": 14425.0
+    },
+    {
+      "description": "Sade Bisküvi 200 g",
+      "hs_code": "1905.31",
+      "quantity": 1222.0,
+      "unit": "koli",
+      "unit_price": 12.21,
+      "total": 14920.62
+    },
+    {
+      "description": "Ayçiçek Yağı 5 L",
+      "hs_code": "1512.19",
+      "quantity": 2279.0,
+      "unit": "adet",
+      "unit_price": 8.04,
+      "total": 18323.16
+    },
+    {
+      "description": "Beyaz Peynir 800 g",
+      "hs_code": "0406.90",
+      "quantity": 585.0,
+      "unit": "adet",
+      "unit_price": 5.39,
+      "total": 3153.15
+    }
+  ],
+  "gross_weight_kg": 27827.5,
+  "net_weight_kg": 25303.22,
+  "package_count": 663.0,
+  "subtotal": 65252.53,
+  "vat_amount": 0.0,
+  "total_amount": 65252.53,
+  "payment_due_date": "2026-11-16",
+  "shipping_from": "Shenzhen",
+  "shipping_to": "Ambarlı (İstanbul)",
+  "meta": {
+    "lang": "tr",
+    "template": 0,
+    "defects": [
+      "missing_field:incoterms"
+    ],
+    "expect_review": true
+  }
+}

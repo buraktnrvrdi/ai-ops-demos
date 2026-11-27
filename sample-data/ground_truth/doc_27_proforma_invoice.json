@@ -1,0 +1,79 @@
+{
+  "file": "doc_27_proforma_invoice.pdf",
+  "document_type": "proforma_invoice",
+  "document_number": "PF-RF-2026-0868",
+  "issue_date": "2026-08-14",
+  "seller_name": "Rhein Feinkost GmbH",
+  "seller_tax_id": "DE999000111",
+  "buyer_name": "Marmara Gıda İthalat A.Ş.",
+  "buyer_tax_id": "9990001001",
+  "currency": "EUR",
+  "incoterms": "CFR",
+  "items": [
+    {
+      "description": "Hazelnut Kernels 25 kg",
+      "hs_code": "0802.22.00",
+      "quantity": 153.0,
+      "unit": "bag",
+      "unit_price": 150.43,
+      "total": 23015.79
+    },
+    {
+      "description": "Coffee Beans 1 kg",
+      "hs_code": "0901.21",
+      "quantity": 1506.0,
+      "unit": "kg",
+      "unit_price": 9.68,
+      "total": 14578.08
+    },
+    {
+      "description": "White Cheese 800 g",
+      "hs_code": "0406.90",
+      "quantity": 1402.0,
+      "unit": "pcs",
+      "unit_price": 5.43,
+      "total": 7612.86
+    },
+    {
+      "description": "Natural Mineral Water 0.5 L",
+      "hs_code": "2201.10",
+      "quantity": 2404.0,
+      "unit": "ctn",
+      "unit_price": 2.87,
+      "total": 6899.48
+    },
+    {
+      "description": "Spaghetti Pasta 500 g",
+      "hs_code": "1902.19",
+      "quantity": 11707.0,
+      "unit": "pcs",
+      "unit_price": 0.87,
+      "total": 10185.09
+    },
+    {
+      "description": "Plain Biscuits 200 g",
+      "hs_code": "1905.31",
+      "quantity": 702.0,
+      "unit": "ctn",
+      "unit_price": 12.11,
+      "total": 8501.22
+    }
+  ],
+  "gross_weight_kg": null,
+  "net_weight_kg": null,
+  "package_count": null,
+  "subtotal": 70953.62,
+  "vat_amount": 13450.58,
+  "total_amount": 84243.1,
+  "payment_due_date": null,
+  "shipping_from": "Hamburg",
+  "shipping_to": "İzmir Alsancak",
+  "meta": {
+    "lang": "en",
+    "template": 2,
+    "defects": [
+      "total_mismatch"
+    ],
+    "expect_review": true
+  }
+}
