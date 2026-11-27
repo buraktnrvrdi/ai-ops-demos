@@ -1,0 +1,67 @@
+"""E-posta ajanı şemaları: servis girdisi, LLM'den beklenen çıktı ve servis yanıtı.
+
+Alan adları ve kategori değerleri ASCII'dir (LLM'lerin katı JSON şeması ve entegrasyonlar için).
+Kullanıcıya dönük metinler (özet, önerilen aksiyon, yanıt taslağı) Türkçe/gönderenin dilindedir.
+"""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+Category = Literal["teklif_talebi", "siparis", "sevkiyat_gumruk", "odeme_finans", "sikayet", "bilgi", "spam"]
+Priority = Literal["acil", "normal", "düşük"]
+Language = Literal["tr", "en"]
+
+CATEGORIES: tuple[str, ...] = Category.__args__  # type: ignore[attr-defined]
+
+
+class AnalyzeRequest(BaseModel):
+    subject: str = Field(max_length=500)
+    body: str = Field(max_length=20_000)
+    sender: str | None = Field(default=None, max_length=300)  # "Ad Soyad <adres@alanadi>"
+    received_at: str | None = None
+    message_id: str | None = Field(default=None, max_length=300)
+    attachments: list[str] = Field(default_factory=list, max_length=20)  # yalnızca dosya adları
+
+
+class Entities(BaseModel):
+    firma: list[str]
+    urun: list[str]
+    miktar: list[str]
+    tarih: list[str]
+    siparis_no: list[str]
+
+
+class LLMAnalysis(BaseModel):
+    """LLM'den istenen yapılandırılmış sonuç (e-posta başına bir tane)."""
+
+    category: Category
+    confidence: float = Field(ge=0.0, le=1.0)
+    secondary_category: Category | None  # e-posta ikinci bir konuya da değiniyorsa
+    priority: Priority
+    summary: str
+    entities: Entities
+    suggested_action: str
+    draft_reply: str
+    language: Language
+
+
+class AnalyzeResponse(BaseModel):
+    category: Category
+    confidence: float
+    secondary_category: Category | None
+    priority: Priority
+    summary: str
+    entities: Entities
+    suggested_action: str
+    draft_reply: str
+    language: Language
+    needs_human: bool
+    needs_human_reasons: list[str]
+    draft_placeholders: list[str]  # taslakta insan onayı bekleyen "[ONAY GEREKLİ: ...]" alanları
+    pii_masked: dict[str, int]  # LLM'e gitmeden önce maskelenen kişisel veri sayıları
+    has_attachments: bool
+    provider: str
+    draft_only: bool = True  # sistem e-posta göndermez, yalnızca taslak üretir
