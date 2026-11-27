@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Belge #{{ doc.id }}{% endblock %}
+{% macro cls(level) -%}
+{{ {'bad': 'border-red-400 bg-red-50', 'warn': 'border-yellow-400 bg-yellow-50', 'ok': 'border-slate-300 bg-white'}[level] }}
+{%- endmacro %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+  <div>
+    <a href="/" class="text-sm text-blue-700 underline">← Kuyruğa dön</a>
+    <h1 class="text-xl font-semibold">Belge #{{ doc.id }} · {{ doc.filename }}</h1>
+    <p class="text-sm text-slate-500">
+      {{ status_label }} · kaynak: {{ doc.source or '—' }} · sağlayıcı: {{ doc.provider or '—' }}
+      {% if doc.overall_confidence is not none %}· genel güven: %{{ (doc.overall_confidence * 100) | round(0) | int }}{% endif %}
+      {% if doc.source_ref %}· e-posta: {{ doc.source_ref }}{% endif %}
+    </p>
+  </div>
+</div>
+
+{% if notice %}<p class="mb-4 rounded bg-blue-50 p-3 text-sm text-blue-800">{{ notice }}</p>{% endif %}
+{% if doc.error %}<p class="mb-4 rounded bg-red-50 p-3 text-sm text-red-700">İşlenemedi: {{ doc.error }}</p>{% endif %}
+
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="h-[85vh] overflow-hidden rounded-lg bg-white shadow-sm">
+    <iframe src="/documents/{{ doc.id }}/pdf" title="PDF önizleme" class="h-full w-full"></iframe>
+  </section>
+
+  <section class="space-y-4">
+    {% if issues %}
+    <div class="rounded-lg border border-red-300 bg-red-50 p-3 text-sm">
+      <div class="mb-1 font-semibold text-red-800">Doğrulama sorunları ({{ issues | length }})</div>
+      <ul class="list-disc pl-5 text-red-800">{% for m in issues %}<li>{{ m }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+
+    {% if groups %}
+    <form method="post" class="space-y-4">
+      {% for title, rows in groups %}
+      <fieldset class="rounded-lg bg-white p-4 shadow-sm">
+        <legend class="px-1 text-sm font-semibold text-slate-600">{{ title }}</legend>
+        <div class="grid grid-cols-2 gap-3">
+          {% for r in rows %}
+          <label class="block text-xs text-slate-500">
+            <span class="flex justify-between"><span>{{ r.label }}</span><span>%{{ (r.conf * 100) | round(0) | int }}</span></span>
+            <input name="f__{{ r.name }}" value="{{ r.value }}" {{ '' if editable else 'readonly' }}
+                   class="mt-0.5 w-full rounded border px-2 py-1 text-sm text-slate-900 {{ cls(r.level) }}">
+            {% for m in r.messages %}<span class="block text-red-700">{{ m }}</span>{% endfor %}
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      {% endfor %}
+
+      <fieldset class="rounded-lg bg-white p-4 shadow-sm">
+        <legend class="px-1 text-sm font-semibold text-slate-600">Kalemler</legend>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs">
+            <thead><tr class="text-left text-slate-500">{% for l in item_labels %}<th class="px-1 pb-1">{{ l }}</th>{% endfor %}</tr></thead>
+            <tbody>
+              {% for row in item_rows %}
+              <tr>
+                {% for c in row %}
+                <td class="p-0.5"><input name="i__{{ c.name }}" value="{{ c.value }}" title="{{ c.messages | join('; ') }} (güven %{{ (c.conf * 100) | round(0) | int }})" {{ '' if editable else 'readonly' }}
+                  class="w-full min-w-16 rounded border px-1.5 py-1 text-slate-900 {{ cls(c.level) }}"></td>
+                {% endfor %}
+              </tr>
+              {% else %}
+              <tr><td colspan="6" class="py-3 text-center text-slate-500">Kalem bulunamadı.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </fieldset>
+
+      {% if editable %}
+      <div class="flex flex-wrap gap-3">
+        <button formaction="/ui/documents/{{ doc.id }}/save" class="rounded border border-slate-400 bg-white px-4 py-2 text-sm hover:bg-slate-100">Kaydet</button>
+        <button formaction="/ui/documents/{{ doc.id }}/approve" class="rounded bg-green-700 px-4 py-2 text-sm text-white hover:bg-green-800"
+                {% if issues %}onclick="return confirm('Çözülmemiş doğrulama sorunları var. Yine de onaylıyor musun?')"{% endif %}>Onayla</button>
+        <button formaction="/ui/documents/{{ doc.id }}/reject" class="rounded bg-red-700 px-4 py-2 text-sm text-white hover:bg-red-800"
+                onclick="return confirm('Belge reddedilsin mi?')">Reddet</button>
+      </div>
+      {% else %}
+      <p class="text-sm text-slate-500">Bu belge düzenlenemez (durum: {{ status_label }}).</p>
+      {% endif %}
+    </form>
+    {% endif %}
+
+    <div class="rounded-lg bg-white p-4 shadow-sm">
+      <h2 class="mb-2 text-sm font-semibold text-slate-600">Denetim kaydı</h2>
+      <ul class="space-y-1 text-xs text-slate-600">
+        {% for a in audit %}
+        <li>{{ a.ts.strftime('%Y-%m-%d %H:%M:%S') }} · <b>{{ a.actor }}</b> · {{ a.action }}{% if a.field %} · {{ a.field }}: “{{ a.old_value or '' }}” → “{{ a.new_value or '' }}”{% elif a.new_value %} · {{ a.new_value }}{% endif %}</li>
+        {% else %}<li>Kayıt yok.</li>{% endfor %}
+      </ul>
+    </div>
+  </section>
+</div>
+{% endblock %}

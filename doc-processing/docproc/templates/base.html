@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Evrak İşleme{% endblock %} · Marmara Gıda İthalat A.Ş.</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <header class="bg-slate-900 text-white">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
+      <a href="/" class="font-semibold">Evrak İşleme <span class="font-normal text-slate-400">· demo (sentetik veri)</span></a>
+      {% if request.cookies.get('api_token') %}
+      <div class="flex items-center gap-4 text-sm">
+        <a class="text-slate-300 hover:text-white" href="/export.xlsx">Excel</a>
+        <a class="text-slate-300 hover:text-white" href="/export.csv">CSV</a>
+        <form method="post" action="/logout"><button class="text-slate-300 hover:text-white">Çıkış</button></form>
+      </div>
+      {% endif %}
+    </div>
+  </header>
+  <main class="mx-auto max-w-7xl px-4 py-6">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
