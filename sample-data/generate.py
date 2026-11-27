@@ -1,5 +1,7 @@
 """Synthetic trade-document generator (invoices, packing lists, proformas).
 
+(Text PDFs are byte-reproducible; the 3 scans contain unseeded image noise and differ per run.)
+
 Everything is fictional: "Marmara Gıda İthalat A.Ş." is the buyer, suppliers are invented, tax
 ids start with 999 on purpose. Output is deterministic for a given seed.
 
@@ -433,7 +435,7 @@ def _draw_totals(c, doc, x, y, fonts, size=9.5, align="right"):
 
 
 def render_pdf(doc: Doc, path: Path, fonts: dict[str, tuple[str, str]]) -> None:
-    c = canvas.Canvas(str(path), pagesize=A4)
+    c = canvas.Canvas(str(path), pagesize=A4, invariant=1)  # reproducible bytes
     w, h = A4
     title = TITLES[(doc.doc_type, doc.lang)]
     groups = header_lines(doc)

@@ -16,6 +16,12 @@ pythonpath = [".", "doc-processing", "email-agent"]
 
 [tool.ruff.lint.per-file-ignores]
 "sample-data/generate.py" = ["E501"]  # wide data tables are easier to read unwrapped
+"doc-processing/docproc/app.py" = ["E501"]  # route signatures and Turkish UI strings
+"doc-processing/docproc/evaluate.py" = ["E501"]  # markdown report templates
+"doc-processing/docproc/exports.py" = ["E501"]  # column tables
 
 [tool.ruff.lint.isort]
 known-first-party = ["shared", "docproc"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.File", "fastapi.Form"]

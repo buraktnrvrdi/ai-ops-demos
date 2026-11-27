@@ -1,11 +1,12 @@
 PYTHON ?= python3.12
 VENV := .venv
 BIN := $(VENV)/bin
+PYPATH := PYTHONPATH=.:doc-processing
 
 -include .env
 export
 
-.PHONY: setup test lint fmt up down clean samples
+.PHONY: setup test lint fmt up down clean samples run demo eval samples-regen
 
 setup:
 	$(PYTHON) -m venv $(VENV)
@@ -34,4 +35,16 @@ clean:
 	rm -rf .pytest_cache .ruff_cache data
 
 samples:
+	@test -d sample-data/documents || $(BIN)/python sample-data/generate.py
+
+samples-regen:
 	$(BIN)/python sample-data/generate.py
+
+run:
+	$(PYPATH) $(BIN)/uvicorn docproc.app:create_app --factory --reload --port 8000
+
+demo: samples
+	$(PYPATH) $(BIN)/python -m docproc.demo
+
+eval: samples
+	$(PYPATH) $(BIN)/python -m docproc.evaluate
