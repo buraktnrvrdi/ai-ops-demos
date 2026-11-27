@@ -2,7 +2,7 @@
 
 Uluslararası ticaret / FMCG / lojistik operasyonları için iki **çalışan** yapay zekâ ve otomasyon demosu. Tüm veriler sentetiktir; "Marmara Gıda İthalat A.Ş." ve tedarikçileri uydurmadır.
 
-> **Durum:** Aşama 3/6 tamamlandı (Proje 1: evrak işleme API'si, onay ekranı, dışa aktarma, değerlendirme). Proje 2 (e-posta ajanı) sonraki aşamalarda eklenecek. Bkz. [doc-processing/README.md](doc-processing/README.md).
+> **Durum:** Aşama 4/6 tamamlandı. Proje 1 (evrak işleme) hazır; Proje 2'nin e-posta veri seti ve analiz servisi hazır, n8n akışları Aşama 5'te eklenecek. Bkz. [doc-processing/README.md](doc-processing/README.md), [email-agent/README.md](email-agent/README.md).
 
 ## Problem → Çözüm → Sonuç
 
@@ -41,7 +41,7 @@ flowchart LR
 ```
 shared/          LLM istemcisi (OpenAI / Anthropic / mock) ve kişisel veri maskeleme
 doc-processing/  Proje 1: evrak işleme (API, inceleme ekranı, değerlendirme)
-email-agent/     Proje 2: e-posta ajanı (aşama 4-5)
+email-agent/     Proje 2: e-posta analiz servisi (n8n akışları aşama 5'te)
 sample-data/     Sentetik faturalar, packing list'ler, e-postalar
 tests/           Ortak kod testleri
 ```
@@ -54,6 +54,7 @@ make test    # pytest
 make lint    # ruff
 make up      # n8n (http://localhost:5678) ve Mailpit (http://localhost:8025) başlatır
 make demo    # Proje 1: örnekleri üretir ve işler; ardından `make run` -> http://localhost:8000
+make run-email  # Proje 2: e-posta analiz servisi -> http://localhost:8001/docs
 ```
 
 `LLM_PROVIDER=mock` (varsayılan) API anahtarı gerektirmez. Gerçek bir model için `.env` içinde `LLM_PROVIDER=openai` veya `anthropic` ile ilgili anahtarı ayarlayın.

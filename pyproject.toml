@@ -20,6 +20,8 @@ pythonpath = [".", "doc-processing", "email-agent"]
 "doc-processing/docproc/evaluate.py" = ["E501"]  # markdown rapor şablonları
 "doc-processing/docproc/exports.py" = ["E501"]  # sütun tabloları
 "sample-data/generate_emails.py" = ["E501"]  # uzun e-posta şablonları
+"email-agent/emailagent/mock_llm.py" = ["E501"]  # uzun taslak şablonları
+"*/tests/*" = ["E501"]  # testlerdeki örnek metinler
 
 [tool.ruff.lint.isort]
 known-first-party = ["shared", "docproc", "emailagent"]
