@@ -1,12 +1,12 @@
 PYTHON ?= python3.12
 VENV := .venv
 BIN := $(VENV)/bin
-PYPATH := PYTHONPATH=.:doc-processing
+PYPATH := PYTHONPATH=.:doc-processing:email-agent
 
 -include .env
 export
 
-.PHONY: setup test lint fmt up down clean samples run demo eval samples-regen
+.PHONY: setup test lint fmt up down clean samples run demo eval samples-regen run-email emails
 
 setup:
 	$(PYTHON) -m venv $(VENV)
@@ -48,3 +48,9 @@ demo: samples
 
 eval: samples
 	$(PYPATH) $(BIN)/python -m docproc.evaluate
+
+emails:
+	$(BIN)/python sample-data/generate_emails.py
+
+run-email:
+	$(PYPATH) $(BIN)/uvicorn emailagent.app:create_app --factory --reload --port 8001
