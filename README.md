@@ -2,7 +2,7 @@
 
 Uluslararası ticaret / FMCG / lojistik operasyonları için iki **çalışan** yapay zekâ ve otomasyon demosu. Tüm veriler sentetiktir; "Marmara Gıda İthalat A.Ş." ve tedarikçileri uydurmadır.
 
-> **Durum:** Aşama 4/6 tamamlandı. Proje 1 (evrak işleme) hazır; Proje 2'nin e-posta veri seti ve analiz servisi hazır, n8n akışları Aşama 5'te eklenecek. Bkz. [doc-processing/README.md](doc-processing/README.md), [email-agent/README.md](email-agent/README.md).
+> **Durum:** Aşama 5/6 tamamlandı. İki proje de uçtan uca çalışıyor: evrak işleme ve n8n ile e-posta ajanı. Son aşama: README cilası, SECURITY.md, ekran görüntüleri. Bkz. [doc-processing/README.md](doc-processing/README.md), [email-agent/README.md](email-agent/README.md).
 
 ## Problem → Çözüm → Sonuç
 
@@ -41,7 +41,7 @@ flowchart LR
 ```
 shared/          LLM istemcisi (OpenAI / Anthropic / mock) ve kişisel veri maskeleme
 doc-processing/  Proje 1: evrak işleme (API, inceleme ekranı, değerlendirme)
-email-agent/     Proje 2: e-posta analiz servisi (n8n akışları aşama 5'te)
+email-agent/     Proje 2: e-posta analiz servisi + n8n akışları (email-agent/n8n)
 sample-data/     Sentetik faturalar, packing list'ler, e-postalar
 tests/           Ortak kod testleri
 ```
@@ -52,9 +52,16 @@ tests/           Ortak kod testleri
 make setup   # .venv oluşturur (Python 3.12), bağımlılıkları kurar, .env.example dosyasını .env olarak kopyalar
 make test    # pytest
 make lint    # ruff
-make up      # n8n (http://localhost:5678) ve Mailpit (http://localhost:8025) başlatır
 make demo    # Proje 1: örnekleri üretir ve işler; ardından `make run` -> http://localhost:8000
-make run-email  # Proje 2: e-posta analiz servisi -> http://localhost:8001/docs
+make eval    # iki projenin değerlendirmesi -> doc-processing/EVAL.md, email-agent/EVAL.md
+```
+
+Uçtan uca (Docker: Mailpit + n8n + iki servis):
+
+```bash
+make up            # http://localhost:8025 Mailpit, :5678 n8n, :8000 evrak işleme, :8001 e-posta servisi
+make n8n-import    # akışları içe aktarır ve aktif eder
+make seed-mail     # 60 örnek e-postayı Mailpit'e gönderir; n8n her dakika işler
 ```
 
 `LLM_PROVIDER=mock` (varsayılan) API anahtarı gerektirmez. Gerçek bir model için `.env` içinde `LLM_PROVIDER=openai` veya `anthropic` ile ilgili anahtarı ayarlayın.
