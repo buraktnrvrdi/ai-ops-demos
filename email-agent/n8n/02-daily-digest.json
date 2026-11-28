@@ -1,0 +1,172 @@
+{
+  "id": "aiOpsOzet0000002",
+  "name": "02 - Günlük özet raporu",
+  "active": false,
+  "nodes": [
+    {
+      "id": "dc2a63fe-8687-52f4-a621-0612cc996d8e",
+      "name": "Her gün 18:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 18 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "bc885144-5ca1-56a6-8598-6bad63b8cbbe",
+      "name": "Elle çalıştır",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "a322c327-abb5-55d6-8eb3-da8e96202147",
+      "name": "Günlük özeti al",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=http://email-agent:8001/digest?tarih={{ $now.setZone('Europe/Istanbul').toFormat('yyyy-MM-dd') }}",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.API_TOKEN }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2c06b7a8-20bf-52d6-9f4d-a7d9f9ae68fd",
+      "name": "HTML dosyasını hazırla",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Servisin ürettiği HTML raporu dosyaya yazılabilir bir ikili veriye çevirir.\nconst d = $json;\nreturn {\n  json: { tarih: d.tarih, toplam: d.toplam },\n  binary: {\n    data: {\n      data: Buffer.from(d.html, 'utf8').toString('base64'),\n      mimeType: 'text/html',\n      fileName: `gunluk-ozet-${d.tarih}.html`,\n    },\n  },\n};",
+        "mode": "runOnceForEachItem"
+      }
+    },
+    {
+      "id": "0bde9f89-068d-5d38-a116-44e1d9b8ce0e",
+      "name": "Raporu diske yaz",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "operation": "write",
+        "fileName": "=/raporlar/gunluk-ozet-{{ $json.tarih }}.html",
+        "dataPropertyName": "data",
+        "options": {}
+      }
+    },
+    {
+      "id": "7dc5a7c0-074a-5c10-8bcf-7303faf17e10",
+      "name": "Özeti Mailpit'e bırak",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        220
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://mailpit:8025/api/v1/send",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ From: { Email: 'rapor@marmaragida.example', Name: 'Otomasyon Raporu' }, To: [{ Email: 'operasyon@marmaragida.example', Name: 'Operasyon Ekibi' }], Subject: 'Günlük e-posta özeti - ' + $json.tarih, HTML: $json.html }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Her gün 18:00": {
+      "main": [
+        [
+          {
+            "node": "Günlük özeti al",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Elle çalıştır": {
+      "main": [
+        [
+          {
+            "node": "Günlük özeti al",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Günlük özeti al": {
+      "main": [
+        [
+          {
+            "node": "HTML dosyasını hazırla",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Özeti Mailpit'e bırak",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML dosyasını hazırla": {
+      "main": [
+        [
+          {
+            "node": "Raporu diske yaz",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Istanbul",
+    "saveManualExecutions": true,
+    "errorWorkflow": "aiOpsHataAkisi04"
+  },
+  "pinData": {},
+  "tags": [],
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}
