@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Günlük E-posta Özeti · {{ d.tarih }}</title>
+</head>
+<body style="margin:0;padding:24px;background:#f4f6f8;font-family:Arial,Helvetica,sans-serif;color:#1f2933;">
+<div style="max-width:880px;margin:0 auto;background:#ffffff;border-radius:8px;padding:24px;">
+  <h1 style="margin:0 0 4px;font-size:22px;color:#1f3a5f;">Günlük E-posta Özeti</h1>
+  <p style="margin:0 0 20px;color:#52606d;">Marmara Gıda İthalat A.Ş. · {{ d.tarih }} · sentetik demo verisi</p>
+
+  <table role="presentation" style="width:100%;border-collapse:collapse;margin-bottom:20px;">
+    <tr>
+      {% for label, value in [("Toplam e-posta", d.toplam), ("Acil", d.acil|length), ("İnsan gereken", d.insan_gereken|length), ("Yanıt bekleyen", d.yanit_bekleyen|length), ("Spam", d.spam)] %}
+      <td style="border:1px solid #e4e7eb;padding:10px;text-align:center;">
+        <div style="font-size:12px;color:#7b8794;">{{ label }}</div>
+        <div style="font-size:22px;font-weight:bold;">{{ value }}</div>
+      </td>
+      {% endfor %}
+    </tr>
+  </table>
+
+  <h2 style="font-size:16px;color:#1f3a5f;">Kategori dağılımı</h2>
+  <table style="border-collapse:collapse;margin-bottom:20px;">
+    {% for k in d.kategori_dagilimi %}
+    <tr><td style="padding:3px 12px 3px 0;">{{ k.kategori }}</td><td style="padding:3px 0;font-weight:bold;">{{ k.adet }}</td></tr>
+    {% endfor %}
+  </table>
+
+  <h2 style="font-size:16px;color:#b42318;">Acil e-postalar</h2>
+  {% if d.acil %}
+  <table style="width:100%;border-collapse:collapse;margin-bottom:20px;font-size:13px;">
+    <tr style="background:#fef3f2;"><th align="left" style="padding:6px;">Saat</th><th align="left" style="padding:6px;">Gönderen</th><th align="left" style="padding:6px;">Konu</th><th align="left" style="padding:6px;">Önerilen aksiyon</th></tr>
+    {% for e in d.acil %}
+    <tr style="border-top:1px solid #e4e7eb;"><td style="padding:6px;">{{ e.saat }}</td><td style="padding:6px;">{{ e.gonderen }}</td><td style="padding:6px;">{{ e.konu }}<br><span style="color:#7b8794;">{{ e.ozet }}</span></td><td style="padding:6px;">{{ e.aksiyon }}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p style="color:#7b8794;">Acil e-posta yok.</p>{% endif %}
+
+  <h2 style="font-size:16px;color:#1f3a5f;">İnsan incelemesi gerekenler</h2>
+  {% if d.insan_gereken %}
+  <ul style="margin:0 0 20px;padding-left:18px;font-size:13px;">
+    {% for e in d.insan_gereken %}<li style="margin-bottom:4px;"><b>{{ e.konu }}</b> — {{ e.gonderen }} ({{ e.kategori }}; neden: {{ e.nedenler|join(", ") }})</li>{% endfor %}
+  </ul>
+  {% else %}<p style="color:#7b8794;">Yok.</p>{% endif %}
+
+  <h2 style="font-size:16px;color:#1f3a5f;">Yanıt bekleyenler (taslak hazır, gönderilmedi)</h2>
+  {% if d.yanit_bekleyen %}
+  <table style="width:100%;border-collapse:collapse;margin-bottom:20px;font-size:13px;">
+    <tr style="background:#f0f4f8;"><th align="left" style="padding:6px;">Konu</th><th align="left" style="padding:6px;">Kategori</th><th align="left" style="padding:6px;">Öncelik</th><th align="left" style="padding:6px;">Onay gereken bilgiler</th></tr>
+    {% for e in d.yanit_bekleyen %}
+    <tr style="border-top:1px solid #e4e7eb;"><td style="padding:6px;">{{ e.konu }}</td><td style="padding:6px;">{{ e.kategori }}</td><td style="padding:6px;">{{ e.oncelik }}</td><td style="padding:6px;">{{ e.taslak_yer_tutucular|join(", ") or "—" }}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p style="color:#7b8794;">Yok.</p>{% endif %}
+
+  <h2 style="font-size:16px;color:#1f3a5f;">Önerilen aksiyonlar</h2>
+  <ul style="margin:0 0 20px;padding-left:18px;font-size:13px;">
+    {% for a in d.aksiyon_ozeti %}<li>{{ a.aksiyon }} <b>({{ a.adet }})</b></li>{% else %}<li>Yok.</li>{% endfor %}
+  </ul>
+
+  {% if d.ekler %}
+  <h2 style="font-size:16px;color:#1f3a5f;">Evrak işlemeye gönderilen ekler</h2>
+  <ul style="margin:0 0 20px;padding-left:18px;font-size:13px;">
+    {% for a in d.ekler %}<li>{{ a.dosya }} ({{ a.konu }}) → belge #{{ a.belge_id or "—" }}, durum: {{ a.durum or "bilinmiyor" }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+
+  <p style="font-size:12px;color:#7b8794;border-top:1px solid #e4e7eb;padding-top:12px;">
+    Akış hatası: {{ d.hata_sayisi }} · Bu rapor otomatik üretildi. Sistem hiçbir müşteriye e-posta göndermez; yanıtlar taslak olarak bekler.
+  </p>
+</div>
+</body>
+</html>

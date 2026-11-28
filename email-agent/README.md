@@ -1,50 +1,68 @@
-# email-agent — E-posta Analiz Ajanı
+# email-agent — n8n ile E-posta Analiz Ajanı
 
-**Problem:** Satış ve operasyon ekipleri gelen kutusunu elle tarıyor; acil şikayetler ve sipariş e-postaları diğerlerinin arasında kayboluyor, yanıt yazmak zaman alıyor.
-**Çözüm:** Her e-posta için kategori, öncelik, 2 cümlelik özet, varlıklar (firma, ürün, miktar, tarih, sipariş no), önerilen aksiyon ve gönderenin dilinde bir **yanıt taslağı**. Sistem e-posta **göndermez**; belirsiz, iki konulu veya kızgın müşteri e-postalarını insana yönlendirir.
-**Sonuç:** Ölçümler Aşama 5'te `make eval` ile `EVAL.md`'ye yazılacak (sağlayıcı etiketli).
+**Problem:** Satış ve operasyon ekipleri gelen kutusunu elle tarıyor; acil şikayetler ve sipariş e-postaları diğerlerinin arasında kayboluyor, yanıt yazmak zaman alıyor, ekli faturalar ayrıca elle sisteme giriliyor.
+**Çözüm:** n8n gelen kutusunu her dakika kontrol eder; yardımcı servis her e-posta için kategori, öncelik, 2 cümlelik özet, varlıklar ve gönderenin dilinde bir **yanıt taslağı** üretir, kaydeder; PDF ekleri Proje 1'e (evrak işleme) gider; her akşam 18:00'de günlük özet hazırlanır. Sistem müşteriye **hiçbir e-posta göndermez**.
+**Sonuç:** 60 e-postanın tamamı n8n ile uçtan uca işlendi; spam olmayan 54'ü için taslak hazırlandı, 4 PDF eki evrak işlemeye aktarıldı, zor e-postaların 8/9'u insana yönlendirildi. Ölçümler [EVAL.md](EVAL.md)'de (mock; iyimser, gerçek model ölçümü değildir).
 
-> Durum: Aşama 4 — veri seti ve analiz servisi hazır. n8n akışları, Mailpit entegrasyonu, günlük rapor ve değerlendirme Aşama 5'te.
+![Günlük özet raporu](../docs/ekran-goruntuleri/06-gunluk-ozet-raporu.png)
 
-## Çalıştırma
-
-```bash
-make setup
-make run-email     # http://localhost:8001/docs
-```
+## Uçtan uca çalıştırma (Docker)
 
 ```bash
-curl -s localhost:8001/analyze \
-  -H "Authorization: Bearer change-me" -H "Content-Type: application/json" \
-  -d '{"subject": "Fiyat teklifi", "body": "Merhaba, 200 koli makarna için fiyat rica ederiz.", "sender": "Ali Veli <ali@firma.example>"}'
+make up     # mailpit + n8n + doc-processing + email-agent; n8n akışları açılışta otomatik yüklenir
 ```
 
-## Akış
+Ardından yalnızca **http://localhost:8000** (Operasyon Paneli) kullanılır: **Sistem ve demo** sekmesinden 60 örnek e-postayı gönderin, 1-3 dakika sonra **E-postalar** sekmesinde analizleri ve yanıt taslaklarını görün; taslakları orada düzenleyip onaylayın. PDF ekleri **Belgeler** sekmesine düşer, günlük rapor **Günlük özet** sekmesindedir.
 
-1. **Maskeleme** — IBAN, telefon, T.C. kimlik no ve e-posta adresleri LLM'e gitmeden önce `[IBAN]`, `[TELEFON]`, `[TCKN]`, `[E-POSTA]` ile değiştirilir; gönderenin yalnızca görünen adı gönderilir. Kaç öğenin maskelendiği yanıtta `pii_masked` olarak döner.
-2. **Analiz** — LLM katı bir JSON şemasıyla yanıt verir (`emailagent/schemas.py`). Sistem istemi Türkçedir ve fiyat, tarih, stok, teslim süresi uydurmayı yasaklar; bilinmeyen bilgi için `[ONAY GEREKLİ: fiyat]` gibi yer tutucular kullanılır. E-posta içindeki talimatlar veri olarak ele alınır.
-3. **Güvenlik ağı** (`guard.py`) — model yine de taslağa e-postada geçmeyen bir tutar, tarih veya teslim süresi yazarsa bu değer yer tutucuyla değiştirilir ve e-posta insana yönlendirilir.
-4. **İnsan gerekir mi?** — `needs_human_reasons`: `dusuk_guven` (güven < 0,70), `iki_konu`, `kizgin_musteri` (şikayet + acil), `taslakta_dogrulanamayan_bilgi`. Spam için taslak üretilmez.
+Panel e-posta verisini bu servisin API'sinden okur (`GET /emails`, `GET /emails/{id}`, `PATCH /emails/{id}/draft`, `POST /emails/{id}/draft/status`, `GET /stats`, `GET /digest`). Terminalden denemek isteyenler için `make seed-mail` ve `make n8n-digest` de çalışır. Taslaklar ayrıca `data/taslaklar/*.eml`, günlük raporlar `data/raporlar/` altında birikir.
 
-## API
+n8n arayüzü (http://localhost:5678) yalnızca akışları görmek/düzenlemek için gerekir; ilk açılışta yerel bir sahip hesabı oluşturmanızı ister.
+
+## n8n akışları (`email-agent/n8n/`)
+
+| Dosya | Tetikleyici | Ne yapar |
+|---|---|---|
+| `01-email-triage.json` | her dakika / elle | Mailpit'ten okunmamış e-postaları alır (şirket içi adresler hariç) → `POST /emails/process` → okundu işaretler → PDF eki varsa 03'ü çağırır |
+| `02-daily-digest.json` | her gün 18:00 / elle | `GET /digest` → HTML raporu `/raporlar`'a yazar → Mailpit'e bırakır |
+| `03-attachment-to-doc-processing.json` | webhook `POST /webhook/ek-isleme` | PDF eklerini indirir → Proje 1 `POST /webhooks/document` → sonucu `POST /emails/{id}/attachments` ile e-posta kaydına bağlar |
+| `04-error-handler.json` | hata tetikleyicisi | 01–03'teki hataları `POST /errors` ile kaydeder; günlük özette hata sayısı görünür |
+
+Düğüm adları Türkçedir. Akışlar `build_workflows.py` ile üretilir (`make n8n-build`); servis token'ı akışlara gömülmez, n8n konteynerindeki `API_TOKEN` ortam değişkeninden okunur. Mailpit'in IMAP desteği olmadığı için gelen kutusu Mailpit HTTP API'siyle okunur; gerçek ortamda ilk düğüm n8n'in IMAP veya Gmail tetikleyicisiyle değiştirilir.
+
+## Servis
+
+1. **Maskeleme** — IBAN, telefon, T.C. kimlik no ve e-posta adresleri LLM'e gitmeden önce `[IBAN]`, `[TELEFON]`, `[TCKN]`, `[E-POSTA]` ile değiştirilir; gönderenin yalnızca görünen adı gönderilir.
+2. **Analiz** — LLM katı bir JSON şemasıyla yanıt verir. Türkçe sistem istemi fiyat, tarih, stok ve teslim süresi uydurmayı yasaklar; bilinmeyen bilgi için `[ONAY GEREKLİ: fiyat]` gibi yer tutucular kullanılır.
+3. **Güvenlik ağı** — model yine de taslağa e-postada geçmeyen bir tutar, tarih veya teslim süresi yazarsa değer yer tutucuyla değiştirilir ve e-posta insana yönlendirilir.
+4. **Kayıt** — analiz `email_log` tablosuna, taslak `drafts` tablosuna ve `.eml` dosyasına yazılır (`X-Taslak` başlıklı, gönderilmez). E-posta gövdesi saklanmaz. Aynı `message_id` ikinci kez işlenmez.
+5. **İnsan gerekir mi?** — `dusuk_guven` (güven < 0,70), `iki_konu`, `kizgin_musteri` (şikayet + acil), `taslakta_dogrulanamayan_bilgi`. Spam için taslak üretilmez.
 
 | Yöntem | Yol | Açıklama |
 |---|---|---|
-| GET | `/health` | sağlayıcı bilgisi; `sends_email: false` |
-| POST | `/analyze` | `{subject, body, sender?, received_at?, message_id?, attachments?[]}` → analiz + taslak |
+| GET | `/health` | sağlayıcı; `sends_email: false` |
+| POST | `/analyze` | yalnızca analiz (kayıt yok) |
+| POST | `/emails/process` | analiz + kayıt + `.eml` taslak; `{message_id, subject, body, sender?, received_at?, attachments?[], mailpit_id?}` |
+| POST | `/emails/{id}/attachments` | PDF ekinin evrak işleme sonucunu bağlar |
+| POST | `/errors` | n8n hata kaydı |
+| GET | `/emails?tarih=&kategori=&oncelik=&insan=` | e-postalar (tarih verilmezse en yeniler) |
+| GET | `/emails/{id}` | analiz, varlıklar, taslak, ekler |
+| PATCH | `/emails/{id}/draft` | insanın taslak düzeltmesi (`.eml` yeniden yazılır) |
+| POST | `/emails/{id}/draft/status` | `taslak` / `onaylandi` (gönderime hazır; sistem yine göndermez) |
+| GET | `/stats` | sayılar: acil, insan gereken, onay bekleyen taslak |
+| GET | `/digest?tarih=`, `/digest.html?tarih=` | günlük özet (JSON + HTML) |
 
-`/analyze` için `Authorization: Bearer <API_TOKEN>` gerekir. Gövde en fazla 20.000 karakterdir. LLM hatasında 502 döner ve e-posta içeriği hata mesajına yazılmaz.
+`/health` dışındaki uçlar `Authorization: Bearer <API_TOKEN>` ister. Tarihler Türkiye saatine göre gruplanır, veritabanına UTC yazılır.
 
-Yanıt alanları: `category` (`teklif_talebi`, `siparis`, `sevkiyat_gumruk`, `odeme_finans`, `sikayet`, `bilgi`, `spam`), `confidence`, `secondary_category`, `priority` (`acil`/`normal`/`düşük`), `summary`, `entities {firma, urun, miktar, tarih, siparis_no}`, `suggested_action`, `draft_reply`, `language`, `needs_human`, `needs_human_reasons`, `draft_placeholders`, `pii_masked`, `has_attachments`, `provider`, `draft_only: true`.
-
-> Varlık anahtarları LLM şemalarıyla uyum için ASCII yazılır (`urun`, `siparis_no`).
+Yerelde Docker olmadan: `make run-email` (http://localhost:8001/docs).
 
 ## Sentetik veri seti
 
-`sample-data/generate_emails.py` 60 e-posta üretir (`sample-data/emails/emails.json`), etiketler ayrı dosyadadır (`ground_truth.json`). 47'si şablonlardan, 13'ü elle yazılmış zor örneklerdir: iki konulu (3), kızgın müşteri (4), belirsiz talep (3), PDF ekli (4; ekler Proje 1'in örnek belgeleridir). Tüm firma, kişi, IBAN ve telefonlar kurgusaldır; alan adları `.example` uzantılıdır.
+`sample-data/generate_emails.py` 60 e-posta üretir (`sample-data/emails/emails.json`); etiketler ayrı dosyadadır (`ground_truth.json`). 47'si şablonlardan, 13'ü elle yazılmış zor örneklerdir: iki konulu (3), kızgın müşteri (4), belirsiz talep (3), PDF ekli (4; ekler Proje 1'in örnek belgeleridir). Tüm firma, kişi, IBAN ve telefonlar kurgusaldır; alan adları `.example` uzantılıdır.
 
 ## Sınırlar
 
-- Mock modu (`LLM_PROVIDER=mock`) anahtar kelime tabanlı bir sezgiseldir ve kelime listeleri bu veri setine bakılarak yazılmıştır; mock ölçümleri iyimserdir ve gerçek model başarımını göstermez.
+- Mock modu (`LLM_PROVIDER=mock`) anahtar kelime tabanlı bir sezgiseldir ve kelime listeleri bu veri setine bakılarak yazılmıştır; ölçümleri iyimserdir.
 - Regex tabanlı maskeleme en iyi çabayla çalışır; alışılmadık biçimdeki kişisel veriler kaçabilir.
-- İngilizce taslaklardaki yer tutucular da Türkçedir (`[ONAY GEREKLİ: ...]`); gönderilmeden önce insan tarafından doldurulmaları beklenir.
+- İngilizce taslaklardaki yer tutucular da Türkçedir (`[ONAY GEREKLİ: ...]`); gönderilmeden önce insanın doldurması beklenir.
+- Triyaj akışı dakikada en fazla 25 e-posta işler; yoğun gelen kutusu için aralık veya limit artırılmalıdır.
+- Aynı belge numarasıyla gelen ekler, Proje 1'de daha önce işlenmişse mükerrer olarak incelemeye düşer (beklenen davranış).

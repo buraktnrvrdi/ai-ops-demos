@@ -6,7 +6,7 @@ PYPATH := PYTHONPATH=.:doc-processing:email-agent
 -include .env
 export
 
-.PHONY: setup test lint fmt up down clean samples run demo eval samples-regen run-email emails
+.PHONY: setup test lint fmt up down clean samples run demo eval samples-regen run-email emails eval-doc eval-email seed-mail n8n-build n8n-import n8n-digest
 
 setup:
 	$(PYTHON) -m venv $(VENV)
@@ -46,11 +46,32 @@ run:
 demo: samples
 	$(PYPATH) $(BIN)/python -m docproc.demo
 
-eval: samples
+eval: eval-doc eval-email
+
+eval-doc: samples
 	$(PYPATH) $(BIN)/python -m docproc.evaluate
+
+eval-email:
+	$(PYPATH) $(BIN)/python -m emailagent.evaluate
+
+seed-mail:
+	$(PYPATH) $(BIN)/python -m emailagent.seed_mail --temizle
 
 emails:
 	$(BIN)/python sample-data/generate_emails.py
 
 run-email:
 	$(PYPATH) $(BIN)/uvicorn emailagent.app:create_app --factory --reload --port 8001
+
+N8N_IDS := aiOpsTriyaj00001 aiOpsOzet0000002 aiOpsEkIsleme003
+
+n8n-build:
+	$(BIN)/python email-agent/n8n/build_workflows.py
+
+n8n-import:
+	docker compose exec -T n8n n8n import:workflow --separate --input=/workflows
+	for id in $(N8N_IDS); do docker compose exec -T n8n n8n update:workflow --id=$$id --active=true; done
+	docker compose restart n8n
+
+n8n-digest:
+	docker compose exec -T n8n n8n execute --id=aiOpsOzet0000002

@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 from emailagent.analyze import NEEDS_HUMAN_THRESHOLD, analyze_email, sender_display_name
 from emailagent.app import create_app
 from emailagent.schemas import AnalyzeRequest, Entities, LLMAnalysis
+from emailagent.settings import EmailSettings
 from shared.llm import LLMError, get_llm
 
 TOKEN = "test-token"
@@ -144,8 +145,15 @@ def test_mock_classification_on_dataset_is_sane(email_set):
 
 
 @pytest.fixture
-def client():
-    return TestClient(create_app(TOKEN, get_llm("mock")))
+def settings(tmp_path):
+    return EmailSettings(
+        api_token=TOKEN, database_url=f"sqlite:///{tmp_path / 'e.db'}", draft_dir=tmp_path / "taslak"
+    )
+
+
+@pytest.fixture
+def client(settings):
+    return TestClient(create_app(llm=get_llm("mock"), settings=settings))
 
 
 def test_service_requires_token(client):
@@ -185,13 +193,13 @@ def test_service_has_no_send_endpoint(client):
     assert client.get("/health").json()["sends_email"] is False
 
 
-def test_llm_failure_returns_502_without_content(client):
+def test_llm_failure_returns_502_without_content(settings):
     class Broken:
         name = "broken"
 
         def complete(self, **kw):
             raise LLMError("OpenAI isteği başarısız: APIConnectionError")
 
-    c = TestClient(create_app(TOKEN, Broken()))
+    c = TestClient(create_app(llm=Broken(), settings=settings))
     r = c.post("/analyze", headers=AUTH, json={"subject": "gizli konu", "body": "gizli içerik"})
     assert r.status_code == 502 and "gizli" not in r.text

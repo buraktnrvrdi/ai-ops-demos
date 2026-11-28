@@ -65,3 +65,43 @@ class AnalyzeResponse(BaseModel):
     has_attachments: bool
     provider: str
     draft_only: bool = True  # sistem e-posta göndermez, yalnızca taslak üretir
+
+
+class ProcessRequest(AnalyzeRequest):
+    """n8n'in gönderdiği e-posta: analiz edilir, kaydedilir, taslak oluşturulur (gönderilmez)."""
+
+    message_id: str = Field(min_length=1, max_length=300)  # aynı e-posta iki kez işlenmez
+    mailpit_id: str | None = Field(default=None, max_length=100)
+
+
+class ProcessResponse(BaseModel):
+    email_id: int
+    mailpit_id: str | None  # n8n ek akışı için geri döndürülür
+    duplicate: bool  # bu message_id daha önce işlendiyse True; kayıt değişmez
+    analysis: AnalyzeResponse | None  # yinelenen e-postada yeniden analiz yapılmaz
+    draft_id: int | None
+    draft_path: str | None
+    has_pdf_attachments: bool
+
+
+class AttachmentResult(BaseModel):
+    filename: str = Field(max_length=300)
+    document_id: int | None = None
+    document_status: str | None = Field(default=None, max_length=50)
+    needs_review: bool | None = None
+
+
+class ErrorReport(BaseModel):
+    workflow: str = Field(max_length=200)
+    node: str | None = Field(default=None, max_length=200)
+    message: str = Field(max_length=2000)
+
+
+class DraftUpdate(BaseModel):
+    """Panelden düzenlenen yanıt taslağı. Gönderim yine insan tarafından e-posta programından yapılır."""
+
+    body: str = Field(min_length=1, max_length=10_000)
+
+
+class DraftStatus(BaseModel):
+    status: Literal["taslak", "onaylandi"]  # onaylandi = gönderime hazır; sistem yine göndermez

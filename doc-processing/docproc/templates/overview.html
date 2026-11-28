@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Genel bakış{% endblock %}
+{% block content %}
+<h1 class="mb-1 text-xl font-semibold">Genel bakış</h1>
+<p class="mb-6 text-sm text-slate-500">Bugün ilgilenmeniz gereken her şey tek sayfada. Sistem müşterilere hiçbir e-posta göndermez; yanıtlar taslak olarak sizi bekler.</p>
+
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="rounded-lg bg-white p-5 shadow-sm">
+    <div class="mb-3 flex items-center justify-between">
+      <h2 class="font-semibold">Belgeler</h2>
+      <a href="/belgeler" class="text-sm text-blue-700 underline">Tümünü gör</a>
+    </div>
+    <div class="mb-4 grid grid-cols-3 gap-3 text-center">
+      <div class="rounded bg-slate-50 p-3"><div class="text-xs text-slate-500">İşlenen</div><div class="text-2xl font-semibold">{{ doc_stats.processed }}</div></div>
+      <div class="rounded bg-amber-50 p-3"><div class="text-xs text-amber-700">İnceleme bekleyen</div><div class="text-2xl font-semibold text-amber-800">{{ doc_stats.pending_review }}</div></div>
+      <div class="rounded bg-green-50 p-3"><div class="text-xs text-green-700">Otomatik onay</div><div class="text-2xl font-semibold text-green-800">%{{ (doc_stats.auto_approval_rate * 100) | round(0) | int }}</div></div>
+    </div>
+    <h3 class="mb-2 text-sm font-medium text-slate-600">Önce bunlara bakın (en düşük güven)</h3>
+    <ul class="divide-y text-sm">
+      {% for d in pending %}
+      <li class="flex items-center justify-between py-2">
+        <a href="/ui/documents/{{ d.id }}" class="text-blue-700 underline">{{ d.filename }}</a>
+        <span class="text-slate-500">{{ d.document_number or '—' }} · %{{ ((d.overall_confidence or 0) * 100) | round(0) | int }}</span>
+      </li>
+      {% else %}<li class="py-2 text-slate-500">İnceleme bekleyen belge yok.</li>{% endfor %}
+    </ul>
+  </section>
+
+  <section class="rounded-lg bg-white p-5 shadow-sm">
+    <div class="mb-3 flex items-center justify-between">
+      <h2 class="font-semibold">E-postalar</h2>
+      <a href="/eposta" class="text-sm text-blue-700 underline">Tümünü gör</a>
+    </div>
+    {% if email_error %}
+    <p class="rounded bg-amber-50 p-3 text-sm text-amber-800">E-posta servisine ulaşılamadı. <a href="/sistem" class="underline">Sistem ve demo</a> sayfasından durumu kontrol edin.</p>
+    {% else %}
+    <div class="mb-4 grid grid-cols-3 gap-3 text-center">
+      <div class="rounded bg-red-50 p-3"><div class="text-xs text-red-700">Acil</div><div class="text-2xl font-semibold text-red-800">{{ email_stats.acil }}</div></div>
+      <div class="rounded bg-amber-50 p-3"><div class="text-xs text-amber-700">İnsan gereken</div><div class="text-2xl font-semibold text-amber-800">{{ email_stats.insan_gereken }}</div></div>
+      <div class="rounded bg-slate-50 p-3"><div class="text-xs text-slate-500">Onay bekleyen taslak</div><div class="text-2xl font-semibold">{{ email_stats.taslak_bekleyen }}</div></div>
+    </div>
+    {% if email_stats.toplam == 0 %}
+    <p class="rounded bg-blue-50 p-3 text-sm text-blue-800">Henüz e-posta yok. <a href="/sistem" class="underline">Sistem ve demo</a> sayfasından örnek e-postaları gönderebilirsiniz.</p>
+    {% else %}
+    <h3 class="mb-2 text-sm font-medium text-slate-600">Acil e-postalar</h3>
+    <ul class="divide-y text-sm">
+      {% for e in urgent %}
+      <li class="py-2"><a href="/eposta/{{ e.id }}" class="text-blue-700 underline">{{ e.konu }}</a> <span class="text-slate-500">· {{ e.gonderen }} · {{ e.kategori }}</span></li>
+      {% else %}<li class="py-2 text-slate-500">Acil e-posta yok.</li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% endif %}
+  </section>
+</div>
+
+<section class="mt-6 rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-600 shadow-sm">
+  <h2 class="mb-2 font-semibold text-slate-800">Nasıl çalışıyor?</h2>
+  <ol class="list-decimal space-y-1 pl-5">
+    <li><b>Belgeler:</b> PDF yüklenir veya e-posta ekinden gelir; yapay zekâ alanları okur, kurallar kontrol eder. Sorunsuz olanlar otomatik onaylanır, şüpheliler incelemenize düşer.</li>
+    <li><b>E-postalar:</b> Gelen kutusu her dakika taranır; her e-posta sınıflandırılır, özetlenir ve gönderenin dilinde bir yanıt taslağı hazırlanır. Taslağı düzenleyip onaylarsınız, gönderimi siz yaparsınız.</li>
+    <li><b>Günlük özet:</b> Her akşam 18:00'de günün raporu hazırlanır; istediğiniz an <a href="/ozet" class="text-blue-700 underline">Günlük özet</a> sayfasından görebilirsiniz.</li>
+  </ol>
+</section>
+{% endblock %}

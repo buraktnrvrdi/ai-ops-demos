@@ -1,0 +1,291 @@
+{
+  "id": "aiOpsTriyaj00001",
+  "name": "01 - E-posta triyajı",
+  "active": false,
+  "nodes": [
+    {
+      "id": "52c1e692-ea02-586d-ba85-53d1b4f2d3ad",
+      "name": "Her dakika kontrol et",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "cd50166f-056c-59fe-b0ed-cf8e8d8a5349",
+      "name": "Elle çalıştır",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "2c48a3a5-c89c-5baf-811a-ff46aa75bded",
+      "name": "Okunmamış e-postaları getir",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://mailpit:8025/api/v1/search",
+        "options": {},
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "is:unread -from:marmaragida.example"
+            },
+            {
+              "name": "limit",
+              "value": "25"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "5516e86c-3575-5150-83da-f384155ae910",
+      "name": "E-postaları ayır",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        480,
+        100
+      ],
+      "parameters": {
+        "fieldToSplitOut": "messages",
+        "options": {}
+      }
+    },
+    {
+      "id": "623a7897-3f7a-5152-be8c-ea1cb6de2cb6",
+      "name": "E-posta ayrıntısını getir",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=http://mailpit:8025/api/v1/message/{{ $json.ID }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "f17b3989-0d09-5518-b976-8bd27a23ffe6",
+      "name": "Analiz isteğini hazırla",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Mailpit mesajını e-posta servisinin beklediği biçime çevirir. Gövde 20.000 karakterle sınırlanır.\nconst m = $json;\nconst from = m.From || {};\nreturn {\n  json: {\n    message_id: m.MessageID || m.ID,\n    mailpit_id: m.ID,\n    subject: m.Subject || '(konu yok)',\n    body: (m.Text || '').slice(0, 20000),\n    sender: from.Name ? `${from.Name} <${from.Address}>` : (from.Address || null),\n    received_at: m.Date,\n    attachments: (m.Attachments || []).map(a => a.FileName),\n  },\n};",
+        "mode": "runOnceForEachItem"
+      }
+    },
+    {
+      "id": "e86d38d3-a4f5-538c-82b6-b55887282111",
+      "name": "Analiz et ve taslağı kaydet",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://email-agent:8001/emails/process",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.API_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}"
+      }
+    },
+    {
+      "id": "97def677-51a5-58d8-9441-e7ab2df3c913",
+      "name": "Okundu olarak işaretle",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "http://mailpit:8025/api/v1/messages",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ IDs: [$json.mailpit_id], Read: true }) }}"
+      }
+    },
+    {
+      "id": "45eafe42-d427-5acc-a555-7d22e98bfd53",
+      "name": "PDF eki olanları seç",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        220
+      ],
+      "parameters": {
+        "jsCode": "// Yalnızca PDF eki olan ve ilk kez işlenen e-postalar ek akışına gider.\nreturn $input.all()\n  .filter(i => i.json.has_pdf_attachments && !i.json.duplicate)\n  .map(i => ({ json: { email_id: i.json.email_id, mailpit_id: i.json.mailpit_id } }));"
+      }
+    },
+    {
+      "id": "efdf0b73-ba6f-5bfb-9329-ae0b66709e95",
+      "name": "Ek işleme akışına gönder",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        220
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:5678/webhook/ek-isleme",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Her dakika kontrol et": {
+      "main": [
+        [
+          {
+            "node": "Okunmamış e-postaları getir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Elle çalıştır": {
+      "main": [
+        [
+          {
+            "node": "Okunmamış e-postaları getir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Okunmamış e-postaları getir": {
+      "main": [
+        [
+          {
+            "node": "E-postaları ayır",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E-postaları ayır": {
+      "main": [
+        [
+          {
+            "node": "E-posta ayrıntısını getir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E-posta ayrıntısını getir": {
+      "main": [
+        [
+          {
+            "node": "Analiz isteğini hazırla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analiz isteğini hazırla": {
+      "main": [
+        [
+          {
+            "node": "Analiz et ve taslağı kaydet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analiz et ve taslağı kaydet": {
+      "main": [
+        [
+          {
+            "node": "Okundu olarak işaretle",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "PDF eki olanları seç",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF eki olanları seç": {
+      "main": [
+        [
+          {
+            "node": "Ek işleme akışına gönder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Istanbul",
+    "saveManualExecutions": true,
+    "errorWorkflow": "aiOpsHataAkisi04"
+  },
+  "pinData": {},
+  "tags": [],
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

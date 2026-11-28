@@ -1,0 +1,232 @@
+{
+  "id": "aiOpsEkIsleme003",
+  "name": "03 - PDF ekini evrak işlemeye gönder",
+  "active": false,
+  "nodes": [
+    {
+      "id": "fef3f393-b5d7-525f-aa82-887b784e0727",
+      "name": "Ek işleme isteği",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ek-isleme",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "3ee3a255-aa95-5aa8-8fef-a0886176dff0"
+    },
+    {
+      "id": "faba8819-8706-57de-a8bc-541054622cf3",
+      "name": "E-postayı getir",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=http://mailpit:8025/api/v1/message/{{ $json.body.mailpit_id }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "3e03c41a-c8af-5013-bf4b-a4195d079550",
+      "name": "PDF eklerini listele",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// E-postadaki PDF eklerini listeler; her ek ayrı bir öğe olur.\nconst msg = $input.first().json;\nconst req = $('Ek işleme isteği').first().json.body;\nreturn (msg.Attachments || [])\n  .filter(a => a.ContentType === 'application/pdf' || (a.FileName || '').toLowerCase().endsWith('.pdf'))\n  .map(a => ({ json: { email_id: req.email_id, mailpit_id: req.mailpit_id, part_id: a.PartID, filename: a.FileName } }));"
+      }
+    },
+    {
+      "id": "40548206-528e-5336-8332-9e98bbb965d3",
+      "name": "PDF'i indir",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=http://mailpit:8025/api/v1/message/{{ $json.mailpit_id }}/part/{{ $json.part_id }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "969b2fc0-5fa7-58d8-aab9-0160a9b1889d",
+      "name": "Dosya adını ayarla",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Mailpit'ten inen ikili veride dosya adı yok; adı olmayan veri multipart'ta dosya olarak gitmez.\nconst meta = $('PDF eklerini listele').all();\nreturn $input.all().map((item, i) => {\n  item.binary.data.fileName = meta[i].json.filename;\n  item.binary.data.mimeType = 'application/pdf';\n  return item;\n});"
+      }
+    },
+    {
+      "id": "9034215b-4344-5578-b67b-d331a47e29e0",
+      "name": "Evrak işlemeye gönder",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://doc-processing:8000/webhooks/document",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.API_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            },
+            {
+              "name": "source_ref",
+              "value": "=email:{{ $('PDF eklerini listele').item.json.email_id }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "9bce6f09-227a-5c8d-b9b7-7fc12fa265fa",
+      "name": "Sonucu e-posta kaydına bağla",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=http://email-agent:8001/emails/{{ $('PDF eklerini listele').item.json.email_id }}/attachments",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.API_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ filename: $('PDF eklerini listele').item.json.filename, document_id: $json.id, document_status: $json.status, needs_review: $json.needs_review }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Ek işleme isteği": {
+      "main": [
+        [
+          {
+            "node": "E-postayı getir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E-postayı getir": {
+      "main": [
+        [
+          {
+            "node": "PDF eklerini listele",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF eklerini listele": {
+      "main": [
+        [
+          {
+            "node": "PDF'i indir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF'i indir": {
+      "main": [
+        [
+          {
+            "node": "Dosya adını ayarla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dosya adını ayarla": {
+      "main": [
+        [
+          {
+            "node": "Evrak işlemeye gönder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evrak işlemeye gönder": {
+      "main": [
+        [
+          {
+            "node": "Sonucu e-posta kaydına bağla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Istanbul",
+    "saveManualExecutions": true,
+    "errorWorkflow": "aiOpsHataAkisi04"
+  },
+  "pinData": {},
+  "tags": [],
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "id": "aiOpsHataAkisi04",
+  "name": "04 - Hata akışı",
+  "active": false,
+  "nodes": [
+    {
+      "id": "9439ebdd-3440-51fc-876b-9518208b4b20",
+      "name": "Hata yakalandı",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "dead4301-4991-54ed-b0b1-c588157929b1",
+      "name": "Hatayı servise kaydet",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://email-agent:8001/errors",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.API_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflow: $json.workflow.name, node: $json.execution.lastNodeExecuted, message: String($json.execution.error.message || 'bilinmeyen hata').slice(0, 2000) }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Hata yakalandı": {
+      "main": [
+        [
+          {
+            "node": "Hatayı servise kaydet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Istanbul",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "tags": [],
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

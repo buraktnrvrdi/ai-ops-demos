@@ -1,0 +1,51 @@
+# Güvenlik ve Veri Gizliliği
+
+Bu depo bir portfolyo demosudur ve **yalnızca sentetik veri** içerir. Aşağıdaki ilkeler, aynı yapının gerçek ticari evrak ve e-posta trafiğine uygulanması düşünülerek tasarlanmıştır. Her maddenin yanında kodda nerede uygulandığı belirtilmiştir.
+
+## 1. İnsan onayı ilkesi
+
+- **Hiçbir sistem kendi başına e-posta göndermez.** E-posta servisi yanıtları yalnızca taslak olarak kaydeder (`drafts` tablosu ve `X-Taslak` başlıklı `.eml` dosyası). Serviste gönderme ucu yoktur; bunu bir test doğrular (`email-agent/tests/test_analyze.py`). n8n akışlarında e-posta gönderme düğümü yoktur; tek istisna, günlük raporun **yerel Mailpit test sunucusuna** şirket içi bir adrese bırakılmasıdır (`email-agent/tests/test_n8n_and_tools.py`).
+- **Taslaklarda uydurma bilgi yoktur.** LLM'e fiyat, tarih, stok ve teslim süresi uydurmaması söylenir; bilinmeyen bilgi `[ONAY GEREKLİ: ...]` yer tutucusuyla bırakılır. Model buna uymasa bile `email-agent/emailagent/guard.py`, e-postada geçmeyen tutar, tarih ve süreleri taslaktan çıkarır ve e-postayı insana yönlendirir.
+- **Belirsiz durumlar insana gider.** Düşük güven, iki konulu e-posta, kızgın müşteri (`needs_human`) ve doğrulama kuralını geçemeyen veya güveni 0,80'in altında kalan evrak alanları (`pending_review`) otomatik işlenmez.
+- **Kendinden emin ama yanlış model de yakalanır.** Evrak işlemede başarısız olan her doğrulama kuralı ilgili alanın güvenini 0,4 ile sınırlar (`doc-processing/docproc/validation.py`). Değerlendirmede "hatalı otomatik onay" ayrıca ölçülür (`doc-processing/EVAL.md`).
+- **Onaylanan belge dondurulur.** Onaylanmış veya reddedilmiş belgeler artık düzenlenemez (HTTP 409).
+
+## 2. Kişisel veri ve veri minimizasyonu
+
+- **LLM'e gitmeden maskeleme:** IBAN, telefon, T.C. kimlik numarası (sağlama toplamı kontrolüyle) ve e-posta adresleri `[IBAN]`, `[TELEFON]`, `[TCKN]`, `[E-POSTA]` ile değiştirilir (`shared/masking.py`). Gönderenin e-posta adresi LLM'e gönderilmez, yalnızca görünen adı gider. Kaç öğenin maskelendiği yanıtta `pii_masked` olarak döner.
+- **Loglarda maskeleme:** Her iki servisin logları maskeleme filtresinden geçer. Belge ve e-posta içeriği log veya hata mesajlarına yazılmaz; LLM hatalarında yalnızca hata türü kaydedilir.
+- **E-posta gövdesi saklanmaz.** Veritabanında yalnızca konu, gönderen, analiz sonucu ve yanıt taslağı tutulur. Gönderen adresi, taslağın alıcısı olabilmesi için saklanır.
+- **Yüklenen dosyalar** rastgele adlarla saklanır; özgün dosya adı temizlenir ve yalnızca etiket olarak tutulur.
+- **Bilinen sınır:** Maskeleme regex tabanlıdır ve en iyi çabayla çalışır. Alışılmadık biçimde yazılmış IBAN veya telefonlar, adres ve kişi adları maskelenmez. Gerçek veride bir NER modeli veya DLP servisiyle desteklenmelidir. Belgelerdeki vergi numaraları iş gereği maskelenmez.
+
+## 3. Anahtar ve sır yönetimi
+
+- Tüm sırlar `.env` dosyasındadır; depoda yalnızca `.env.example` bulunur ve `.env` `.gitignore`'dadır.
+- `API_TOKEN` tanımlı değilse servisler **başlamaz**. Token karşılaştırması sabit zamanlıdır (`secrets.compare_digest`).
+- n8n akışlarına token gömülmez; akışlar n8n konteynerindeki `API_TOKEN` ortam değişkenini okur. Dışa aktarılan JSON'larda sır olmadığını bir test doğrular.
+- LLM anahtarları yalnızca ilgili sağlayıcı seçildiğinde okunur. `LLM_PROVIDER=mock` hiç anahtar gerektirmez.
+- Gerçek ortamda: `.env` yerine bir sır yöneticisi (ör. Vault, AWS/GCP Secret Manager), servis başına ayrı token ve düzenli token yenileme önerilir.
+
+## 4. Erişim, denetim ve uygulama güvenliği
+
+- **Yetkilendirme:** `/health` dışındaki tüm uçlar `Authorization: Bearer <API_TOKEN>` ister. İnceleme ekranı aynı token'ı `HttpOnly` ve `SameSite=Strict` bir çerezle taşır.
+- **Denetim kaydı:** Evrak üzerindeki her işlem `audit_log` tablosuna yazılır (kim, ne zaman, hangi alan, eski → yeni değer). Satırlar yalnızca eklenir. `X-Actor` başlığı ile işlemi yapan kişi veya sistem (ör. `n8n`) kaydedilir.
+- **Girdi doğrulama:** PDF imza kontrolü (`%PDF-`) ve 10 MB sınırı; e-posta gövdesi en fazla 20.000 karakter; tüm istekler Pydantic şemalarıyla doğrulanır.
+- **Çıktı güvenliği:** Jinja2 otomatik kaçış (XSS testi var); Excel/CSV çıktısında `= + - @` ile başlayan hücreler etkisizleştirilir (formül enjeksiyonu testi var); `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` başlıkları.
+- **İstem enjeksiyonu:** Sistem istemi, e-posta ve belge içindeki talimatların veri olduğunu açıkça belirtir. Bu tek başına yeterli değildir; asıl koruma, modelin hiçbir dış eylem yapamaması (yalnızca yapılandırılmış JSON döndürür), çıktının şemayla doğrulanması ve taslak güvenlik ağıdır.
+- Python servis konteynerleri root olmayan kullanıcıyla çalışır.
+
+## 5. Demonun bilinen sınırları
+
+Bunlar bilinçli basitleştirmelerdir; üretime geçmeden ele alınmalıdır:
+
+- Tek bir paylaşımlı token var; kullanıcı bazlı kimlik doğrulama, rol yetkisi ve token süresi yok.
+- İnceleme ekranında CSRF token yok (`SameSite=Strict` çereze dayanıyor); HTTPS yok (yalnızca yerel ağ).
+- Hız sınırlama (rate limiting) yok.
+- Veritabanı ve `.eml` taslaklar şifrelenmeden diskte duruyor; saklama süresi ve silme politikası yok.
+- Docker'daki n8n ilk açılışta yerel bir sahip hesabı ister; hesap oluşturulana kadar arayüz açık değildir ama webhook uçları ağda erişilebilir.
+- Gerçek bir LLM sağlayıcısına veri gönderildiğinde sağlayıcının veri işleme ve saklama koşulları (KVKK/GDPR, veri yerleşimi) ayrıca değerlendirilmelidir.
+
+## Güvenlik sorunu bildirme
+
+Bu depoda bir güvenlik sorunu fark ederseniz lütfen herkese açık bir issue yerine depo sahibiyle doğrudan iletişime geçin.

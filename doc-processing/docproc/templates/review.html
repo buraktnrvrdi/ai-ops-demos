@@ -6,12 +6,12 @@
 {% block content %}
 <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
   <div>
-    <a href="/" class="text-sm text-blue-700 underline">← Kuyruğa dön</a>
+    <a href="/belgeler" class="text-sm text-blue-700 underline">← Belgelere dön</a>
     <h1 class="text-xl font-semibold">Belge #{{ doc.id }} · {{ doc.filename }}</h1>
     <p class="text-sm text-slate-500">
       {{ status_label }} · kaynak: {{ doc.source or '—' }} · sağlayıcı: {{ doc.provider or '—' }}
       {% if doc.overall_confidence is not none %}· genel güven: %{{ (doc.overall_confidence * 100) | round(0) | int }}{% endif %}
-      {% if doc.source_ref %}· e-posta: {{ doc.source_ref }}{% endif %}
+      {% if email_id %}· <a href="/eposta/{{ email_id }}" class="text-blue-700 underline">geldiği e-posta</a>{% elif doc.source_ref %}· kaynak: {{ doc.source_ref }}{% endif %}
     </p>
   </div>
 </div>
@@ -20,8 +20,14 @@
 {% if doc.error %}<p class="mb-4 rounded bg-red-50 p-3 text-sm text-red-700">İşlenemedi: {{ doc.error }}</p>{% endif %}
 
 <div class="grid gap-6 lg:grid-cols-2">
-  <section class="h-[85vh] overflow-hidden rounded-lg bg-white shadow-sm">
-    <iframe src="/documents/{{ doc.id }}/pdf" title="PDF önizleme" class="h-full w-full"></iframe>
+  <section class="rounded-lg bg-white p-2 shadow-sm lg:sticky lg:top-4 lg:self-start">
+    <div class="mb-2 flex items-center justify-between px-1 text-xs text-slate-500">
+      <span>Önizleme (1. sayfa)</span>
+      <a href="/documents/{{ doc.id }}/pdf" target="_blank" rel="noopener" class="text-blue-700 underline">PDF'i yeni sekmede aç</a>
+    </div>
+    <div class="max-h-[85vh] overflow-auto rounded border border-slate-200 bg-slate-100">
+      <img src="/documents/{{ doc.id }}/preview.png" alt="{{ doc.filename }} ilk sayfa önizlemesi" class="w-full">
+    </div>
   </section>
 
   <section class="space-y-4">
