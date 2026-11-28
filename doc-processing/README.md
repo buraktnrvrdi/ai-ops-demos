@@ -2,7 +2,9 @@
 
 **Problem:** Fatura, packing list ve proforma PDF'lerini elle okuyup sisteme girmek yavaş ve hataya açık.
 **Çözüm:** PDF → metin (taramaysa görüntü + vision destekli LLM) → alan bazında `value + confidence` → kural tabanlı doğrulama → düşük güvenli veya hatalı belgeler **İnceleme Kuyruğu**'na → insan onayı → SQL → Excel/CSV.
-**Sonuç:** Ölçülen sayılar için bkz. [EVAL.md](EVAL.md) (sağlayıcı etiketli; mock modu gerçek model doğruluğu iddia etmez).
+**Sonuç:** 30 sentetik belgede 0 hatalı otomatik onay; yanlış toplamlı, eksik alanlı, mükerrer ve taranmış 11 belgenin tamamı incelemeye düştü (mock modda ölçüldü, gerçek model doğruluğu değildir). Ayrıntı: [EVAL.md](EVAL.md).
+
+![İnceleme ekranı](../docs/ekran-goruntuleri/02-inceleme-ekrani.png)
 
 ## Çalıştırma
 
@@ -33,7 +35,7 @@ make test
 | POST | `/documents` | PDF yükle (en fazla 10 MB) ve işle |
 | GET | `/documents?status=` | liste (önce bekleyenler, en düşük güvenli başta) |
 | GET | `/documents/{id}` | ayrıntı: değerler, güvenler, sorunlar |
-| GET | `/documents/{id}/pdf`, `/documents/{id}/audit` | özgün dosya, denetim kaydı |
+| GET | `/documents/{id}/pdf`, `/documents/{id}/preview.png`, `/documents/{id}/audit` | özgün dosya, ilk sayfa önizlemesi, denetim kaydı |
 | PATCH | `/documents/{id}/fields` | `{"changes": {"subtotal": "1234.50", "items[0].unit": "kg"}}`, yeniden doğrular |
 | POST | `/documents/{id}/approve`, `/reject` | insan kararı (yalnızca `pending_review` durumundan) |
 | GET | `/stats` | işlenen belge, otomatik onay oranı, ortalama süre, kuyruk boyutu |

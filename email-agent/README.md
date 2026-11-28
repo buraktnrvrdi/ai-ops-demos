@@ -2,7 +2,9 @@
 
 **Problem:** Satış ve operasyon ekipleri gelen kutusunu elle tarıyor; acil şikayetler ve sipariş e-postaları diğerlerinin arasında kayboluyor, yanıt yazmak zaman alıyor, ekli faturalar ayrıca elle sisteme giriliyor.
 **Çözüm:** n8n gelen kutusunu her dakika kontrol eder; yardımcı servis her e-posta için kategori, öncelik, 2 cümlelik özet, varlıklar ve gönderenin dilinde bir **yanıt taslağı** üretir, kaydeder; PDF ekleri Proje 1'e (evrak işleme) gider; her akşam 18:00'de günlük özet hazırlanır. Sistem müşteriye **hiçbir e-posta göndermez**.
-**Sonuç:** Ölçümler [EVAL.md](EVAL.md)'de (sağlayıcı etiketli; mock sonuçları iyimserdir, gerçek model ölçümü değildir).
+**Sonuç:** 60 e-postanın tamamı n8n ile uçtan uca işlendi; spam olmayan 54'ü için taslak hazırlandı, 4 PDF eki evrak işlemeye aktarıldı, zor e-postaların 8/9'u insana yönlendirildi. Ölçümler [EVAL.md](EVAL.md)'de (mock; iyimser, gerçek model ölçümü değildir).
+
+![Günlük özet raporu](../docs/ekran-goruntuleri/06-gunluk-ozet-raporu.png)
 
 ## Uçtan uca çalıştırma (Docker)
 
