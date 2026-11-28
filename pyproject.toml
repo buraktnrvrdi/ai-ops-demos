@@ -19,6 +19,7 @@ pythonpath = [".", "doc-processing", "email-agent"]
 "doc-processing/docproc/app.py" = ["E501"]  # route imzaları ve Türkçe arayüz metinleri
 "doc-processing/docproc/evaluate.py" = ["E501"]  # markdown rapor şablonları
 "doc-processing/docproc/exports.py" = ["E501"]  # sütun tabloları
+"doc-processing/docproc/panel.py" = ["E501"]  # Türkçe arayüz metinleri
 "sample-data/generate_emails.py" = ["E501"]  # uzun e-posta şablonları
 "email-agent/emailagent/mock_llm.py" = ["E501"]  # uzun taslak şablonları
 "email-agent/emailagent/evaluate.py" = ["E501"]  # markdown rapor şablonları

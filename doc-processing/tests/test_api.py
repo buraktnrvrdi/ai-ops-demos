@@ -283,7 +283,7 @@ def test_ui_dashboard_shows_stats_and_queue(client, pdfs):
     upload(client, pdfs[1][1])
     upload(client, pdfs[5][1])
     client.post("/login", data={"token": TOKEN})
-    html = client.get("/").text
+    html = client.get("/belgeler").text
     assert "Otomatik onay oranı" in html and "İşlenen belge" in html
     assert "İnceleme bekliyor" in html and "Otomatik onaylı" in html
 

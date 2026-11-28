@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}E-postalar{% endblock %}
+{% macro badge(text, kind) -%}
+<span class="whitespace-nowrap rounded px-2 py-0.5 text-xs {{ {'acil': 'bg-red-100 text-red-800', 'normal': 'bg-slate-100 text-slate-700', 'düşük': 'bg-slate-50 text-slate-500', 'insan': 'bg-amber-100 text-amber-800', 'ok': 'bg-green-100 text-green-800'}[kind] }}">{{ text }}</span>
+{%- endmacro %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="text-xl font-semibold">E-postalar</h1>
+    <p class="text-sm text-slate-500">Gelen kutusundaki e-postaların yapay zekâ analizi. Bir e-postaya tıklayınca özet ve yanıt taslağı açılır.</p>
+  </div>
+  {% if stats %}
+  <div class="flex gap-2 text-sm">
+    <span class="rounded bg-white px-3 py-1 shadow-sm">Toplam <b>{{ stats.toplam }}</b></span>
+    <span class="rounded bg-red-50 px-3 py-1 text-red-800 shadow-sm">Acil <b>{{ stats.acil }}</b></span>
+    <span class="rounded bg-amber-50 px-3 py-1 text-amber-800 shadow-sm">İnsan gereken <b>{{ stats.insan_gereken }}</b></span>
+    <span class="rounded bg-white px-3 py-1 shadow-sm">Onay bekleyen taslak <b>{{ stats.taslak_bekleyen }}</b></span>
+  </div>
+  {% endif %}
+</div>
+
+{% if error %}
+<p class="mb-4 rounded bg-amber-50 p-3 text-sm text-amber-800">E-posta servisine ulaşılamadı ({{ error }}). <a href="/sistem" class="underline">Sistem ve demo</a> sayfasını kontrol edin.</p>
+{% endif %}
+
+<form method="get" class="mb-4 flex flex-wrap items-center gap-2 rounded-lg bg-white p-3 text-sm shadow-sm">
+  <select name="kategori" class="rounded border border-slate-300 px-2 py-1">
+    <option value="">Tüm kategoriler</option>
+    {% for k, v in categories.items() %}<option value="{{ k }}" {{ 'selected' if kategori == k }}>{{ v }}</option>{% endfor %}
+  </select>
+  <select name="oncelik" class="rounded border border-slate-300 px-2 py-1">
+    <option value="">Tüm öncelikler</option>
+    {% for k, v in priorities.items() %}<option value="{{ k }}" {{ 'selected' if oncelik == k }}>{{ v }}</option>{% endfor %}
+  </select>
+  <select name="insan" class="rounded border border-slate-300 px-2 py-1">
+    <option value="">İnsan gereken: hepsi</option>
+    <option value="1" {{ 'selected' if insan == '1' }}>Yalnızca insan gerekenler</option>
+    <option value="0" {{ 'selected' if insan == '0' }}>Otomatik işlenebilenler</option>
+  </select>
+  <button class="rounded bg-slate-900 px-3 py-1 text-white">Filtrele</button>
+  {% if kategori or oncelik or insan %}<a href="/eposta" class="text-blue-700 underline">Temizle</a>{% endif %}
+</form>
+
+<div class="overflow-x-auto rounded-lg bg-white shadow-sm">
+  <table class="w-full text-left text-sm">
+    <thead class="bg-slate-100 text-xs uppercase text-slate-500">
+      <tr><th class="px-3 py-2">Zaman</th><th class="px-3 py-2">Gönderen</th><th class="px-3 py-2">Konu ve özet</th><th class="px-3 py-2">Kategori</th><th class="px-3 py-2">Durum</th></tr>
+    </thead>
+    <tbody>
+      {% for e in emails %}
+      <tr class="border-t align-top hover:bg-slate-50">
+        <td class="whitespace-nowrap px-3 py-2 text-slate-500">{{ e.tarih }}</td>
+        <td class="whitespace-nowrap px-3 py-2">{{ e.gonderen }}</td>
+        <td class="px-3 py-2">
+          <a href="/eposta/{{ e.id }}" class="font-medium text-blue-700 underline">{{ e.konu }}</a>{% if e.ek_sayisi %} <span title="PDF eki">📎</span>{% endif %}
+          <div class="text-xs text-slate-500">{{ e.ozet }}</div>
+        </td>
+        <td class="whitespace-nowrap px-3 py-2">{{ e.kategori }}</td>
+        <td class="space-y-1 px-3 py-2">
+          <div>{{ badge(e.oncelik | capitalize, e.oncelik) }}</div>
+          {% if e.insan %}<div>{{ badge('İnsan gerekli', 'insan') }}</div>{% endif %}
+          {% if e.taslak_durumu == 'onaylandi' %}<div>{{ badge('Taslak onaylı', 'ok') }}</div>{% elif e.taslak_durumu == 'taslak' %}<div class="text-xs text-slate-500">Taslak hazır</div>{% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="px-3 py-8 text-center text-slate-500">E-posta yok. <a href="/sistem" class="text-blue-700 underline">Sistem ve demo</a> sayfasından örnek e-postaları gönderin.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

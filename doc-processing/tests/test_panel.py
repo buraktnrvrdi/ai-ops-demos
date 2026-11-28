@@ -1,0 +1,195 @@
+"""Tek panel: genel bakış, e-postalar, taslak düzenleme, günlük özet, sistem sayfası."""
+
+from urllib.parse import unquote_plus
+
+import pytest
+from fastapi.testclient import TestClient
+
+from docproc import panel
+from docproc.app import create_app
+from docproc.integrations import ServiceUnavailable, send_sample_emails
+from docproc.settings import Settings
+from shared.llm import get_llm
+
+TOKEN = "test-token"
+AUTH = {"Authorization": f"Bearer {TOKEN}"}
+
+
+def email(i=1, **kw):
+    e = {
+        "id": i, "gonderen": "Ali Veli", "konu": f"Konu {i}", "kategori": "Şikayet", "kategori_kodu": "sikayet",
+        "oncelik": "acil", "ozet": "Ali Veli şikayette bulunuyor. Paletler hasarlı.", "aksiyon": "Çözüm planı hazırla.",
+        "insan": True, "nedenler": ["kızgın müşteri"], "taslak_yer_tutucular": ["çözüm"], "taslak_durumu": "taslak",
+        "ek_sayisi": 1, "guven": 0.9, "saat": "10:15", "tarih": "2026-11-29 10:15",
+    }  # fmt: skip
+    e.update(kw)
+    return e
+
+
+class FakeEmailClient:
+    def __init__(self):
+        self.calls = []
+        self.draft = "Sayın Ali Veli,\n\nÇözüm adımı: [ONAY GEREKLİ: çözüm].\n\nSaygılarımızla"
+        self.status = "taslak"
+
+    def health(self):
+        return {"status": "ok", "llm_provider": "mock"}
+
+    def stats(self):
+        return {"toplam": 3, "bugun": 3, "acil": 1, "insan_gereken": 1, "taslak_bekleyen": 2,
+                "onaylanan_taslak": 0, "spam": 1, "son_islenen": "2026-11-29 10:16:00"}  # fmt: skip
+
+    def emails(self, **flt):
+        self.calls.append(("emails", flt))
+        return [email(1), email(2, oncelik="normal", insan=False, konu="<b>kalın</b>", ek_sayisi=0)]
+
+    def email(self, email_id):
+        return email(email_id) | {
+            "gonderen_adres": "ali@x.example", "ikincil_kategori": "Ödeme / Finans", "dil": "tr",
+            "varliklar": {"firma": ["Atlas GmbH"], "urun": [], "miktar": ["200 koli"], "tarih": [], "siparis_no": ["PO-1"]},
+            "maskelenen": {"IBAN": 1}, "saglayici": "mock",
+            "taslak": {"id": 1, "metin": self.draft, "yer_tutucular": ["çözüm"], "durum": self.status,
+                       "durum_etiketi": "Taslak"},
+            "ekler": [{"dosya": "fatura.pdf", "belge_id": 7, "durum": "pending_review", "inceleme": True}],
+        }  # fmt: skip
+
+    def update_draft(self, email_id, body):
+        self.calls.append(("update", email_id, body))
+        self.draft = body
+
+    def set_draft_status(self, email_id, status):
+        self.calls.append(("status", email_id, status))
+        self.status = status
+
+    def digest(self, tarih=None):
+        return {
+            "tarih": tarih,
+            "html": "<html><body><h1>Günlük E-posta Özeti</h1><script>x()</script></body></html>",
+        }
+
+
+class DownEmailClient:
+    def __getattr__(self, name):
+        def fail(*a, **k):
+            raise ServiceUnavailable("Servise ulaşılamadı")
+
+        return fail
+
+
+@pytest.fixture
+def make_client(tmp_path):
+    def make(email_client):
+        settings = Settings(f"sqlite:///{tmp_path / 'p.db'}", tmp_path / "up", TOKEN)
+        c = TestClient(create_app(settings, llm=get_llm("mock"), email_client=email_client))
+        c.post("/login", data={"token": TOKEN})
+        return c
+
+    return make
+
+
+@pytest.fixture
+def fake():
+    return FakeEmailClient()
+
+
+@pytest.fixture
+def client(make_client, fake):
+    return make_client(fake)
+
+
+def test_all_pages_require_login(make_client, fake, tmp_path):
+    settings = Settings(f"sqlite:///{tmp_path / 'q.db'}", tmp_path / "up", TOKEN)
+    anon = TestClient(create_app(settings, llm=get_llm("mock"), email_client=fake))
+    for path in ("/", "/belgeler", "/eposta", "/eposta/1", "/ozet", "/sistem"):
+        r = anon.get(path, follow_redirects=False)
+        assert r.status_code == 303 and r.headers["location"] == "/login", path
+
+
+def test_single_navigation_on_every_page(client):
+    for path in ("/", "/belgeler", "/eposta", "/eposta/1", "/ozet", "/sistem"):
+        html = client.get(path).text
+        for label in ("Genel bakış", "Belgeler", "E-postalar", "Günlük özet", "Sistem ve demo"):
+            assert label in html, (path, label)
+
+
+def test_overview_shows_documents_and_emails(client):
+    html = client.get("/").text
+    assert "İnceleme bekleyen" in html and "Acil" in html and "Konu 1" in html
+    assert "Nasıl çalışıyor?" in html
+
+
+def test_overview_survives_email_service_outage(make_client):
+    r = make_client(DownEmailClient()).get("/")
+    assert r.status_code == 200 and "E-posta servisine ulaşılamadı" in r.text
+
+
+def test_email_list_filters_and_escapes(client, fake):
+    html = client.get("/eposta?insan=1&kategori=sikayet").text
+    assert ("emails", {"kategori": "sikayet", "oncelik": None, "insan": "true"}) in fake.calls
+    assert "Konu 1" in html and "İnsan gerekli" in html and "📎" in html
+    assert "<b>kalın</b>" not in html and "&lt;b&gt;kalın&lt;/b&gt;" in html
+
+
+def test_email_detail_shows_analysis_draft_and_document_link(client):
+    html = client.get("/eposta/5").text
+    assert "Yapay zekâ analizi" in html and "Çözüm planı hazırla." in html
+    assert "İnsan kontrolü gerekli" in html and "kızgın müşteri" in html
+    assert "[ONAY GEREKLİ: çözüm]" in html and "Metni kopyala" in html
+    assert 'href="/ui/documents/7"' in html and "IBAN (1)" in html
+    assert "Sistem bu yanıtı göndermez" in html
+
+
+def test_saving_draft_goes_through_email_service(client, fake):
+    r = client.post("/eposta/5/taslak", data={"metin": "Yeni metin"}, follow_redirects=False)
+    assert r.status_code == 303 and "Taslak kaydedildi" in unquote_plus(r.headers["location"])
+    assert ("update", 5, "Yeni metin") in fake.calls
+
+
+def test_approving_saves_latest_text_then_sets_status(client, fake):
+    r = client.post(
+        "/eposta/5/durum", data={"durum": "onaylandi", "metin": "Son metin"}, follow_redirects=False
+    )
+    assert r.status_code == 303
+    assert fake.calls[-2:] == [("update", 5, "Son metin"), ("status", 5, "onaylandi")]
+
+
+def test_invalid_draft_status_is_rejected(client, fake):
+    client.post("/eposta/5/durum", data={"durum": "gonder"}, follow_redirects=False)
+    assert not any(c[0] == "status" for c in fake.calls)
+
+
+def test_digest_is_sandboxed(client):
+    html = client.get("/ozet?tarih=2026-11-29").text
+    assert "<iframe" in html and "sandbox" in html and 'value="2026-11-29"' in html
+    assert "<script>x()</script>" not in html  # rapor HTML'i srcdoc içinde kaçışlı
+
+
+def test_system_page_reports_services(client, monkeypatch):
+    monkeypatch.setattr(panel, "mailpit_info", lambda s: {"Messages": 60, "Unread": 5})
+    monkeypatch.setattr(panel, "n8n_ok", lambda s: False)
+    html = client.get("/sistem").text
+    assert "60 e-posta, 5 okunmamış" in html and "n8n (otomasyon) — ulaşılamıyor" in html
+    assert "E-posta analiz servisi — çalışıyor" in html and "60 örnek e-postayı gönder" in html
+
+
+def test_seed_button(client, monkeypatch):
+    monkeypatch.setattr(panel, "send_sample_emails", lambda s: 60)
+    r = client.post("/sistem/ornek-epostalar", follow_redirects=False)
+    assert r.status_code == 303 and "60" in r.headers["location"]
+
+
+def test_seed_refuses_non_local_smtp(tmp_path):
+    s = Settings("sqlite://", tmp_path, TOKEN, mailpit_smtp_host="smtp.gmail.com")
+    with pytest.raises(ServiceUnavailable, match="yerel"):
+        send_sample_emails(s)
+
+
+def test_document_from_email_links_back(client, corpus):
+    out, docs = corpus
+    pdf = (out / "documents" / f"{docs[1].stem}.pdf").read_bytes()
+    r = client.post(
+        "/webhooks/document", headers=AUTH, data={"source_ref": "email:12"},
+        files={"file": ("ek.pdf", pdf, "application/pdf")},
+    )  # fmt: skip
+    html = client.get(f"/ui/documents/{r.json()['id']}").text
+    assert 'href="/eposta/12"' in html and "geldiği e-posta" in html

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}E-posta{% endblock %}
+{% block content %}
+<a href="/eposta" class="text-sm text-blue-700 underline">← E-postalara dön</a>
+{% if notice %}<p class="my-3 rounded bg-blue-50 p-3 text-sm text-blue-800">{{ notice }}</p>{% endif %}
+{% if error or not e %}
+<p class="my-3 rounded bg-amber-50 p-3 text-sm text-amber-800">E-posta yüklenemedi: {{ error }}</p>
+{% else %}
+<h1 class="mt-2 text-xl font-semibold">{{ e.konu }}</h1>
+<p class="mb-4 text-sm text-slate-500">{{ e.gonderen }}{% if e.gonderen_adres %} &lt;{{ e.gonderen_adres }}&gt;{% endif %} · {{ e.tarih }} · dil: {{ e.dil | upper }}</p>
+
+<div class="grid gap-6 lg:grid-cols-5">
+  <section class="space-y-4 lg:col-span-2">
+    <div class="rounded-lg bg-white p-4 shadow-sm">
+      <h2 class="mb-3 text-sm font-semibold text-slate-600">Yapay zekâ analizi</h2>
+      <dl class="grid grid-cols-3 gap-y-2 text-sm">
+        <dt class="text-slate-500">Kategori</dt><dd class="col-span-2">{{ e.kategori }}{% if e.ikincil_kategori %} <span class="text-slate-500">+ {{ e.ikincil_kategori }}</span>{% endif %}</dd>
+        <dt class="text-slate-500">Öncelik</dt><dd class="col-span-2"><span class="rounded px-2 py-0.5 text-xs {{ 'bg-red-100 text-red-800' if e.oncelik == 'acil' else 'bg-slate-100' }}">{{ e.oncelik | capitalize }}</span></dd>
+        <dt class="text-slate-500">Güven</dt><dd class="col-span-2">%{{ (e.guven * 100) | round(0) | int }}</dd>
+        <dt class="text-slate-500">Özet</dt><dd class="col-span-2">{{ e.ozet }}</dd>
+        <dt class="text-slate-500">Önerilen aksiyon</dt><dd class="col-span-2 font-medium">{{ e.aksiyon }}</dd>
+      </dl>
+      {% if e.insan %}
+      <div class="mt-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+        <b>İnsan kontrolü gerekli:</b> {{ e.nedenler | join(', ') }}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="rounded-lg bg-white p-4 shadow-sm">
+      <h2 class="mb-3 text-sm font-semibold text-slate-600">Bulunan bilgiler</h2>
+      <dl class="grid grid-cols-3 gap-y-2 text-sm">
+        {% for key, label in [('firma', 'Firma'), ('urun', 'Ürün'), ('miktar', 'Miktar'), ('tarih', 'Tarih'), ('siparis_no', 'Sipariş no')] %}
+        <dt class="text-slate-500">{{ label }}</dt><dd class="col-span-2">{{ e.varliklar[key] | join(', ') or '—' }}</dd>
+        {% endfor %}
+      </dl>
+      {% if e.maskelenen %}
+      <p class="mt-3 text-xs text-slate-500">🔒 Yapay zekâya gönderilmeden önce maskelenen kişisel veriler: {% for k, v in e.maskelenen.items() %}{{ k }} ({{ v }}){{ ', ' if not loop.last }}{% endfor %}</p>
+      {% endif %}
+    </div>
+
+    {% if e.ekler %}
+    <div class="rounded-lg bg-white p-4 shadow-sm">
+      <h2 class="mb-3 text-sm font-semibold text-slate-600">Ekler → Belgeler</h2>
+      <ul class="space-y-2 text-sm">
+        {% for a in e.ekler %}
+        <li>📎 {{ a.dosya }} →
+          {% if a.belge_id %}<a href="/ui/documents/{{ a.belge_id }}" class="text-blue-700 underline">Belge #{{ a.belge_id }}</a>
+          <span class="text-slate-500">({{ 'inceleme bekliyor' if a.inceleme else a.durum }})</span>{% else %}<span class="text-slate-500">işlenmedi</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="lg:col-span-3">
+    <div class="rounded-lg bg-white p-4 shadow-sm">
+      <div class="mb-3 flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-slate-600">Yanıt taslağı</h2>
+        {% if e.taslak %}<span class="rounded px-2 py-0.5 text-xs {{ 'bg-green-100 text-green-800' if e.taslak.durum == 'onaylandi' else 'bg-slate-100 text-slate-700' }}">{{ e.taslak.durum_etiketi }}</span>{% endif %}
+      </div>
+      {% if not e.taslak %}
+      <p class="text-sm text-slate-500">Bu e-posta için taslak üretilmedi (ör. spam).</p>
+      {% else %}
+      {% if e.taslak.yer_tutucular %}
+      <p class="mb-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Göndermeden önce doldurun: {% for y in e.taslak.yer_tutucular %}<code class="rounded bg-amber-100 px-1">[ONAY GEREKLİ: {{ y }}]</code>{{ ' ' }}{% endfor %}</p>
+      {% endif %}
+      <form method="post" action="/eposta/{{ e.id }}/taslak">
+        <textarea id="taslak" name="metin" rows="14" class="w-full rounded border border-slate-300 p-3 font-mono text-sm">{{ e.taslak.metin }}</textarea>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button class="rounded border border-slate-400 bg-white px-4 py-2 text-sm hover:bg-slate-100">Kaydet</button>
+          {% if e.taslak.durum == 'onaylandi' %}
+          <button formaction="/eposta/{{ e.id }}/durum" name="durum" value="taslak" class="rounded border border-slate-400 bg-white px-4 py-2 text-sm hover:bg-slate-100">Onayı geri al</button>
+          {% else %}
+          <button formaction="/eposta/{{ e.id }}/durum" name="durum" value="onaylandi" class="rounded bg-green-700 px-4 py-2 text-sm text-white hover:bg-green-800"
+                  {% if e.taslak.yer_tutucular %}onclick="return confirm('Taslakta hâlâ doldurulmamış [ONAY GEREKLİ] alanları var. Yine de onaylıyor musunuz?')"{% endif %}>Onayla (gönderime hazır)</button>
+          {% endif %}
+          <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('taslak').value); this.textContent='Kopyalandı ✓'" class="rounded border border-slate-400 bg-white px-4 py-2 text-sm hover:bg-slate-100">Metni kopyala</button>
+        </div>
+      </form>
+      <p class="mt-3 text-xs text-slate-500">Sistem bu yanıtı göndermez. Onayladıktan sonra metni kopyalayıp kendi e-posta programınızdan gönderin.</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

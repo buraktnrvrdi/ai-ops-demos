@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Kuyruk{% endblock %}
+{% block title %}Belgeler{% endblock %}
 {% block content %}
 {% if error %}<p class="mb-4 rounded bg-red-50 p-3 text-sm text-red-700">{{ error }}</p>{% endif %}
 
@@ -28,7 +28,7 @@
 <section class="mt-6">
   <div class="mb-2 flex gap-2 text-sm">
     {% for key, label in [('', 'Tümü'), ('pending_review', 'İnceleme bekleyen'), ('auto_approved', 'Otomatik onaylı'), ('approved', 'Onaylı'), ('rejected', 'Reddedilen'), ('failed', 'İşlenemeyen')] %}
-    <a href="/{{ '?status=' ~ key if key }}" class="rounded-full px-3 py-1 {{ 'bg-slate-900 text-white' if (status or '') == key else 'bg-white text-slate-600 shadow-sm hover:bg-slate-100' }}">{{ label }}</a>
+    <a href="/belgeler{{ '?status=' ~ key if key }}" class="rounded-full px-3 py-1 {{ 'bg-slate-900 text-white' if (status or '') == key else 'bg-white text-slate-600 shadow-sm hover:bg-slate-100' }}">{{ label }}</a>
     {% endfor %}
   </div>
   <div class="overflow-hidden rounded-lg bg-white shadow-sm">

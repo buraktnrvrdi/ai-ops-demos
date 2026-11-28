@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Sistem ve demo{% endblock %}
+{% block content %}
+<h1 class="mb-1 text-xl font-semibold">Sistem ve demo</h1>
+<p class="mb-6 text-sm text-slate-500">Arka planda çalışan servislerin durumu ve demoyu denemek için düğmeler.</p>
+{% if notice %}<p class="mb-4 rounded bg-blue-50 p-3 text-sm text-blue-800">{{ notice }}</p>{% endif %}
+
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="rounded-lg bg-white p-5 shadow-sm">
+    <h2 class="mb-3 font-semibold">Servis durumu</h2>
+    <ul class="space-y-3 text-sm">
+      {% for c in checks %}
+      <li class="flex items-start gap-3">
+        <span class="mt-0.5 inline-block h-3 w-3 shrink-0 rounded-full {{ 'bg-green-500' if c.ok else 'bg-red-500' }}"></span>
+        <div><div class="font-medium">{{ c.ad }} — {{ 'çalışıyor' if c.ok else 'ulaşılamıyor' }}</div><div class="text-slate-500">{{ c.detay }}</div></div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if email_stats %}
+    <p class="mt-4 text-sm text-slate-600">Kayıtlı e-posta: <b>{{ email_stats.toplam }}</b> · son işlenen: <b>{{ email_stats.son_islenen or '—' }}</b>{% if unread is not none %} · Mailpit'te işlenmeyi bekleyen: <b>{{ unread }}</b>{% endif %}</p>
+    {% endif %}
+  </section>
+
+  <section class="rounded-lg bg-white p-5 shadow-sm">
+    <h2 class="mb-3 font-semibold">Demoyu dene</h2>
+    <ol class="mb-4 list-decimal space-y-2 pl-5 text-sm text-slate-700">
+      <li>Aşağıdaki düğmeyle 60 örnek e-postayı test gelen kutusuna gönderin (4'ü PDF fatura ekli).</li>
+      <li>n8n gelen kutusunu her dakika kontrol eder; 1-3 dakika içinde <a href="/eposta" class="text-blue-700 underline">E-postalar</a> sayfası dolar.</li>
+      <li>Ekli faturalar <a href="/belgeler" class="text-blue-700 underline">Belgeler</a> sayfasına düşer; bir e-postayı açıp yanıt taslağını düzenleyip onaylayın.</li>
+      <li><a href="/ozet" class="text-blue-700 underline">Günlük özet</a> sayfasında günün raporunu görün.</li>
+    </ol>
+    <form method="post" action="/sistem/ornek-epostalar" onsubmit="return confirm('Test gelen kutusu temizlenip 60 örnek e-posta gönderilecek. Devam edilsin mi?')">
+      <button class="rounded bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-700">60 örnek e-postayı gönder</button>
+    </form>
+    <p class="mt-2 text-xs text-slate-500">E-postalar yalnızca yerel test sunucusuna (Mailpit) gider; dışarı hiçbir e-posta çıkmaz. Belgeler için Belgeler sayfasından PDF yükleyebilirsiniz.</p>
+  </section>
+</div>
+
+<section class="mt-6 rounded-lg bg-white p-5 text-sm shadow-sm">
+  <h2 class="mb-2 font-semibold">Geliştirici araçları <span class="font-normal text-slate-500">(günlük kullanımda gerekmez)</span></h2>
+  <ul class="list-disc space-y-1 pl-5 text-slate-700">
+    <li><a href="{{ settings.public_mailpit_url }}" target="_blank" rel="noopener" class="text-blue-700 underline">Mailpit</a> — test e-posta sunucusu; gerçek kullanımda şirketin Outlook/Gmail hesabı olur.</li>
+    <li><a href="{{ settings.public_n8n_url }}" target="_blank" rel="noopener" class="text-blue-700 underline">n8n</a> — otomasyon akışları; ilk açılışta yerel bir hesap oluşturmanızı ister.</li>
+    <li><a href="/docs" target="_blank" rel="noopener" class="text-blue-700 underline">Panel API dokümanı</a> · <a href="/export.xlsx" class="text-blue-700 underline">Excel çıktısı</a> · <a href="/export.csv" class="text-blue-700 underline">CSV çıktısı</a></li>
+  </ul>
+</section>
+{% endblock %}

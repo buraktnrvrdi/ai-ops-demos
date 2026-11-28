@@ -23,6 +23,8 @@ from .db import PENDING, AuditLog, Document, make_session_factory
 from .edits import FIELD_LABELS, ITEM_LABELS, EditError, format_value
 from .exports import build_csv, build_xlsx
 from .extract import render_pages
+from .integrations import EmailAgentClient
+from .panel import add_panel_routes
 from .schemas import ValidatedDocument
 from .settings import MAX_UPLOAD_BYTES, Settings
 
@@ -57,12 +59,16 @@ def _level(conf: float, value, messages: list[str]) -> str:
     return "warn" if value is not None and conf < 0.8 else "ok"
 
 
-def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    llm: LLMClient | None = None,
+    email_client: EmailAgentClient | None = None,
+) -> FastAPI:
     settings = settings or Settings.from_env()
     if not settings.api_token:
         raise RuntimeError("API_TOKEN tanımlı olmalı (bkz. .env.example).")
     _, SessionLocal = make_session_factory(settings.database_url)
-    app = FastAPI(title="Marmara Gıda — Evrak İşleme", version="0.3.0")
+    app = FastAPI(title="Marmara Gıda — Operasyon Paneli", version="0.6.0")
     llm_client = llm or get_llm()
 
     # ---- altyapı ----------------------------------------------------------------------
@@ -300,7 +306,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
         resp.delete_cookie("api_token")
         return resp
 
-    @app.get("/")
+    @app.get("/belgeler")
     def dashboard(
         request: Request,
         status: str | None = None,
@@ -314,6 +320,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
             "status": status,
             "labels": STATUS_LABELS,
             "error": error,
+            "page": "belgeler",
         }
         return TEMPLATES.TemplateResponse(request, "index.html", ctx)
 
@@ -326,7 +333,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
         try:
             data = read_pdf(file)
         except HTTPException as exc:
-            return _redirect("/", error=exc.detail)
+            return _redirect("/belgeler", error=exc.detail)
         doc = service.ingest_pdf(session, settings.upload_dir, data, file.filename or "", llm_client, actor)
         return _redirect(f"/ui/documents/{doc.id}")
 
@@ -369,7 +376,8 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
             "doc": doc, "status_label": STATUS_LABELS.get(doc.status, doc.status),
             "groups": groups, "item_rows": item_rows, "item_labels": list(ITEM_LABELS.values()),
             "issues": list(dict.fromkeys(i.message for i in v.issues)) if v else [], "editable": doc.status == PENDING,
-            "audit": _audit_for(session, doc_id), "notice": notice,
+            "audit": _audit_for(session, doc_id), "notice": notice, "page": "belgeler",
+            "email_id": doc.source_ref.removeprefix("email:") if (doc.source_ref or "").startswith("email:") else None,
         }  # fmt: skip
         return TEMPLATES.TemplateResponse(request, "review.html", ctx)
 
@@ -406,7 +414,7 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
             service.approve(session, doc, actor)
         except (service.StateError, EditError) as exc:
             return _redirect(f"/ui/documents/{doc_id}", notice=str(exc))
-        return RedirectResponse("/", status_code=303)
+        return RedirectResponse("/belgeler", status_code=303)
 
     @app.post("/ui/documents/{doc_id}/reject")
     def ui_reject(doc_id: int, actor: str = Depends(ui_auth), session: Session = Depends(get_session)):
@@ -414,6 +422,14 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
             service.reject(session, get_doc(session, doc_id), actor)
         except service.StateError as exc:
             return _redirect(f"/ui/documents/{doc_id}", notice=str(exc))
-        return RedirectResponse("/", status_code=303)
+        return RedirectResponse("/belgeler", status_code=303)
 
+    add_panel_routes(
+        app,
+        settings=settings,
+        templates=TEMPLATES,
+        ui_auth=ui_auth,
+        get_session=get_session,
+        email_client=email_client or EmailAgentClient(settings.email_agent_url, settings.api_token),
+    )
     return app

@@ -6,12 +6,12 @@
 {% block content %}
 <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
   <div>
-    <a href="/" class="text-sm text-blue-700 underline">← Kuyruğa dön</a>
+    <a href="/belgeler" class="text-sm text-blue-700 underline">← Belgelere dön</a>
     <h1 class="text-xl font-semibold">Belge #{{ doc.id }} · {{ doc.filename }}</h1>
     <p class="text-sm text-slate-500">
       {{ status_label }} · kaynak: {{ doc.source or '—' }} · sağlayıcı: {{ doc.provider or '—' }}
       {% if doc.overall_confidence is not none %}· genel güven: %{{ (doc.overall_confidence * 100) | round(0) | int }}{% endif %}
-      {% if doc.source_ref %}· e-posta: {{ doc.source_ref }}{% endif %}
+      {% if email_id %}· <a href="/eposta/{{ email_id }}" class="text-blue-700 underline">geldiği e-posta</a>{% elif doc.source_ref %}· kaynak: {{ doc.source_ref }}{% endif %}
     </p>
   </div>
 </div>
