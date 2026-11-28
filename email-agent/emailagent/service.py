@@ -179,18 +179,117 @@ def emails_on(session: Session, day: date) -> list[EmailLog]:
     return list(session.scalars(stmt))
 
 
+DRAFT_STATUS_LABELS = {"taslak": "Taslak", "onaylandi": "Onaylandı (gönderime hazır)"}
+
+
 def email_row(e: EmailLog) -> dict:
+    local = _as_utc(e.received_at).astimezone(TZ)
     return {
         "id": e.id,
         "gonderen": e.sender_name,
         "konu": e.subject,
         "kategori": CATEGORY_LABELS.get(e.category, e.category),
+        "kategori_kodu": e.category,
         "oncelik": e.priority,
         "ozet": e.summary,
         "aksiyon": e.suggested_action,
+        "insan": e.needs_human,
         "nedenler": [REASON_LABELS.get(r, r) for r in e.needs_human_reasons.split(",") if r],
         "taslak_yer_tutucular": [p for p in (e.draft.placeholders.split(",") if e.draft else []) if p],
-        "saat": _as_utc(e.received_at).astimezone(TZ).strftime("%H:%M"),
+        "taslak_durumu": e.draft.status if e.draft else None,
+        "ek_sayisi": len(e.attachments),
+        "guven": e.confidence,
+        "saat": local.strftime("%H:%M"),
+        "tarih": local.strftime("%Y-%m-%d %H:%M"),
+    }
+
+
+def recent_emails(
+    session: Session,
+    limit: int = 200,
+    kategori: str | None = None,
+    oncelik: str | None = None,
+    insan: bool | None = None,
+) -> list[EmailLog]:
+    stmt = select(EmailLog)
+    if kategori:
+        stmt = stmt.where(EmailLog.category == kategori)
+    if oncelik:
+        stmt = stmt.where(EmailLog.priority == oncelik)
+    if insan is not None:
+        stmt = stmt.where(EmailLog.needs_human == insan)
+    return list(session.scalars(stmt.order_by(EmailLog.received_at.desc()).limit(limit)))
+
+
+def email_detail(e: EmailLog) -> dict:
+    return email_row(e) | {
+        "gonderen_adres": e.sender_address,
+        "ikincil_kategori": CATEGORY_LABELS.get(e.secondary_category) if e.secondary_category else None,
+        "dil": e.language,
+        "varliklar": json.loads(e.entities_json),
+        "maskelenen": json.loads(e.pii_masked_json),
+        "saglayici": e.provider,
+        "taslak": (
+            {
+                "id": e.draft.id,
+                "metin": e.draft.body,
+                "yer_tutucular": [p for p in e.draft.placeholders.split(",") if p],
+                "durum": e.draft.status,
+                "durum_etiketi": DRAFT_STATUS_LABELS.get(e.draft.status, e.draft.status),
+            }
+            if e.draft
+            else None
+        ),
+        "ekler": [
+            {
+                "dosya": a.filename,
+                "belge_id": a.document_id,
+                "durum": a.document_status,
+                "inceleme": a.needs_review,
+            }
+            for a in e.attachments
+        ],
+    }
+
+
+def update_draft(session: Session, email: EmailLog, body: str, draft_dir: Path) -> Draft:
+    """İnsan düzeltmesi: metin güncellenir, yer tutucular yeniden sayılır, .eml yeniden yazılır."""
+    from .guard import placeholders
+
+    if email.draft is None:
+        raise ValueError("Bu e-posta için taslak yok (ör. spam).")
+    email.draft.body = body
+    email.draft.placeholders = ",".join(placeholders(body))
+    email.draft.eml_path = str(_write_eml(draft_dir, email, body))
+    session.commit()
+    return email.draft
+
+
+def set_draft_status(session: Session, email: EmailLog, status: str) -> Draft:
+    if email.draft is None:
+        raise ValueError("Bu e-posta için taslak yok (ör. spam).")
+    email.draft.status = status
+    session.commit()
+    return email.draft
+
+
+def stats(session: Session) -> dict:
+    emails = list(session.scalars(select(EmailLog)))
+    today = datetime.now(TZ).date()
+    real = [e for e in emails if e.category != "spam"]
+    return {
+        "toplam": len(emails),
+        "bugun": sum(1 for e in emails if _as_utc(e.received_at).astimezone(TZ).date() == today),
+        "acil": sum(1 for e in real if e.priority == "acil"),
+        "insan_gereken": sum(1 for e in real if e.needs_human),
+        "taslak_bekleyen": sum(1 for e in real if e.draft and e.draft.status == "taslak"),
+        "onaylanan_taslak": sum(1 for e in real if e.draft and e.draft.status == "onaylandi"),
+        "spam": len(emails) - len(real),
+        "son_islenen": (
+            max(_as_utc(e.created_at) for e in emails).astimezone(TZ).strftime("%Y-%m-%d %H:%M:%S")
+            if emails
+            else None
+        ),
     }
 
 

@@ -23,6 +23,8 @@ from .schemas import (
     AnalyzeRequest,
     AnalyzeResponse,
     AttachmentResult,
+    DraftStatus,
+    DraftUpdate,
     ErrorReport,
     ProcessRequest,
     ProcessResponse,
@@ -98,12 +100,52 @@ def create_app(
         """n8n hata akışı buraya yazar; günlük özette hata sayısı görünür."""
         return {"id": service.record_error(session, report).id}
 
+    def get_email(session: Session, email_id: int) -> EmailLog:
+        email = session.get(EmailLog, email_id)
+        if email is None:
+            raise HTTPException(404, "E-posta kaydı bulunamadı")
+        return email
+
     @app.get("/emails", dependencies=[Depends(auth)])
-    def list_emails(tarih: str | None = None, session: Session = Depends(get_session)):
-        return [
-            service.email_row(e) | {"needs_human": e.needs_human}
-            for e in service.emails_on(session, parse_day(tarih))
-        ]
+    def list_emails(
+        tarih: str | None = None,
+        kategori: str | None = None,
+        oncelik: str | None = None,
+        insan: bool | None = None,
+        limit: int = 200,
+        session: Session = Depends(get_session),
+    ):
+        """tarih verilirse o günün e-postaları; verilmezse en yeniler (filtrelenebilir)."""
+        if tarih:
+            emails = service.emails_on(session, parse_day(tarih))
+        else:
+            emails = service.recent_emails(session, min(max(limit, 1), 500), kategori, oncelik, insan)
+        return [service.email_row(e) for e in emails]
+
+    @app.get("/emails/{email_id}", dependencies=[Depends(auth)])
+    def email_detail(email_id: int, session: Session = Depends(get_session)):
+        return service.email_detail(get_email(session, email_id))
+
+    @app.patch("/emails/{email_id}/draft", dependencies=[Depends(auth)])
+    def edit_draft(email_id: int, body: DraftUpdate, session: Session = Depends(get_session)):
+        """İnsan taslağı düzenler; sistem yine göndermez."""
+        try:
+            service.update_draft(session, get_email(session, email_id), body.body, settings.draft_dir)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        return service.email_detail(get_email(session, email_id))
+
+    @app.post("/emails/{email_id}/draft/status", dependencies=[Depends(auth)])
+    def draft_status(email_id: int, body: DraftStatus, session: Session = Depends(get_session)):
+        try:
+            service.set_draft_status(session, get_email(session, email_id), body.status)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        return service.email_detail(get_email(session, email_id))
+
+    @app.get("/stats", dependencies=[Depends(auth)])
+    def get_stats(session: Session = Depends(get_session)):
+        return service.stats(session)
 
     @app.get("/digest", dependencies=[Depends(auth)])
     def digest(tarih: str | None = None, session: Session = Depends(get_session)):

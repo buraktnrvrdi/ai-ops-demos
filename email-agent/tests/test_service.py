@@ -132,3 +132,52 @@ def test_utc_and_istanbul_midnight_boundary(client):
     assert client.get(f"/digest?tarih={TODAY}", headers=AUTH).json()["toplam"] == 1
     assert client.get("/digest?tarih=2026-11-26", headers=AUTH).json()["toplam"] == 0
     assert client.get(f"/emails?tarih={TODAY}", headers=AUTH).json()[0]["saat"] == "01:30"
+
+
+def test_email_list_without_date_returns_newest_first_with_filters(client):
+    client.post("/emails/process", headers=AUTH, json=mail(1, received_at="2026-11-27T09:00:00+03:00"))
+    client.post("/emails/process", headers=AUTH, json=mail(2, received_at="2026-11-28T09:00:00+03:00",
+                subject="BU NE REZALET!!!", body="3 HAFTADIR gelmedi!!! Kabul edilemez, ÇOK KIZGINIZ!!!"))  # fmt: skip
+    rows = client.get("/emails", headers=AUTH).json()
+    assert [r["id"] for r in rows] == [2, 1]
+    assert [r["id"] for r in client.get("/emails?oncelik=acil", headers=AUTH).json()] == [2]
+    assert [r["id"] for r in client.get("/emails?insan=true", headers=AUTH).json()] == [2]
+    assert rows[0]["tarih"] == "2026-11-28 09:00" and rows[0]["taslak_durumu"] == "taslak"
+
+
+def test_email_detail_contains_draft_and_entities(client):
+    eid = client.post("/emails/process", headers=AUTH, json=mail(3)).json()["email_id"]
+    d = client.get(f"/emails/{eid}", headers=AUTH).json()
+    assert d["gonderen_adres"] == "ali@atlas.example" and d["varliklar"]["urun"] == ["makarna"]
+    assert d["taslak"]["durum"] == "taslak" and d["taslak"]["yer_tutucular"]
+    assert client.get("/emails/999", headers=AUTH).status_code == 404
+
+
+def test_human_can_edit_and_approve_draft_without_sending(client):
+    eid = client.post("/emails/process", headers=AUTH, json=mail(4)).json()["email_id"]
+    d = client.patch(
+        f"/emails/{eid}/draft", headers=AUTH, json={"body": "Sayın Ali,\n\nFiyat 12,50 EUR.\n"}
+    ).json()
+    assert d["taslak"]["metin"].startswith("Sayın Ali") and d["taslak"]["yer_tutucular"] == []
+    eml = Path(client.post("/emails/process", headers=AUTH, json=mail(4)).json()["draft_path"]).read_text()
+    assert "12,50 EUR" in eml  # .eml dosyası insan düzeltmesiyle yeniden yazıldı
+    d = client.post(f"/emails/{eid}/draft/status", headers=AUTH, json={"status": "onaylandi"}).json()
+    assert d["taslak"]["durum"] == "onaylandi"
+    assert (
+        client.post(f"/emails/{eid}/draft/status", headers=AUTH, json={"status": "gonderildi"}).status_code
+        == 422
+    )
+    assert client.get("/stats", headers=AUTH).json()["onaylanan_taslak"] == 1
+
+
+def test_spam_has_no_draft_to_edit(client):
+    spam = mail(5, subject="Congratulations! You won the lottery prize",
+                body="Congratulations, you have won! Click here and enter your card details.")  # fmt: skip
+    eid = client.post("/emails/process", headers=AUTH, json=spam).json()["email_id"]
+    assert client.patch(f"/emails/{eid}/draft", headers=AUTH, json={"body": "x"}).status_code == 409
+
+
+def test_stats(client):
+    client.post("/emails/process", headers=AUTH, json=mail(6))
+    s = client.get("/stats", headers=AUTH).json()
+    assert s["toplam"] == 1 and s["taslak_bekleyen"] == 1 and s["son_islenen"]

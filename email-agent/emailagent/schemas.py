@@ -95,3 +95,13 @@ class ErrorReport(BaseModel):
     workflow: str = Field(max_length=200)
     node: str | None = Field(default=None, max_length=200)
     message: str = Field(max_length=2000)
+
+
+class DraftUpdate(BaseModel):
+    """Panelden düzenlenen yanıt taslağı. Gönderim yine insan tarafından e-posta programından yapılır."""
+
+    body: str = Field(min_length=1, max_length=10_000)
+
+
+class DraftStatus(BaseModel):
+    status: Literal["taslak", "onaylandi"]  # onaylandi = gönderime hazır; sistem yine göndermez
