@@ -9,20 +9,14 @@
 ## Uçtan uca çalıştırma (Docker)
 
 ```bash
-cp .env.example .env        # API_TOKEN'ı değiştirin
-make up                     # mailpit + n8n + doc-processing + email-agent
-make n8n-import             # 4 akışı içe aktarır ve aktif eder (n8n yeniden başlar)
-make seed-mail              # 60 örnek e-postayı Mailpit'e gönderir (4'ü PDF ekli)
+make up     # mailpit + n8n + doc-processing + email-agent; n8n akışları açılışta otomatik yüklenir
 ```
 
-Birkaç dakika içinde:
+Ardından yalnızca **http://localhost:8000** (Operasyon Paneli) kullanılır: **Sistem ve demo** sekmesinden 60 örnek e-postayı gönderin, 1-3 dakika sonra **E-postalar** sekmesinde analizleri ve yanıt taslaklarını görün; taslakları orada düzenleyip onaylayın. PDF ekleri **Belgeler** sekmesine düşer, günlük rapor **Günlük özet** sekmesindedir.
 
-- **Mailpit** (http://localhost:8025): e-postalar okundu olarak işaretlenir.
-- **E-posta servisi** (http://localhost:8001/docs): `GET /digest` günün özetini verir; taslaklar `data/taslaklar/*.eml` altında birikir.
-- **Evrak işleme** (http://localhost:8000): PDF ekleri `İnceleme bekliyor` kuyruğuna düşer (`source_ref = email:<id>`).
-- **Günlük özet:** her gün 18:00'de `data/raporlar/gunluk-ozet-YYYY-AA-GG.html` yazılır ve Mailpit'e şirket içi adrese bırakılır. Beklemeden denemek için: `make n8n-digest`.
+Panel e-posta verisini bu servisin API'sinden okur (`GET /emails`, `GET /emails/{id}`, `PATCH /emails/{id}/draft`, `POST /emails/{id}/draft/status`, `GET /stats`, `GET /digest`). Terminalden denemek isteyenler için `make seed-mail` ve `make n8n-digest` de çalışır. Taslaklar ayrıca `data/taslaklar/*.eml`, günlük raporlar `data/raporlar/` altında birikir.
 
-n8n arayüzü (http://localhost:5678) ilk açılışta yerel bir sahip hesabı oluşturmanızı ister; akışları orada görebilir, düzenleyebilir ve çalıştırma geçmişini izleyebilirsiniz.
+n8n arayüzü (http://localhost:5678) yalnızca akışları görmek/düzenlemek için gerekir; ilk açılışta yerel bir sahip hesabı oluşturmanızı ister.
 
 ## n8n akışları (`email-agent/n8n/`)
 
@@ -50,7 +44,11 @@ Düğüm adları Türkçedir. Akışlar `build_workflows.py` ile üretilir (`mak
 | POST | `/emails/process` | analiz + kayıt + `.eml` taslak; `{message_id, subject, body, sender?, received_at?, attachments?[], mailpit_id?}` |
 | POST | `/emails/{id}/attachments` | PDF ekinin evrak işleme sonucunu bağlar |
 | POST | `/errors` | n8n hata kaydı |
-| GET | `/emails?tarih=` | günün e-postaları |
+| GET | `/emails?tarih=&kategori=&oncelik=&insan=` | e-postalar (tarih verilmezse en yeniler) |
+| GET | `/emails/{id}` | analiz, varlıklar, taslak, ekler |
+| PATCH | `/emails/{id}/draft` | insanın taslak düzeltmesi (`.eml` yeniden yazılır) |
+| POST | `/emails/{id}/draft/status` | `taslak` / `onaylandi` (gönderime hazır; sistem yine göndermez) |
+| GET | `/stats` | sayılar: acil, insan gereken, onay bekleyen taslak |
 | GET | `/digest?tarih=`, `/digest.html?tarih=` | günlük özet (JSON + HTML) |
 
 `/health` dışındaki uçlar `Authorization: Bearer <API_TOKEN>` ister. Tarihler Türkiye saatine göre gruplanır, veritabanına UTC yazılır.

@@ -58,31 +58,38 @@ flowchart LR
 
 ## Ekran görüntüleri
 
+Kullanıcı her şeyi **tek adresten** yönetir: http://localhost:8000 (Operasyon Paneli). Mailpit ve n8n arka planda çalışır.
+
 | | |
 |---|---|
-| ![Kuyruk ve özet paneli](docs/ekran-goruntuleri/01-kuyruk-ve-ozet.png) **Kuyruk ve özet paneli** — işlenen belge, otomatik onay oranı, ortalama süre; en düşük güvenli belgeler başta. | ![Taranmış belge](docs/ekran-goruntuleri/03-taranmis-belge.png) **Taranmış belge** — metin katmanı yok; görüntü vision destekli LLM'e gider. Mock modda alanlar boş kalır ve belge insana düşer. |
-| ![E-postadan gelen belge](docs/ekran-goruntuleri/04-epostadan-gelen-belge.png) **E-postadan gelen belge** — n8n'in Proje 1'e aktardığı PDF eki; aynı belge daha önce işlendiği için mükerrer olarak işaretlendi. | ![Mailpit gelen kutusu](docs/ekran-goruntuleri/05-mailpit-gelen-kutusu.png) **Mailpit** — n8n'in işleyip okundu işaretlediği e-postalar ve günlük özet raporu. |
-| ![Günlük özet raporu](docs/ekran-goruntuleri/06-gunluk-ozet-raporu.png) **Günlük özet** — kategori dağılımı, acil e-postalar, insan gerekenler, yanıt bekleyenler ve önerilen aksiyonlar. | ![İnceleme ekranı](docs/ekran-goruntuleri/02-inceleme-ekrani.png) **İnceleme ekranı** — toplamı tutmayan fatura; hatalı alanlar kırmızı, düzelt → onayla, her değişiklik denetim kaydına. |
+| ![Genel bakış](docs/ekran-goruntuleri/00-genel-bakis.png) **Genel bakış** — inceleme bekleyen belgeler ve acil e-postalar tek sayfada. | ![E-postalar](docs/ekran-goruntuleri/07-epostalar.png) **E-postalar** — her e-posta sınıflandırılmış, özetlenmiş; acil ve insan gerekenler işaretli. |
+| ![E-posta ve yanıt taslağı](docs/ekran-goruntuleri/08-eposta-ve-yanit-taslagi.png) **E-posta ve yanıt taslağı** — analiz, bulunan bilgiler ve düzenlenebilir taslak; `[ONAY GEREKLİ]` alanları vurgulu, sistem göndermez. | ![İnceleme ekranı](docs/ekran-goruntuleri/02-inceleme-ekrani.png) **Belge inceleme** — toplamı tutmayan fatura; hatalı alanlar kırmızı, düzelt → onayla, her değişiklik denetim kaydına. |
+| ![Günlük özet](docs/ekran-goruntuleri/06-gunluk-ozet-raporu.png) **Günlük özet** — kategori dağılımı, acil e-postalar, yanıt bekleyenler, önerilen aksiyonlar. | ![Sistem ve demo](docs/ekran-goruntuleri/09-sistem-ve-demo.png) **Sistem ve demo** — servis durumları ve tek tıkla 60 örnek e-posta gönderme. |
 
 ## Hızlı başlangıç
 
-Gereksinimler: Python 3.12, Docker (uçtan uca demo için). API anahtarı **gerekmez**.
+Gereksinimler: Docker Desktop. API anahtarı **gerekmez**.
 
 ```bash
-make setup     # .venv (Python 3.12) + bağımlılıklar, .env.example -> .env
-make test      # tüm testler (pytest)
-make demo      # Proje 1: 30 örnek PDF'i üretir ve işler
-make run       # http://localhost:8000  (giriş: .env içindeki API_TOKEN)
-make eval      # iki projenin değerlendirmesi -> EVAL.md dosyaları
+cp .env.example .env    # isterseniz API_TOKEN'ı değiştirin
+make up                 # her şeyi başlatır (ilk seferde imaj derlenir)
 ```
 
-Uçtan uca (Mailpit + n8n + iki servis, Docker):
+Sonra yalnızca **http://localhost:8000** adresini açın ve `.env` içindeki `API_TOKEN` ile giriş yapın (varsayılan `change-me`):
+
+1. **Sistem ve demo** sekmesinde "60 örnek e-postayı gönder" düğmesine basın.
+2. 1-3 dakika içinde **E-postalar** dolar; bir e-postayı açıp yanıt taslağını düzenleyip onaylayın.
+3. E-postalardaki PDF faturalar **Belgeler** sekmesine düşer; hatalı olanları düzeltip onaylayın.
+4. **Günlük özet** sekmesinde günün raporunu görün. Kapatmak için: `make down`.
+
+Docker olmadan, sadece Python ile (yalnızca evrak işleme ve testler):
 
 ```bash
-make up            # Mailpit :8025 · n8n :5678 · evrak işleme :8000 · e-posta servisi :8001
-make n8n-import    # 4 akışı içe aktarır ve aktif eder
-make seed-mail     # 60 örnek e-postayı Mailpit'e gönderir; n8n her dakika işler
-make n8n-digest    # günlük özeti beklemeden üretir -> data/raporlar/
+make setup      # .venv (Python 3.12) + bağımlılıklar
+make demo       # 30 örnek PDF'i üretir ve işler
+make run        # http://localhost:8000
+make test       # tüm testler
+make eval       # iki projenin değerlendirmesi -> EVAL.md dosyaları
 ```
 
 ## Depo yapısı
