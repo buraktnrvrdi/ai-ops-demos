@@ -1,28 +1,54 @@
 """E-posta ajanı yardımcı servisi (FastAPI).
 
 ``uvicorn emailagent.app:create_app --factory --port 8001`` ile çalıştırın (bkz. ``make run-email``).
-Servis hiçbir e-posta göndermez; yalnızca analiz ve yanıt taslağı üretir.
+Servis hiçbir e-posta göndermez; yalnızca analiz eder, kaydeder ve yanıt taslağı üretir.
 """
 
 from __future__ import annotations
 
-import os
 import secrets
+from dataclasses import replace
+from datetime import date, datetime
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import HTMLResponse
+from sqlalchemy.orm import Session
 
 from shared.llm import LLMClient, LLMError, get_llm
 
+from . import service
 from .analyze import analyze_email
-from .schemas import AnalyzeRequest, AnalyzeResponse
+from .db import EmailLog, make_session_factory
+from .schemas import (
+    AnalyzeRequest,
+    AnalyzeResponse,
+    AttachmentResult,
+    ErrorReport,
+    ProcessRequest,
+    ProcessResponse,
+)
+from .settings import EmailSettings
 
 
-def create_app(api_token: str | None = None, llm: LLMClient | None = None) -> FastAPI:
-    token = api_token if api_token is not None else os.environ.get("API_TOKEN", "")
+def create_app(
+    api_token: str | None = None,
+    llm: LLMClient | None = None,
+    *,
+    settings: EmailSettings | None = None,
+) -> FastAPI:
+    settings = settings or EmailSettings.from_env()
+    if api_token is not None:
+        settings = replace(settings, api_token=api_token)
+    token = settings.api_token
     if not token:
         raise RuntimeError("API_TOKEN tanımlı olmalı (bkz. .env.example).")
     llm_client = llm or get_llm()
-    app = FastAPI(title="Marmara Gıda — E-posta Analiz Servisi", version="0.4.0")
+    _, SessionLocal = make_session_factory(settings.database_url)
+    app = FastAPI(title="Marmara Gıda — E-posta Analiz Servisi", version="0.5.0")
+
+    def get_session():
+        with SessionLocal() as session:
+            yield session
 
     def auth(request: Request) -> None:
         header = request.headers.get("authorization", "")
@@ -30,15 +56,63 @@ def create_app(api_token: str | None = None, llm: LLMClient | None = None) -> Fa
         if not supplied or not secrets.compare_digest(supplied, token):
             raise HTTPException(401, "Geçersiz veya eksik token", headers={"WWW-Authenticate": "Bearer"})
 
+    def parse_day(tarih: str | None) -> date:
+        if not tarih:
+            return datetime.now(service.TZ).date()
+        try:
+            return date.fromisoformat(tarih)
+        except ValueError as exc:
+            raise HTTPException(422, "tarih YYYY-AA-GG biçiminde olmalı") from exc
+
     @app.get("/health")
     def health():
         return {"status": "ok", "llm_provider": llm_client.name, "sends_email": False}
 
     @app.post("/analyze", response_model=AnalyzeResponse, dependencies=[Depends(auth)])
     def analyze(req: AnalyzeRequest) -> AnalyzeResponse:
+        """Yalnızca analiz: hiçbir şey kaydedilmez."""
         try:
             return analyze_email(req, llm_client)
         except LLMError as exc:
             raise HTTPException(502, f"LLM hatası: {exc}") from exc
+
+    @app.post("/emails/process", response_model=ProcessResponse, dependencies=[Depends(auth)])
+    def process(req: ProcessRequest, session: Session = Depends(get_session)) -> ProcessResponse:
+        """n8n triyaj akışı: analiz + SQL kaydı + .eml taslak dosyası. Aynı message_id tekrar işlenmez."""
+        try:
+            return service.process_email(session, req, llm_client, settings.draft_dir)
+        except LLMError as exc:
+            raise HTTPException(502, f"LLM hatası: {exc}") from exc
+
+    @app.post("/emails/{email_id}/attachments", status_code=201, dependencies=[Depends(auth)])
+    def add_attachment(email_id: int, item: AttachmentResult, session: Session = Depends(get_session)):
+        """n8n ek akışı: PDF ekinin Proje 1'deki işlenme sonucunu e-posta kaydına bağlar."""
+        email = session.get(EmailLog, email_id)
+        if email is None:
+            raise HTTPException(404, "E-posta kaydı bulunamadı")
+        link = service.link_attachment(session, email, item)
+        return {"id": link.id, "email_id": email_id, "document_id": link.document_id}
+
+    @app.post("/errors", status_code=201, dependencies=[Depends(auth)])
+    def add_error(report: ErrorReport, session: Session = Depends(get_session)):
+        """n8n hata akışı buraya yazar; günlük özette hata sayısı görünür."""
+        return {"id": service.record_error(session, report).id}
+
+    @app.get("/emails", dependencies=[Depends(auth)])
+    def list_emails(tarih: str | None = None, session: Session = Depends(get_session)):
+        return [
+            service.email_row(e) | {"needs_human": e.needs_human}
+            for e in service.emails_on(session, parse_day(tarih))
+        ]
+
+    @app.get("/digest", dependencies=[Depends(auth)])
+    def digest(tarih: str | None = None, session: Session = Depends(get_session)):
+        """Günlük özet: JSON + aynı içeriğin HTML hâli (n8n bunu dosyaya ve Mailpit'e yazar)."""
+        d = service.build_digest(session, parse_day(tarih))
+        return d | {"html": service.render_digest_html(d)}
+
+    @app.get("/digest.html", response_class=HTMLResponse, dependencies=[Depends(auth)])
+    def digest_html(tarih: str | None = None, session: Session = Depends(get_session)):
+        return service.render_digest_html(service.build_digest(session, parse_day(tarih)))
 
     return app

@@ -1,0 +1,233 @@
+"""E-posta iş mantığı: analiz et, kaydet, taslağı dosyaya yaz (gönderme!), günlük özet üret."""
+
+from __future__ import annotations
+
+import json
+import logging
+from collections import Counter
+from datetime import UTC, date, datetime, time, timedelta
+from email.message import EmailMessage
+from email.utils import formatdate, parseaddr
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from shared.llm import LLMClient
+from shared.masking import MaskingFilter
+
+from .analyze import analyze_email, sender_display_name
+from .db import AttachmentLink, Draft, EmailLog, ErrorLog
+from .schemas import AttachmentResult, ErrorReport, ProcessRequest, ProcessResponse
+
+log = logging.getLogger("emailagent")
+log.addFilter(MaskingFilter())
+
+TZ = ZoneInfo("Europe/Istanbul")
+COMPANY_FROM = "Marmara Gıda Satış <satis@marmaragida.example>"
+CATEGORY_LABELS = {
+    "teklif_talebi": "Teklif talebi",
+    "siparis": "Sipariş",
+    "sevkiyat_gumruk": "Sevkiyat / Gümrük",
+    "odeme_finans": "Ödeme / Finans",
+    "sikayet": "Şikayet",
+    "bilgi": "Bilgi",
+    "spam": "Spam",
+}
+REASON_LABELS = {
+    "dusuk_guven": "düşük güven",
+    "iki_konu": "iki konu",
+    "kizgin_musteri": "kızgın müşteri",
+    "taslakta_dogrulanamayan_bilgi": "taslakta doğrulanamayan bilgi",
+}
+_TEMPLATES = Environment(
+    loader=FileSystemLoader(Path(__file__).parent / "templates"),
+    autoescape=select_autoescape(["html"]),
+)
+
+
+def _parse_received(value: str | None) -> datetime:
+    if value:
+        try:
+            dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            return (dt if dt.tzinfo else dt.replace(tzinfo=TZ)).astimezone(UTC)
+        except ValueError:
+            pass
+    return datetime.now(UTC)
+
+
+def _write_eml(draft_dir: Path, email: EmailLog, body: str) -> Path:
+    """Yanıt taslağını .eml dosyası olarak kaydeder. Dosya hiçbir yere gönderilmez."""
+    msg = EmailMessage()
+    msg["From"] = COMPANY_FROM
+    msg["To"] = f"{email.sender_name} <{email.sender_address}>" if email.sender_address else email.sender_name
+    msg["Subject"] = email.subject if email.subject.lower().startswith("re:") else f"Re: {email.subject}"
+    msg["In-Reply-To"] = email.message_id
+    msg["References"] = email.message_id
+    msg["Date"] = formatdate(localtime=True)
+    msg["X-Taslak"] = "evet - otomatik gonderilmez, insan onayi gerekir"
+    msg.set_content(body)
+    draft_dir.mkdir(parents=True, exist_ok=True)
+    path = draft_dir / f"taslak-{email.id:04d}.eml"
+    path.write_bytes(bytes(msg))
+    return path
+
+
+def process_email(session: Session, req: ProcessRequest, llm: LLMClient, draft_dir: Path) -> ProcessResponse:
+    existing = session.scalar(select(EmailLog).where(EmailLog.message_id == req.message_id))
+    if existing is not None:  # aynı e-posta iki kez işlenmez (n8n yeniden denese bile)
+        return ProcessResponse(
+            email_id=existing.id,
+            mailpit_id=req.mailpit_id,
+            duplicate=True,
+            analysis=None,
+            draft_id=existing.draft.id if existing.draft else None,
+            draft_path=existing.draft.eml_path if existing.draft else None,
+            has_pdf_attachments=any(a.lower().endswith(".pdf") for a in req.attachments),
+        )
+
+    result = analyze_email(req, llm)
+    _, address = parseaddr(req.sender or "")
+    email = EmailLog(
+        message_id=req.message_id,
+        mailpit_id=req.mailpit_id,
+        received_at=_parse_received(req.received_at),
+        sender_name=sender_display_name(req.sender),
+        sender_address=address or None,
+        subject=req.subject,
+        category=result.category,
+        secondary_category=result.secondary_category,
+        confidence=result.confidence,
+        priority=result.priority,
+        language=result.language,
+        summary=result.summary,
+        suggested_action=result.suggested_action,
+        needs_human=result.needs_human,
+        needs_human_reasons=",".join(result.needs_human_reasons),
+        entities_json=result.entities.model_dump_json(),
+        pii_masked_json=json.dumps(result.pii_masked),
+        has_attachments=result.has_attachments,
+        provider=result.provider,
+    )
+    session.add(email)
+    session.flush()
+
+    draft = None
+    if result.draft_reply:
+        path = _write_eml(draft_dir, email, result.draft_reply)
+        draft = Draft(
+            email_id=email.id,
+            body=result.draft_reply,
+            placeholders=",".join(result.draft_placeholders),
+            eml_path=str(path),
+        )
+        session.add(draft)
+    session.commit()
+    log.info("e-posta %s kaydedildi: kategori=%s taslak=%s", email.id, email.category, bool(draft))
+    return ProcessResponse(
+        email_id=email.id,
+        mailpit_id=req.mailpit_id,
+        duplicate=False,
+        analysis=result,
+        draft_id=draft.id if draft else None,
+        draft_path=draft.eml_path if draft else None,
+        has_pdf_attachments=any(a.lower().endswith(".pdf") for a in req.attachments),
+    )
+
+
+def link_attachment(session: Session, email: EmailLog, item: AttachmentResult) -> AttachmentLink:
+    link = AttachmentLink(
+        email_id=email.id,
+        filename=item.filename,
+        document_id=item.document_id,
+        document_status=item.document_status,
+        needs_review=item.needs_review,
+    )
+    session.add(link)
+    session.commit()
+    return link
+
+
+def record_error(session: Session, report: ErrorReport) -> ErrorLog:
+    entry = ErrorLog(workflow=report.workflow, node=report.node, message=report.message)
+    session.add(entry)
+    session.commit()
+    log.warning("n8n hatası: akış=%s düğüm=%s", report.workflow, report.node)
+    return entry
+
+
+def _as_utc(dt: datetime) -> datetime:
+    """SQLite saat dilimini saklamaz; kayıtlar her zaman UTC yazılır, okurken UTC kabul edilir."""
+    return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
+
+
+def _day_bounds(day: date) -> tuple[datetime, datetime]:
+    """Türkiye saatine göre bir günün başlangıç/bitişi, UTC olarak."""
+    start = datetime.combine(day, time.min, tzinfo=TZ)
+    return start.astimezone(UTC), (start + timedelta(days=1)).astimezone(UTC)
+
+
+def emails_on(session: Session, day: date) -> list[EmailLog]:
+    start, end = _day_bounds(day)
+    stmt = (
+        select(EmailLog)
+        .where(EmailLog.received_at >= start, EmailLog.received_at < end)
+        .order_by(EmailLog.received_at)
+    )
+    return list(session.scalars(stmt))
+
+
+def email_row(e: EmailLog) -> dict:
+    return {
+        "id": e.id,
+        "gonderen": e.sender_name,
+        "konu": e.subject,
+        "kategori": CATEGORY_LABELS.get(e.category, e.category),
+        "oncelik": e.priority,
+        "ozet": e.summary,
+        "aksiyon": e.suggested_action,
+        "nedenler": [REASON_LABELS.get(r, r) for r in e.needs_human_reasons.split(",") if r],
+        "taslak_yer_tutucular": [p for p in (e.draft.placeholders.split(",") if e.draft else []) if p],
+        "saat": _as_utc(e.received_at).astimezone(TZ).strftime("%H:%M"),
+    }
+
+
+def build_digest(session: Session, day: date) -> dict:
+    emails = emails_on(session, day)
+    start, end = _day_bounds(day)
+    errors = session.scalars(select(ErrorLog).where(ErrorLog.ts >= start, ErrorLog.ts < end)).all()
+    counts = Counter(e.category for e in emails)
+    real = [e for e in emails if e.category != "spam"]
+    attachments = [
+        {
+            "konu": a.email.subject,
+            "dosya": a.filename,
+            "belge_id": a.document_id,
+            "durum": a.document_status,
+            "inceleme": a.needs_review,
+        }
+        for e in emails
+        for a in e.attachments
+    ]
+    return {
+        "tarih": day.isoformat(),
+        "toplam": len(emails),
+        "kategori_dagilimi": [
+            {"kategori": CATEGORY_LABELS[k], "adet": counts.get(k, 0)} for k in CATEGORY_LABELS
+        ],
+        "acil": [email_row(e) for e in real if e.priority == "acil"],
+        "insan_gereken": [email_row(e) for e in real if e.needs_human],
+        "yanit_bekleyen": [email_row(e) for e in real if e.draft is not None],
+        "aksiyon_ozeti": [
+            {"aksiyon": a, "adet": n} for a, n in Counter(e.suggested_action for e in real).most_common()
+        ],
+        "ekler": attachments,
+        "spam": counts.get("spam", 0),
+        "hata_sayisi": len(errors),
+    }
+
+
+def render_digest_html(digest: dict) -> str:
+    return _TEMPLATES.get_template("digest.html").render(d=digest)
