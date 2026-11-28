@@ -261,7 +261,7 @@ def test_ui_review_screen_highlights_and_saves_corrections(client, pdfs):
     page = client.get(f"/ui/documents/{doc_id}")
     assert page.status_code == 200
     html = page.text
-    assert "<iframe" in html and f"/documents/{doc_id}/pdf" in html
+    assert f"/documents/{doc_id}/preview.png" in html and f"/documents/{doc_id}/pdf" in html
     assert "border-red-400" in html  # sorunlu alanlar vurgulanır
     assert "Onayla" in html and "Reddet" in html
     true_subtotal = sum(i["total"]["value"] for i in body["extraction"]["items"])
@@ -306,3 +306,12 @@ def test_ui_reject_button(client, pdfs):
     r = client.post(f"/ui/documents/{doc_id}/reject", follow_redirects=False)
     assert r.status_code == 303
     assert client.get(f"/documents/{doc_id}", headers=AUTH).json()["status"] == "rejected"
+
+
+def test_preview_png_is_rendered_for_text_and_scanned_pdfs(client, pdfs):
+    for idx in (1, 9):  # metin PDF'i ve tarama
+        doc_id = upload(client, pdfs[idx][1]).json()["id"]
+        r = client.get(f"/documents/{doc_id}/preview.png", headers=AUTH)
+        assert r.status_code == 200 and r.content.startswith(b"\x89PNG")
+    assert client.get("/documents/999/preview.png", headers=AUTH).status_code == 404
+    assert client.get(f"/documents/{doc_id}/preview.png").status_code == 401

@@ -22,6 +22,7 @@ from . import service
 from .db import PENDING, AuditLog, Document, make_session_factory
 from .edits import FIELD_LABELS, ITEM_LABELS, EditError, format_value
 from .exports import build_csv, build_xlsx
+from .extract import render_pages
 from .schemas import ValidatedDocument
 from .settings import MAX_UPLOAD_BYTES, Settings
 
@@ -191,6 +192,19 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
         if not path.exists():
             raise HTTPException(404, "PDF dosyası bulunamadı")
         return FileResponse(path, media_type="application/pdf", content_disposition_type="inline")
+
+    @app.get("/documents/{doc_id}/preview.png")
+    def get_preview(doc_id: int, _: str = Depends(api_auth), session: Session = Depends(get_session)):
+        """PDF'in ilk sayfası PNG olarak: gömülü PDF görüntüleyicisi olmayan tarayıcılarda da görünür."""
+        doc = get_doc(session, doc_id)
+        path = settings.upload_dir / doc.stored_name
+        if not path.exists():
+            raise HTTPException(404, "PDF dosyası bulunamadı")
+        try:
+            png = render_pages(path, scale=1.4, max_pages=1)[0]
+        except Exception as exc:  # bozuk PDF: önizleme yok, belge yine incelenebilir
+            raise HTTPException(422, "Önizleme oluşturulamadı") from exc
+        return Response(png, media_type="image/png", headers={"Cache-Control": "private, max-age=300"})
 
     @app.get("/documents/{doc_id}/audit")
     def get_audit(doc_id: int, _: str = Depends(api_auth), session: Session = Depends(get_session)):
