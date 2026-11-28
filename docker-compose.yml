@@ -1,6 +1,6 @@
 # Tüm demo: Mailpit (test e-posta sunucusu) + n8n + iki yardımcı servis.
-#   make up          -> hepsini başlatır
-#   make n8n-import  -> email-agent/n8n/*.json akışlarını n8n'e aktarır
+#   make up  -> hepsini başlatır; n8n akışları açılışta otomatik yüklenip aktif edilir.
+#   Kullanıcı yalnızca http://localhost:8000 adresini (Operasyon Paneli) kullanır.
 # Değerler .env dosyasından okunur (bkz. .env.example).
 
 x-python-service: &python-service
@@ -35,6 +35,14 @@ services:
       <<: *python-env
       DATABASE_URL: sqlite:////app/data/app.db
       UPLOAD_DIR: /app/data/uploads
+      # Tek panel diğer servislere iç ağdan bağlanır
+      EMAIL_AGENT_URL: http://email-agent:8001
+      MAILPIT_API_URL: http://mailpit:8025
+      MAILPIT_SMTP_HOST: mailpit
+      N8N_HEALTH_URL: http://n8n:5678/healthz
+    volumes:
+      - ./data:/app/data
+      - ./sample-data:/app/sample-data:ro # "örnek e-postaları gönder" düğmesi için
 
   email-agent:
     <<: *python-service
@@ -49,6 +57,14 @@ services:
   n8n:
     image: n8nio/n8n:1.70.3
     restart: unless-stopped
+    # Açılışta akışları içe aktarır ve aktif eder, sonra n8n'i başlatır (elle adım gerekmez)
+    entrypoint: ["tini", "--", "/bin/sh", "-c"]
+    command:
+      - >-
+        n8n import:workflow --separate --input=/workflows &&
+        for id in aiOpsTriyaj00001 aiOpsOzet0000002 aiOpsEkIsleme003;
+        do n8n update:workflow --id=$$id --active=true; done;
+        exec n8n start
     ports:
       - "5678:5678"
     environment:
