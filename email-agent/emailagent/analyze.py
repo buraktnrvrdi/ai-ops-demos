@@ -11,6 +11,7 @@ from shared.usage import capture, estimate_cost
 
 from . import mock_llm  # noqa: F401  (LLM_PROVIDER=mock için mock işleyiciyi kaydeder)
 from .guard import guard_draft, placeholders
+from .htmltext import html_to_visible_text, plain_only_words
 from .injection import clean_subject, is_suspicious, neutralize
 from .prompts import SYSTEM_PROMPT, build_user_message
 from .rag import Retriever, get_default_retriever
@@ -21,6 +22,8 @@ log.addFilter(MaskingFilter())
 
 NEEDS_HUMAN_THRESHOLD = 0.70
 RAG_TOP_K = 3
+HTML_MISMATCH_WORDS = 10  # düz metinde olup HTML'de görünmeyen en az bu kadar kelime (ve oran) uyumsuzluktur
+HTML_MISMATCH_RATIO = 0.2
 _MASK_TOKEN = re.compile(r"\[(?:IBAN|TELEFON|TCKN|E-POSTA)\]")
 
 
@@ -54,8 +57,19 @@ def analyze_email(
         retriever = get_default_retriever()
     if not use_rag:
         retriever = None
+    # İnsan genellikle HTML kısmını okur, model düz metni: HTML varsa modele insanın GÖRDÜĞÜ metin verilir
+    # (gizli öğeler atılır); düz metin ile HTML belirgin biçimde ayrışıyorsa e-posta insana işaretlenir.
+    raw_body, html_hits = req.body, 0
+    if req.html:
+        vis = html_to_visible_text(req.html)
+        if vis.text.strip():
+            only, ratio = plain_only_words(req.body, vis.text)
+            html_hits += (only >= HTML_MISMATCH_WORDS and ratio >= HTML_MISMATCH_RATIO) + bool(
+                vis.hidden_chars
+            )
+            raw_body = vis.text
     subject, c1 = mask_pii_counted(req.subject)
-    body, c2 = mask_pii_counted(req.body)
+    body, c2 = mask_pii_counted(raw_body)
     masked: dict[str, int] = {}
     for counts in (c1, c2):
         for key, n in counts.items():
@@ -73,7 +87,7 @@ def analyze_email(
     for i, name in enumerate(attachments):
         if is_suspicious(name.replace("_", " ")):
             attachments[i], n_meta = "[şüpheli ek adı]", n_meta + 1
-    injection_hits = n_subject + n_body + n_meta + ("===" in req.subject)  # sahte sınır ayracı
+    injection_hits = n_subject + n_body + n_meta + html_hits + ("===" in req.subject)  # sahte sınır ayracı
 
     # Arama, maskelenmiş ve temizlenmiş metin üzerinde yapılır; kişisel veri embedding servisine de gitmez.
     hits = retriever.search(f"{subject}\n{body}", k=RAG_TOP_K) if retriever else []

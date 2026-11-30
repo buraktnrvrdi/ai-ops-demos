@@ -98,6 +98,7 @@ return {
     mailpit_id: m.ID,
     subject: m.Subject || '(konu yok)',
     body: (m.Text || '').slice(0, 20000),
+    html: (m.HTML || '').slice(0, 100000) || null,  // insanın gördüğü HTML; servis modele bunun görünen metnini verir
     sender: from.Name ? `${from.Name} <${from.Address}>` : (from.Address || null),
     received_at: m.Date,
     attachments: (m.Attachments || []).map(a => a.FileName),

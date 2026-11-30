@@ -19,7 +19,10 @@ CATEGORIES: tuple[str, ...] = Category.__args__  # type: ignore[attr-defined]
 
 class AnalyzeRequest(BaseModel):
     subject: str = Field(max_length=500)
-    body: str = Field(max_length=20_000)
+    body: str = Field(max_length=20_000)  # düz metin (text/plain)
+    html: str | None = Field(
+        default=None, max_length=200_000
+    )  # HTML kısmı; varsa modele HTML'in GÖRÜNEN metni verilir
     sender: str | None = Field(default=None, max_length=300)  # "Ad Soyad <adres@alanadi>"
     received_at: str | None = None
     message_id: str | None = Field(default=None, max_length=300)

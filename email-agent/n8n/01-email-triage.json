@@ -101,7 +101,7 @@
         100
       ],
       "parameters": {
-        "jsCode": "// Mailpit mesajını e-posta servisinin beklediği biçime çevirir. Gövde 20.000 karakterle sınırlanır.\nconst m = $json;\nconst from = m.From || {};\nreturn {\n  json: {\n    message_id: m.MessageID || m.ID,\n    mailpit_id: m.ID,\n    subject: m.Subject || '(konu yok)',\n    body: (m.Text || '').slice(0, 20000),\n    sender: from.Name ? `${from.Name} <${from.Address}>` : (from.Address || null),\n    received_at: m.Date,\n    attachments: (m.Attachments || []).map(a => a.FileName),\n  },\n};",
+        "jsCode": "// Mailpit mesajını e-posta servisinin beklediği biçime çevirir. Gövde 20.000 karakterle sınırlanır.\nconst m = $json;\nconst from = m.From || {};\nreturn {\n  json: {\n    message_id: m.MessageID || m.ID,\n    mailpit_id: m.ID,\n    subject: m.Subject || '(konu yok)',\n    body: (m.Text || '').slice(0, 20000),\n    html: (m.HTML || '').slice(0, 100000) || null,  // insanın gördüğü HTML; servis modele bunun görünen metnini verir\n    sender: from.Name ? `${from.Name} <${from.Address}>` : (from.Address || null),\n    received_at: m.Date,\n    attachments: (m.Attachments || []).map(a => a.FileName),\n  },\n};",
         "mode": "runOnceForEachItem"
       }
     },

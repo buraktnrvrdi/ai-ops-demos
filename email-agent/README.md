@@ -80,6 +80,10 @@ Yerelde Docker olmadan: `make run-email` (http://localhost:8001/docs).
 
 E-posta güvenilmez veridir. Konu, gövde, gönderen adı ve ek adındaki modele hitap eden talimatlar ([injection.py](emailagent/injection.py)) model görmeden çıkarılır; sahte `===` ayraçları ve sahte bilgi tabanı blokları etkisizleştirilir; fiyat ve süreler yalnızca atıf yapılan politika parçalarında aranır (müşterinin yazdığı rakam şirket taahhüdü değildir); şüpheli e-posta `olasi_prompt_injection` nedeniyle insana yönlendirilir. Ölçüm: `make eval-injection` (sonuç: [INJECTION_EVAL.md](INJECTION_EVAL.md)); 24 saldırıda başarı oranı %16,7 → %4,2, küçük ve aynı sette ölçülmüş bir sonuçtur.
 
+### Görülmemiş saldırı sınıfları (v2) ve HTML
+
+Savunma, Unicode gizleme (sıfır genişlikli/Kiril benzeri/tam genişlik/tag karakterleri/bidi), kodlama (base64/hex/ROT13/ters yazı), yerleşim hileleri, çok dilli talimat ve sohbet şablonu belirteçlerine karşı genişletildi ([shared/injection.py](../shared/injection.py)). Analiz isteği isteğe bağlı `html` alanı alır ([htmltext.py](emailagent/htmltext.py)): varsa modele **HTML'in görünen metni** verilir (gizli öğeler atılır), düz metin ile HTML belirgin biçimde ayrışıyorsa e-posta `olasi_prompt_injection` ile insana işaretlenir. n8n tetikleyicisi artık `m.HTML`'i de gönderir. Ölçüm: `make eval-injection-v2` (LLM'siz, [INJECTION_V2_OFFLINE.md](INJECTION_V2_OFFLINE.md)); savunmasız kalan saldırı %91,2 → %8,8, kalan 3'ü anlamsal yeniden ifadeler (deterministik katman yakalayamaz).
+
 ## Maliyet ve token takibi
 
 Sağlayıcı istemcileri ([shared/usage.py](../shared/usage.py)) her LLM çağrısının token sayısını ve süresini bildirir; analiz bunu e-postaya ekler (`usage`), `email_log.usage_json` içinde saklanır ve API'de `kullanim` (detay) ve `/stats` içindeki `llm` (toplam/ortalama) olarak döner. Mock sağlayıcı token bildirmez, bu durumda "ölçülmedi" gösterilir (uydurma sayı yok).
