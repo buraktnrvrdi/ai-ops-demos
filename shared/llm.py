@@ -1,6 +1,7 @@
 """Yapılandırılmış (şema doğrulamalı) çıktı veren, sağlayıcıdan bağımsız LLM istemcisi.
 
-Sağlayıcılar: ``openai`` (varsayılan), ``anthropic``, ``mock`` (API anahtarı gerektirmez, deterministik).
+Sağlayıcılar: ``openai`` (varsayılan), ``anthropic``, ``gemini``, ``ollama`` ve ``mock``
+(API anahtarı gerektirmez, deterministik).
 ``LLM_PROVIDER`` ortam değişkeniyle seçilir; modeli ``LLM_MODEL`` ile değiştirebilirsiniz.
 """
 
@@ -15,7 +16,14 @@ from pydantic import BaseModel
 
 T = TypeVar("T", bound=BaseModel)
 
-DEFAULT_MODELS = {"openai": "gpt-4o-mini", "anthropic": "claude-sonnet-5-5"}
+DEFAULT_MODELS = {
+    "openai": "gpt-4o-mini",
+    "anthropic": "claude-sonnet-5-5",
+    "gemini": "gemini-3.1-flash-lite",
+    "ollama": "qwen2.5:3b",
+}
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
+OLLAMA_BASE_URL = "http://localhost:11434/v1"
 
 
 class LLMError(RuntimeError):
@@ -41,15 +49,17 @@ class LLMClient(Protocol):
 
 class OpenAIClient:
     name = "openai"
+    _key_env = "OPENAI_API_KEY"
+    _base_url: str | None = None
 
     def __init__(self, model: str | None = None, api_key: str | None = None):
         from openai import OpenAI
 
-        key = api_key or os.environ.get("OPENAI_API_KEY")
+        key = api_key or os.environ.get(self._key_env)
         if not key:
-            raise LLMError("OPENAI_API_KEY tanımlı değil (veya LLM_PROVIDER=mock kullanın)")
-        self.model = model or DEFAULT_MODELS["openai"]
-        self._client = OpenAI(api_key=key)
+            raise LLMError(f"{self._key_env} tanımlı değil (veya LLM_PROVIDER=mock kullanın)")
+        self.model = model or DEFAULT_MODELS[self.name]
+        self._client = OpenAI(api_key=key, base_url=self._base_url, max_retries=6, timeout=90)
 
     def complete(self, *, system, user, schema, images=None):
         content: list[dict] = [{"type": "text", "text": user}]
@@ -72,6 +82,24 @@ class OpenAIClient:
         if parsed is None:
             raise LLMError("OpenAI ayrıştırılabilir çıktı döndürmedi (ret veya kesilme)")
         return parsed
+
+
+class GeminiClient(OpenAIClient):
+    """Google Gemini (ücretsiz katman dahil), OpenAI uyumlu uç nokta üzerinden."""
+
+    name = "gemini"
+    _key_env = "GEMINI_API_KEY"
+    _base_url = GEMINI_BASE_URL
+
+
+class OllamaClient(OpenAIClient):
+    """Yerel Ollama sunucusu; anahtar gerekmez."""
+
+    name = "ollama"
+    _base_url = OLLAMA_BASE_URL
+
+    def __init__(self, model: str | None = None, api_key: str | None = None):
+        super().__init__(model=model, api_key=api_key or "ollama")
 
 
 class AnthropicClient:
@@ -159,6 +187,10 @@ def get_llm(provider: str | None = None, model: str | None = None) -> LLMClient:
         return OpenAIClient(model=model)
     if provider == "anthropic":
         return AnthropicClient(model=model)
+    if provider == "gemini":
+        return GeminiClient(model=model)
+    if provider == "ollama":
+        return OllamaClient(model=model)
     if provider == "mock":
         return MockClient()
-    raise LLMError(f"Bilinmeyen LLM_PROVIDER: {provider!r} (beklenen: openai|anthropic|mock)")
+    raise LLMError(f"Bilinmeyen LLM_PROVIDER: {provider!r} (beklenen: openai|anthropic|gemini|ollama|mock)")
