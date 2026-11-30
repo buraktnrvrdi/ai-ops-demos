@@ -11,12 +11,14 @@ from shared.masking import MaskingFilter, mask_pii_counted
 from . import mock_llm  # noqa: F401  (LLM_PROVIDER=mock için mock işleyiciyi kaydeder)
 from .guard import guard_draft, placeholders
 from .prompts import SYSTEM_PROMPT, build_user_message
-from .schemas import AnalyzeRequest, AnalyzeResponse, Entities, LLMAnalysis
+from .rag import Retriever, get_default_retriever
+from .schemas import AnalyzeRequest, AnalyzeResponse, Entities, LLMAnalysis, SourceRef
 
 log = logging.getLogger("emailagent")
 log.addFilter(MaskingFilter())
 
 NEEDS_HUMAN_THRESHOLD = 0.70
+RAG_TOP_K = 3
 _MASK_TOKEN = re.compile(r"\[(?:IBAN|TELEFON|TCKN|E-POSTA)\]")
 
 
@@ -38,8 +40,18 @@ def _clean_entities(entities: Entities) -> Entities:
     return Entities(**{k: clean(v) for k, v in entities.model_dump().items()})
 
 
-def analyze_email(req: AnalyzeRequest, llm: LLMClient | None = None) -> AnalyzeResponse:
+def analyze_email(
+    req: AnalyzeRequest,
+    llm: LLMClient | None = None,
+    retriever: Retriever | None = None,
+    use_rag: bool = True,
+) -> AnalyzeResponse:
+    """``use_rag=False`` bilgi tabanını kapatır (RAG'li/RAG'siz karşılaştırma ve eval için)."""
     llm = llm or get_llm()
+    if use_rag and retriever is None:
+        retriever = get_default_retriever()
+    if not use_rag:
+        retriever = None
     subject, c1 = mask_pii_counted(req.subject)
     body, c2 = mask_pii_counted(req.body)
     masked: dict[str, int] = {}
@@ -47,10 +59,24 @@ def analyze_email(req: AnalyzeRequest, llm: LLMClient | None = None) -> AnalyzeR
         for key, n in counts.items():
             masked[key] = masked.get(key, 0) + n
 
-    user = build_user_message(sender_display_name(req.sender), subject, body, req.attachments)
+    # Arama, maskelenmiş metin üzerinde yapılır; kişisel veri embedding servisine de gitmez.
+    hits = retriever.search(f"{subject}\n{body}", k=RAG_TOP_K) if retriever else []
+    user = build_user_message(
+        sender_display_name(req.sender),
+        subject,
+        body,
+        req.attachments,
+        context=[h.chunk.as_context() for h in hits],
+    )
     result: LLMAnalysis = llm.complete(system=SYSTEM_PROMPT, user=user, schema=LLMAnalysis)
 
-    source_text = f"{subject}\n{body}"
+    # Yalnızca aramanın gerçekten getirdiği parçalara atıf geçerlidir (model kimlik uyduramaz).
+    retrieved = {h.chunk.id: h.chunk for h in hits}
+    cited = [retrieved[i] for i in dict.fromkeys(result.sources_used) if i in retrieved]
+
+    # Güvenlik ağı: taslaktaki rakamlar e-postada VEYA atıf yapılan politika parçalarında geçmeli.
+    # Atıf yapmadan bilgi tabanından rakam kullanan taslak yer tutucuya çevrilir.
+    source_text = "\n".join([subject, body, *(c.text for c in cited)])
     draft = "" if result.category == "spam" else result.draft_reply.strip()
     draft, changed = guard_draft(draft, source_text)
 
@@ -86,4 +112,6 @@ def analyze_email(req: AnalyzeRequest, llm: LLMClient | None = None) -> AnalyzeR
         pii_masked=masked,
         has_attachments=bool(req.attachments),
         provider=llm.name,
+        sources=[SourceRef(id=c.id, title=c.title) for c in cited],
+        rag_mode=retriever.mode if retriever else "off",
     )

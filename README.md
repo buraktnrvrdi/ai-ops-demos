@@ -22,10 +22,11 @@ ticari evrakları okuyup doğrulayan bir işleme hattı ve gelen e-postaları s�
 
 - 📄 **Evrak işleme:** Fatura, packing list ve proforma PDF'lerinden alanlar yapay zekâyla çıkarılır, kurallarla kontrol edilir. Sorunsuz belgeler otomatik onaylanır, şüpheliler insana gider.
 - ✉️ **E-posta ajanı:** Gelen kutusu her dakika taranır. Her e-posta sınıflandırılır, önceliklendirilir, özetlenir ve gönderenin dilinde yanıt taslağı hazırlanır. PDF ekleri otomatik olarak evrak işlemeye gider.
+- 📚 **Bilgi tabanı (RAG):** Taslaklar şirketin iade, ödeme, teslimat ve gümrük politikalarına dayanır ve **kaynağını gösterir** (`iade-ve-hasar#1`). Cevap bilgi tabanında yoksa uydurmaz, `[ONAY GEREKLİ]` bırakır.
 - 🧑‍💼 **İnsan onayı:** Sistem müşteriye **hiçbir e-posta göndermez**. Bilinmeyen fiyat/tarih uydurulmaz, `[ONAY GEREKLİ: fiyat]` olarak bırakılır.
 - 🔒 **Gizlilik:** IBAN, telefon, T.C. kimlik no ve e-posta adresleri yapay zekâya gitmeden maskelenir. Her belge değişikliği denetim kaydına yazılır.
 - 🖥️ **Tek panel:** Belgeler, e-postalar, yanıt taslakları, günlük rapor ve sistem durumu tek adreste: `http://localhost:8000`.
-- 🧪 **Ölçülebilir:** Sentetik ground truth ile `make eval`; 195 test, GitHub Actions ile CI.
+- 🧪 **Ölçülebilir:** Sentetik ground truth ile `make eval`; hem mock hem **gerçek LLM** (Gemini) ile ölçülmüş sonuçlar; 226 test, GitHub Actions ile CI.
 
 ## Problem → Çözüm → Sonuç
 
@@ -33,15 +34,51 @@ ticari evrakları okuyup doğrulayan bir işleme hattı ve gelen e-postaları s�
 |---|---|
 | **Problem** | İthalat/ihracat ekipleri her gün onlarca fatura, packing list ve e-postayı elle okuyup sisteme giriyor. Toplamı tutmayan faturalar, mükerrer belgeler ve acil müşteri e-postaları geç fark ediliyor. |
 | **Çözüm** | PDF → yapay zekâ ile alan bazında değer + güven → kural tabanlı doğrulama → şüpheli belgeler insan onayına → SQL ve Excel. Paralelde n8n gelen kutusunu tarar; her e-posta için kategori, öncelik, özet ve **taslak** yanıt üretilir; her akşam günlük rapor hazırlanır. |
-| **Sonuç** | 30 sentetik belgede **0 hatalı otomatik onay**: yanlış toplamlı, eksik alanlı, mükerrer ve taranmış 11 kusurlu belgenin tamamı incelemeye düştü; belgelerin %53'ü (16/30) insan eli değmeden geçti. 60 e-postanın tamamı uçtan uca işlendi; spam olmayan 54'ü için taslak hazırlandı, 4 PDF eki otomatik olarak evrak işlemeye aktarıldı. |
+| **Sonuç** | Gerçek LLM ile (Gemini, 30 sentetik belge) **alan doğruluğu %99,9**, **0 hatalı otomatik onay**; yanlış toplamlı, eksik alanlı, mükerrer ve taranmış belgelerin tamamı incelemeye düştü, belgelerin %63'ü (19/30) insan eli değmeden geçti. 60 sentetik e-postanın 60'ında kategori doğru bulundu; zor e-postaların 8/9'u insana yönlendirildi, spam için taslak üretilmedi. |
 
-| Ölçüt (mock mod, sentetik veri) | Evrak işleme | E-posta ajanı |
+| Ölçüt (sentetik veri) | Mock | Gemini (`gemini-3.1-flash-lite`) |
 |---|---|---|
-| Doğruluk | %89,8 alan (1411/1572) | %98,3 kategori (59/60) |
-| Otomatik / insana giden | 16/30 otomatik geçti | 10/60 insana yönlendirildi |
-| Kritik hata | **0** hatalı otomatik onay | 0 spam taslağı; zor e-postaların 8/9'u insana gitti |
+| **Evrak:** alan doğruluğu | %89,8 (1411/1572) | **%99,9** (1570/1572) |
+| **Evrak:** otomatik geçen | 16/30 | 19/30 |
+| **Evrak:** hatalı otomatik onay | 0 | **0** (düzeltme öncesi: 3) |
+| **E-posta:** kategori doğruluğu | %98,3 (59/60) | %100 (60/60) |
+| **E-posta:** öncelik doğruluğu | — | %81,7 (49/60) |
+| **E-posta:** zor e-postaların insana gitmesi | 8/9 | 8/9 |
+| **E-posta:** spam taslağı | 0 | 0 |
 
-> **Dürüst not:** Sayılar `LLM_PROVIDER=mock` ile, yani API anahtarı olmadan çalışan sezgisel bir ayrıştırıcıyla ölçüldü. Doğrulama kurallarının ve inceleme kuyruğunun işe yaradığını gösterirler, **gerçek bir LLM'in doğruluğunu göstermezler**. E-posta doğruluğu iyimserdir, çünkü anahtar kelimeler bu veri setine bakılarak yazıldı. Ayrıntılar: [doc-processing/EVAL.md](doc-processing/EVAL.md), [email-agent/EVAL.md](email-agent/EVAL.md).
+### Gerçek LLM eval'i bir açık buldu, kapattık
+
+İlk gerçek ölçümde model çok doğruydu (%99,6) ama **3 belgede yanlış alan sessizce otomatik onaylandı**. Mock bunu hiç göstermemişti, çünkü zayıf olduğu için her şeyi zaten insana atıyordu. Nedenler:
+
+- **Taranmış PDF'lerde OCR hataları** (`İzmir` → `Izmir`, `Sp.` → `Sp:`). Metin katmanı olmadığı için kural tabanlı kontroller bunu göremiyordu.
+- **Kalem açıklamasından gramajın düşürülmesi** (`Coffee Beans 1 kg` → `Coffee Beans`): prompt eksikliği.
+
+Alınan önlemler: taranmış belgelerdeki serbest metin alanları her zaman insana gider; metin katmanlı belgelerde çıkarılan değerin PDF metninde gerçekten geçmesi aranır; prompt'a "harfi harfine kopyala" kuralı eklendi. Sonuç: hatalı otomatik onay 3 → 0. **Bedeli:** otomatik geçiş %73'ten %63'e indi ve hatasız okunan bir taranmış belge gereksiz yere incelemeye düştü. OCR hatasını sessizce geçirmektense insana göstermeyi tercih ettik.
+
+> **Dürüst not:** Bu düzeltme, hatanın bulunduğu **aynı 30 sentetik belge** üzerinde ölçüldü; kurallar bu belgelere bakılarak yazıldığı için gerçek dünyada aynı sonucu garanti etmez. E-postadaki %100 kategori doğruluğu da küçük (60) ve sentetik bir sette elde edildi. Mock sayıları yalnızca hattı (doğrulama, inceleme kuyruğu) gösterir, model doğruluğunu göstermez. Ayrıntılar: [doc-processing/EVAL.md](doc-processing/EVAL.md), [email-agent/EVAL.md](email-agent/EVAL.md).
+
+### RAG: yanıtlar şirket politikasına dayanıyor
+
+Önceden ajan, bilmediği her bilgi için `[ONAY GEREKLİ]` bırakıyordu; yani her "iade süresi kaç gün?" sorusu insana düşüyordu. Şimdi e-posta analiz edilmeden önce **bilgi tabanında hibrit arama** yapılır (Türkçe'ye uygun BM25 + embedding, Reciprocal Rank Fusion), bulunan politika parçaları modele verilir ve taslak **hangi parçaya dayandığını** döndürür. Güvenlik ağı korunur: taslaktaki bir rakam ne e-postada ne de atıf yapılan parçada geçiyorsa yer tutucuya çevrilir. Embedding servisi çökerse arama sessizce yalnızca anahtar kelimeye düşer.
+
+34 sentetik müşteri e-postası (26'sının cevabı 6 politika dokümanında var, 8'inin yok), `gemini-3.1-flash-lite`:
+
+| Ölçüt | RAG kapalı | RAG açık |
+|---|---|---|
+| Cevabı bilgi tabanında olan soruda taslak **doğru bilgiyi** içeriyor | %0 (0/26) | **%100 (26/26)** |
+| Taslak doğru kaynağa atıf yapıyor | — | %100 (26/26) |
+| Cevabı olmayan soruda uydurmak yerine `[ONAY GEREKLİ]` | %100 (8/8) | %87,5 (7/8) |
+| İnsan incelemesine giden e-posta | %35 (12/34) | **%18 (6/34)** |
+| Arama: doğru parça ilk 3'te (BM25 → hibrit) | %88,5 | **%100** |
+| Arama: doğru parça ilk sırada (BM25 → hibrit) | %84,6 | %92,3 |
+
+**Dürüst notlar:**
+- **Bir gerileme var:** RAG açıkken 8 cevapsız sorunun 1'inde (`q30`, sipariş durumu) model yer tutucu bırakmadı, "kontrol ediyoruz" diyerek geçiştirdi. Uydurma bilgi yok ama taslağı inceleyen kişi eksikliği fark etmeyebilir. 8 soruluk bir örneklemde tek vaka; yine de açık bir zayıflık.
+- **Üç şey ilk çalıştırmadan sonra düzeltildi, sonuçlar aynı soru seti üzerinde yeniden ölçüldü:** (1) değerlendirici doğru bir cevabı ("iade kabul **edilmemektedir**") kaçırmıştı, beklenen biçimlere eklendi; (2) cevapsız sorularda geçiştirmeyi yasaklayan bir prompt kuralı eklendi; (3) ilk çalıştırmada doğru bilgi 25/26, uydurmama 5/8 idi. Yani 26/26 ve 7/8, ölçülen sistemde değişiklik yapıldıktan sonraki sonuçtur.
+- Bilgi tabanı ve sorular aynı kişi tarafından yazıldı, küçük ve sentetik; gerçek müşteri sorularının dağılımını temsil etmez. Anlamsal aramanın katkısı 30 parçalık bir tabanda sınırlıdır.
+- "Doğru bilgi" ölçütü, taslakta beklenen gün/oran gibi ifadelerin geçip geçmediğine bakar; üslup veya genel kaliteyi ölçmez.
+
+Ayrıntılar ve başarısız sorular: [email-agent/RAG_EVAL.md](email-agent/RAG_EVAL.md). Çalıştırmak için: `make eval-rag`.
 
 ## Ekran görüntüleri
 
@@ -78,7 +115,7 @@ Ardından **http://localhost:8000** adresini açın ve `.env` içindeki `API_TOK
 3. E-postalardaki PDF faturalar **Belgeler** sekmesine düşer. Hatalı olanları düzeltip onaylayın; Excel'e aktarın.
 4. **Günlük özet** sekmesinde günün raporunu görün.
 
-Kapatmak için: `make down`. Gerçek bir yapay zekâ modeli için `.env` içinde `LLM_PROVIDER=openai` ve `OPENAI_API_KEY` ayarlayın.
+Kapatmak için: `make down`. Gerçek bir yapay zekâ modeli için `.env` içinde `LLM_PROVIDER` ve ilgili anahtarı ayarlayın: `openai` (`OPENAI_API_KEY`), `anthropic` (`ANTHROPIC_API_KEY`), `gemini` (`GEMINI_API_KEY`, ücretsiz katmanı var) veya `ollama` (yerel, anahtar gerekmez).
 
 <details>
 <summary><b>Docker olmadan (yalnızca Python)</b></summary>
@@ -126,7 +163,8 @@ flowchart LR
     H --> DBE
     P --- DBD
     P --- DBE
-    LLM[(LLM katmanı<br/>OpenAI · Anthropic · mock)] -.-> AN
+    KB[(Bilgi tabanı<br/>BM25 + embedding)] -.-> AN
+    LLM[(LLM katmanı<br/>OpenAI · Anthropic · Gemini · Ollama · mock)] -.-> AN
     LLM -.-> EX
 ```
 
@@ -137,14 +175,14 @@ flowchart LR
 
 ## Teknoloji
 
-Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2 (SQLite / PostgreSQL uyumlu) · Jinja2 + Tailwind · pdfplumber · pypdfium2 · openpyxl · OpenAI (yapılandırılmış çıktı) / Anthropic · n8n · Mailpit · Docker Compose · pytest · ruff · GitHub Actions
+Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2 (SQLite / PostgreSQL uyumlu) · Jinja2 + Tailwind · pdfplumber · pypdfium2 · openpyxl · OpenAI / Anthropic / Gemini / Ollama (yapılandırılmış çıktı) · n8n · Mailpit · Docker Compose · pytest · ruff · GitHub Actions
 
 ## Depo yapısı
 
 ```
-shared/             LLM istemcisi (OpenAI varsayılan, Anthropic, mock) ve kişisel veri maskeleme
+shared/             LLM istemcisi (OpenAI varsayılan, Anthropic, Gemini, Ollama, mock) ve kişisel veri maskeleme
 doc-processing/     Evrak işleme + Operasyon Paneli (API, arayüz, Excel/CSV, değerlendirme)
-email-agent/        E-posta analiz servisi, n8n akışları (email-agent/n8n), değerlendirme
+email-agent/        E-posta analiz servisi, bilgi tabanı (email-agent/knowledge), n8n akışları, değerlendirme
 sample-data/        Sentetik veri üreticileri: 30 PDF + ground truth, 60 e-posta + etiketler
 docs/               Ekran görüntüleri
 tests/              Ortak kod testleri
@@ -157,7 +195,9 @@ Sistem hiçbir e-postayı göndermez; taslaklar insan onayı bekler. Kişisel ve
 
 Bilinen sınırlar:
 
-- Gerçek bir LLM ile ölçüm yapılmadı; tüm sayılar mock moduna aittir.
+- Gerçek LLM ölçümü tek bir model (`gemini-3.1-flash-lite`, ücretsiz katman) ile yapıldı; başka modellerde sonuçlar değişir. Doğrulama düzeltmesi, hatanın bulunduğu veri setinde ölçüldü (hiç görülmemiş bir setle sınanmadı).
+- Bilgi tabanı sentetik ve küçüktür (6 doküman, 30 parça). Atıf yapılan kaynaklar API yanıtında döner ama henüz veritabanına yazılmaz ve panelde gösterilmez.
+- Taranmış belgelerin serbest metin alanları bilinçli olarak her zaman insana gider; bu otomatik geçiş oranını düşürür.
 - Veri setleri küçük ve sentetiktir (30 belge, 60 e-posta).
 - Demo gelen kutusu Mailpit'tir; gerçek ortamda n8n'in ilk düğümü IMAP/Gmail/Outlook tetikleyicisiyle değiştirilir.
 - Tek paylaşımlı erişim şifresi vardır; kullanıcı hesapları ve roller yoktur.

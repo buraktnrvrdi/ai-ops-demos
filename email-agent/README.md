@@ -2,7 +2,7 @@
 
 **Problem:** Satış ve operasyon ekipleri gelen kutusunu elle tarıyor; acil şikayetler ve sipariş e-postaları diğerlerinin arasında kayboluyor, yanıt yazmak zaman alıyor, ekli faturalar ayrıca elle sisteme giriliyor.
 **Çözüm:** n8n gelen kutusunu her dakika kontrol eder; yardımcı servis her e-posta için kategori, öncelik, 2 cümlelik özet, varlıklar ve gönderenin dilinde bir **yanıt taslağı** üretir, kaydeder; PDF ekleri Proje 1'e (evrak işleme) gider; her akşam 18:00'de günlük özet hazırlanır. Sistem müşteriye **hiçbir e-posta göndermez**.
-**Sonuç:** 60 e-postanın tamamı n8n ile uçtan uca işlendi; spam olmayan 54'ü için taslak hazırlandı, 4 PDF eki evrak işlemeye aktarıldı, zor e-postaların 8/9'u insana yönlendirildi. Ölçümler [EVAL.md](EVAL.md)'de (mock; iyimser, gerçek model ölçümü değildir).
+**Sonuç:** 60 e-postanın tamamı n8n ile uçtan uca işlendi; spam olmayan 54'ü için taslak hazırlandı, 4 PDF eki evrak işlemeye aktarıldı, zor e-postaların 8/9'u insana yönlendirildi. Ölçümler [EVAL.md](EVAL.md)'de: gerçek model (Gemini) ile 60 sentetik e-postanın 60'ında kategori doğru, öncelik doğruluğu %81,7; küçük ve sentetik bir set olduğu için gerçek gelen kutusunda daha düşük beklenir.
 
 ![Günlük özet raporu](../docs/ekran-goruntuleri/06-gunluk-ozet-raporu.png)
 
@@ -61,8 +61,16 @@ Yerelde Docker olmadan: `make run-email` (http://localhost:8001/docs).
 
 ## Sınırlar
 
-- Mock modu (`LLM_PROVIDER=mock`) anahtar kelime tabanlı bir sezgiseldir ve kelime listeleri bu veri setine bakılarak yazılmıştır; ölçümleri iyimserdir.
+- Mock modu (`LLM_PROVIDER=mock`) anahtar kelime tabanlı bir sezgiseldir ve kelime listeleri bu veri setine bakılarak yazılmıştır; mock ölçümleri iyimserdir. `EVAL.md` her zaman son çalıştırılan sağlayıcının sonucunu gösterir (başlıkta yazar).
 - Regex tabanlı maskeleme en iyi çabayla çalışır; alışılmadık biçimdeki kişisel veriler kaçabilir.
 - İngilizce taslaklardaki yer tutucular da Türkçedir (`[ONAY GEREKLİ: ...]`); gönderilmeden önce insanın doldurması beklenir.
 - Triyaj akışı dakikada en fazla 25 e-posta işler; yoğun gelen kutusu için aralık veya limit artırılmalıdır.
 - Aynı belge numarasıyla gelen ekler, Proje 1'de daha önce işlenmişse mükerrer olarak incelemeye düşer (beklenen davranış).
+
+## Bilgi tabanı (RAG)
+
+`email-agent/knowledge/` altındaki politika dokümanları (iade, ödeme, teslimat, gümrük, fiyat, sertifika; sentetik) `## N. Başlık` bölümlerine ayrılır. Her e-posta için maskelenmiş metinle hibrit arama yapılır (BM25 + embedding, RRF), en iyi 3 parça modele verilir ve yanıt kaynak kimliklerini (`iade-ve-hasar#1`) döndürür. Yalnızca gerçekten getirilen parçalara atıf geçerlidir; atıfsız bilgi tabanı rakamı taslakta `[ONAY GEREKLİ]`'ya çevrilir.
+
+- Embedding yalnızca `LLM_PROVIDER=gemini|openai` iken kullanılır (sonuçlar `data/rag-cache/` altında önbelleklenir); mock/anthropic modunda ve embedding hata verdiğinde arama yalnızca anahtar kelimeyle çalışır.
+- Kapatmak için `RAG_ENABLED=0`; farklı doküman klasörü için `KNOWLEDGE_DIR`.
+- Ölçüm: `make eval-rag` (sonuç: [RAG_EVAL.md](RAG_EVAL.md)).

@@ -21,6 +21,7 @@ class ProcessResult:
     source: str  # "text" | "vision"
     provider: str
     seconds: float
+    text: str = ""  # kaynak PDF metni (kaynak doğrulaması için; veritabanına yazılmaz)
 
 
 def process_document(
@@ -31,11 +32,17 @@ def process_document(
     llm = llm or get_llm()
     started = time.perf_counter()
     result = extract_document(Path(path), llm)
-    validated = validate(result.extraction, is_duplicate=is_duplicate)
+    validated = validate(
+        result.extraction,
+        is_duplicate=is_duplicate,
+        source=result.source,
+        source_text=result.text,
+    )
     return ProcessResult(
         raw=result.extraction,
         document=validated,
         source=result.source,
         provider=result.provider,
         seconds=round(time.perf_counter() - started, 3),
+        text=result.text,
     )

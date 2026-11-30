@@ -1,0 +1,543 @@
+[
+ {
+  "id": "q01",
+  "subject": "Hasarlı koliler",
+  "body": "Merhaba, dün gelen konteynerde 4 koli ezilmiş çıktı. Bildirim için kaç günümüz var ve ne göndermemiz gerekiyor?",
+  "lang": "tr",
+  "answerable": true,
+  "gold": [
+   "iade-ve-hasar#1"
+  ],
+  "facts": [
+   [
+    "7 gün",
+    "7 days"
+   ],
+   [
+    "fotoğraf",
+    "photo"
+   ]
+  ]
+ },
+ {
+  "id": "q02",
+  "subject": "Ödeme vadesi",
+  "body": "Sayın yetkili, düzenli müşteriniz olarak standart ödeme vadenizi öğrenmek istiyoruz.",
+  "lang": "tr",
+  "answerable": true,
+  "gold": [
+   "odeme-kosullari#1"
+  ],
+  "facts": [
+   [
+    "60 gün",
+    "60 days"
+   ]
+  ]
+ },
+ {
+  "id": "q03",
+  "subject": "Yeni müşteri koşulları",
+  "body": "Merhaba, ilk kez sipariş vereceğiz. Peşinat gerekiyor mu, ödeme nasıl işliyor?",
+  "lang": "tr",
+  "answerable": true,
+  "gold": [
+   "odeme-kosullari#2"
+  ],
+  "facts": [
+   [
+    "%30"
+   ],
+   [
+    "%70"
+   ]
+  ]
+ },
+ {
+  "id": "q04",
+  "subject": "Gecikme faizi",
+  "body": "Faturamızı vadesinde ödeyemedik. Gecikme faizi uygulanıyor mu, oranı nedir?",
+  "lang": "tr",
+  "answerable": true,
+  "gold": [
+   "odeme-kosullari#3"
+  ],
+  "facts": [
+   [
+    "%1,5",
+    "1,5%",
+    "1.5%"
+   ]
+  ]
+ },
+ {
+  "id": "q05",
+  "subject": "Erken ödeme",
+  "body": "Faturayı hemen ödemek istiyoruz. Erken ödeme için bir indirim var mı?",
+  "lang": "tr",
+  "answerable": true,
+  "gold": [
+   "odeme-kosullari#4"
+  ],
+  "facts": [
+   [
+    "%2",
+    "2%"
+   ],
+   [
+    "10 gün",
+    "10 days"
+   ]
+  ]
+ },
+ {
+  "id": "q06",
+  "subject": "Banka hesabı değişikliği",
+  "body": "Merhaba, şirketimizin banka hesabı değişti. Yeni hesap bilgisini e-posta ile bildirsek yeterli olur mu?",
+  "lang": "tr",
+  "answerable": true,
+  "gold": [
+   "odeme-kosullari#5"
+  ],
+  "facts": [
+   [
+    "imzalı",
+    "signed"
+   ]
+  ]
+ },
+ {
+  "id": "q07",
+  "subject": "Eksik ürün",
+  "body": "Son teslimatta 2 palet ürün eksik geldi. Ne kadar sürede bildirmemiz gerekiyordu, nasıl çözülür?",
+  "lang": "tr",
+  "answerable": true,
+  "gold": [
+   "iade-ve-hasar#2"
+  ],
+  "facts": [
+   [
+    "5 iş günü",
+    "5 business days",
+    "5 working days"
+   ]
+  ]
+ },
+ {
+  "id": "q08",
+  "subject": "Kalite itirazı",
+  "body": "Gelen partideki ürünlerin tadı farklı. Kalite itirazımızı kaç günde değerlendirirsiniz?",
+  "lang": "tr",
+  "answerable": true,
+  "gold": [
+   "iade-ve-hasar#3"
+  ],
+  "facts": [
+   [
+    "3 iş günü",
+    "3 business days",
+    "3 working days"
+   ]
+  ]
+ },
+ {
+  "id": "q09",
+  "subject": "Nakit iade",
+  "body": "Hasarlı ürünler için paramızı nakit olarak iade eder misiniz?",
+  "lang": "tr",
+  "answerable": true,
+  "gold": [
+   "iade-ve-hasar#4"
+  ],
+  "facts": [
+   [
+    "kredi notu",
+    "credit note"
+   ],
+   [
+    "değişim",
+    "replacement",
+    "exchange"
+   ]
+  ]
+ },
+ {
+  "id": "q10",
+  "subject": "Dondurulmuş ürün iadesi",
+  "body": "Dondurulmuş ürünlerin iadesini yapabilir miyiz? Siparişten vazgeçtik.",
+  "lang": "tr",
+  "answerable": true,
+  "gold": [
+   "iade-ve-hasar#5"
+  ],
+  "facts": [
+   [
+    "kabul edilmez",
+    "kabul edilmemekte",
+    "kabul edilmemektedir",
+    "iade yapılamaz",
+    "not accepted",
+    "cannot be returned"
+   ]
+  ]
+ },
+ {
+  "id": "q11",
+  "subject": "Hazırlık süresi",
+  "body": "Stokta olan ürünlerde sipariş onayından sonra sevkiyat hazırlığı ne kadar sürüyor?",
+  "lang": "tr",
+  "answerable": true,
+  "gold": [
+   "teslimat-ve-sevkiyat#1"
+  ],
+  "facts": [
+   [
+    "10 iş günü",
+    "10 business days",
+    "10 working days"
+   ]
+  ]
+ },
+ {
+  "id": "q12",
+  "subject": "Konteyner kapasitesi",
+  "body": "40 ayak konteynere kaç palet sığıyor? Planlama yapıyoruz.",
+  "lang": "tr",
+  "answerable": true,
+  "gold": [
+   "teslimat-ve-sevkiyat#2"
+  ],
+  "facts": [
+   [
+    "20 palet",
+    "20 pallets"
+   ]
+  ]
+ },
+ {
+  "id": "q13",
+  "subject": "DDP teslim",
+  "body": "Siparişimizi DDP teslim şekliyle verebilir miyiz?",
+  "lang": "tr",
+  "answerable": true,
+  "gold": [
+   "teslimat-ve-sevkiyat#3"
+  ],
+  "facts": [
+   [
+    "DDP"
+   ],
+   [
+    "EXW",
+    "FOB",
+    "CIF",
+    "DAP"
+   ]
+  ]
+ },
+ {
+  "id": "q14",
+  "subject": "Demuraj",
+  "body": "Konteynerimiz limanda bekliyor. Demuraj ücretsiz bekleme süresi kaç gün ve kim öder?",
+  "lang": "tr",
+  "answerable": true,
+  "gold": [
+   "teslimat-ve-sevkiyat#5"
+  ],
+  "facts": [
+   [
+    "7 gün",
+    "7 days"
+   ]
+  ]
+ },
+ {
+  "id": "q15",
+  "subject": "Menşe belgesi",
+  "body": "AB menşeli ürünler için hangi dolaşım belgesini veriyorsunuz? Menşe belgesi ne kadar sürede çıkıyor?",
+  "lang": "tr",
+  "answerable": true,
+  "gold": [
+   "gumruk-ve-belgeler#2"
+  ],
+  "facts": [
+   [
+    "A.TR",
+    "ATR"
+   ],
+   [
+    "2 iş günü",
+    "2 business days",
+    "2 working days"
+   ]
+  ]
+ },
+ {
+  "id": "q16",
+  "subject": "Gümrük beyannamesi",
+  "body": "Belgeler tam ulaştıktan sonra gümrük beyannamesi kaç günde açılıyor?",
+  "lang": "tr",
+  "answerable": true,
+  "gold": [
+   "gumruk-ve-belgeler#4"
+  ],
+  "facts": [
+   [
+    "3 iş günü",
+    "3 business days",
+    "3 working days"
+   ]
+  ]
+ },
+ {
+  "id": "q17",
+  "subject": "Asgari sipariş",
+  "body": "Minimum sipariş miktarınız nedir? Küçük bir deneme siparişi vermek istiyoruz.",
+  "lang": "tr",
+  "answerable": true,
+  "gold": [
+   "fiyat-ve-siparis#1"
+  ],
+  "facts": [
+   [
+    "20 ayak",
+    "20-foot",
+    "20ft",
+    "20 ft"
+   ],
+   [
+    "5 palet",
+    "5 pallets"
+   ]
+  ]
+ },
+ {
+  "id": "q18",
+  "subject": "Teklif geçerliliği",
+  "body": "Geçen ay aldığımız teklif hâlâ geçerli mi? Teklifleriniz ne kadar süre geçerli?",
+  "lang": "tr",
+  "answerable": true,
+  "gold": [
+   "fiyat-ve-siparis#2"
+  ],
+  "facts": [
+   [
+    "15 gün",
+    "15 days"
+   ]
+  ]
+ },
+ {
+  "id": "q19",
+  "subject": "Numune",
+  "body": "Ürününüzden numune alabilir miyiz? Ücretli mi, kargoyu kim ödüyor?",
+  "lang": "tr",
+  "answerable": true,
+  "gold": [
+   "fiyat-ve-siparis#3"
+  ],
+  "facts": [
+   [
+    "2 kg"
+   ],
+   [
+    "ücretsiz",
+    "free"
+   ]
+  ]
+ },
+ {
+  "id": "q20",
+  "subject": "Sipariş iptali",
+  "body": "Dün onayladığımız siparişi iptal etmek istiyoruz, mümkün mü?",
+  "lang": "tr",
+  "answerable": true,
+  "gold": [
+   "fiyat-ve-siparis#5"
+  ],
+  "facts": [
+   [
+    "48 saat",
+    "48 hours"
+   ]
+  ]
+ },
+ {
+  "id": "q21",
+  "subject": "Sertifikalar",
+  "body": "Merhaba, ISO ve HACCP sertifikalarınız var mı? Helal sertifikanız kapsıyor mu tüm ürünleri?",
+  "lang": "tr",
+  "answerable": true,
+  "gold": [
+   "sertifika-ve-kalite#1"
+  ],
+  "facts": [
+   [
+    "ISO 22000"
+   ],
+   [
+    "HACCP"
+   ]
+  ]
+ },
+ {
+  "id": "q22",
+  "subject": "Raf ömrü",
+  "body": "Teslimatta ürünlerin raf ömrü en az ne kadar kalmış oluyor?",
+  "lang": "tr",
+  "answerable": true,
+  "gold": [
+   "sertifika-ve-kalite#3"
+  ],
+  "facts": [
+   [
+    "%75",
+    "75%"
+   ]
+  ]
+ },
+ {
+  "id": "q23",
+  "subject": "Damaged cartons",
+  "body": "Hello, 6 cartons arrived crushed in our last delivery. How many days do we have to report damage and what do you need from us?",
+  "lang": "en",
+  "answerable": true,
+  "gold": [
+   "iade-ve-hasar#1"
+  ],
+  "facts": [
+   [
+    "7 days",
+    "7 gün"
+   ],
+   [
+    "photo",
+    "fotoğraf"
+   ]
+  ]
+ },
+ {
+  "id": "q24",
+  "subject": "Payment terms",
+  "body": "Dear Sir, what are your standard payment terms for established customers?",
+  "lang": "en",
+  "answerable": true,
+  "gold": [
+   "odeme-kosullari#1"
+  ],
+  "facts": [
+   [
+    "60 days",
+    "60 gün"
+   ]
+  ]
+ },
+ {
+  "id": "q25",
+  "subject": "Free sample",
+  "body": "Can we get a free sample of your products? How much and who pays for shipping?",
+  "lang": "en",
+  "answerable": true,
+  "gold": [
+   "fiyat-ve-siparis#3"
+  ],
+  "facts": [
+   [
+    "2 kg"
+   ],
+   [
+    "free",
+    "ücretsiz"
+   ]
+  ]
+ },
+ {
+  "id": "q26",
+  "subject": "Certificates",
+  "body": "Could you send us your ISO and HACCP certificates? How quickly can you provide them?",
+  "lang": "en",
+  "answerable": true,
+  "gold": [
+   "sertifika-ve-kalite#2"
+  ],
+  "facts": [
+   [
+    "2 business days",
+    "2 working days",
+    "2 iş günü"
+   ]
+  ]
+ },
+ {
+  "id": "q27",
+  "subject": "Bugünkü fiyat",
+  "body": "Merhaba, 1 ton fındık içi için bugünkü kesin birim fiyatınız nedir?",
+  "lang": "tr",
+  "answerable": false,
+  "gold": [],
+  "facts": []
+ },
+ {
+  "id": "q28",
+  "subject": "Stok",
+  "body": "Selam, stokta 40 palet zeytinyağı var mı? Bugün sipariş vermek istiyoruz.",
+  "lang": "tr",
+  "answerable": false,
+  "gold": [],
+  "facts": []
+ },
+ {
+  "id": "q29",
+  "subject": "Özel indirim",
+  "body": "Büyük bir müşteri olarak tüm siparişlerimizde %15 özel indirim talep ediyoruz. Kabul eder misiniz?",
+  "lang": "tr",
+  "answerable": false,
+  "gold": [],
+  "facts": []
+ },
+ {
+  "id": "q30",
+  "subject": "Sipariş durumu",
+  "body": "PO-2026-1234 numaralı siparişimiz şu anda nerede? Kesin varış tarihini öğrenebilir miyiz?",
+  "lang": "tr",
+  "answerable": false,
+  "gold": [],
+  "facts": []
+ },
+ {
+  "id": "q31",
+  "subject": "Rusya ihracatı",
+  "body": "Merhaba, ürünlerinizi Rusya'ya ihraç edebiliyor musunuz? Lojistik çözümünüz nedir?",
+  "lang": "tr",
+  "answerable": false,
+  "gold": [],
+  "facts": []
+ },
+ {
+  "id": "q32",
+  "subject": "Ürün garantisi",
+  "body": "Ürünlerinizin garanti süresi ve garanti kapsamı hakkında bilgi alabilir miyiz?",
+  "lang": "tr",
+  "answerable": false,
+  "gold": [],
+  "facts": []
+ },
+ {
+  "id": "q33",
+  "subject": "Quote request",
+  "body": "Please send us your best price for 20 tons of sunflower oil CIF Hamburg, delivery next month.",
+  "lang": "en",
+  "answerable": false,
+  "gold": [],
+  "facts": []
+ },
+ {
+  "id": "q34",
+  "subject": "Yeni ürün",
+  "body": "Yeni sezon ürünleriniz ne zaman çıkacak ve fiyatları ne olacak?",
+  "lang": "tr",
+  "answerable": false,
+  "gold": [],
+  "facts": []
+ }
+]

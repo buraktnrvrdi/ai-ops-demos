@@ -6,7 +6,7 @@ PYPATH := PYTHONPATH=.:doc-processing:email-agent
 -include .env
 export
 
-.PHONY: setup test lint fmt up down clean samples run demo eval samples-regen run-email emails eval-doc eval-email seed-mail n8n-build n8n-import n8n-digest
+.PHONY: eval-rag setup test lint fmt up down clean samples run demo eval samples-regen run-email emails eval-doc eval-email seed-mail n8n-build n8n-import n8n-digest
 
 setup:
 	$(PYTHON) -m venv $(VENV)
@@ -53,6 +53,9 @@ eval-doc: samples
 
 eval-email:
 	$(PYPATH) $(BIN)/python -m emailagent.evaluate
+
+eval-rag:
+	$(PYPATH) $(BIN)/python -m emailagent.evaluate_rag
 
 seed-mail:
 	$(PYPATH) $(BIN)/python -m emailagent.seed_mail --temizle
