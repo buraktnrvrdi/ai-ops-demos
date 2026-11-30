@@ -73,4 +73,5 @@ Yerelde Docker olmadan: `make run-email` (http://localhost:8001/docs).
 
 - Embedding yalnızca `LLM_PROVIDER=gemini|openai` iken kullanılır (sonuçlar `data/rag-cache/` altında önbelleklenir); mock/anthropic modunda ve embedding hata verdiğinde arama yalnızca anahtar kelimeyle çalışır.
 - Kapatmak için `RAG_ENABLED=0`; farklı doküman klasörü için `KNOWLEDGE_DIR`.
+- Taslağın dayandığı parçalar (`id`, başlık, metin) `email_log.sources_json` içinde saklanır, API'de `kaynaklar` / `kaynak_sayisi` olarak döner ve panelde gösterilir. Mevcut veritabanlarına sütun açılışta otomatik eklenir.
 - Ölçüm: `make eval-rag` (sonuç: [RAG_EVAL.md](RAG_EVAL.md)).

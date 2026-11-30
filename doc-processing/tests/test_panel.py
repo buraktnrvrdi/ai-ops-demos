@@ -31,6 +31,10 @@ class FakeEmailClient:
         self.calls = []
         self.draft = "Sayın Ali Veli,\n\nÇözüm adımı: [ONAY GEREKLİ: çözüm].\n\nSaygılarımızla"
         self.status = "taslak"
+        self.sources = [
+            {"id": "iade-ve-hasar#1", "baslik": "İade, Hasar ve Şikayet Politikası — Hasarlı ürün bildirimi",
+             "metin": "Hasarlar teslim tarihinden itibaren 7 gün içinde bildirilmelidir. <b>x</b>"},
+        ]  # fmt: skip
 
     def health(self):
         return {"status": "ok", "llm_provider": "mock"}
@@ -47,7 +51,7 @@ class FakeEmailClient:
         return email(email_id) | {
             "gonderen_adres": "ali@x.example", "ikincil_kategori": "Ödeme / Finans", "dil": "tr",
             "varliklar": {"firma": ["Atlas GmbH"], "urun": [], "miktar": ["200 koli"], "tarih": [], "siparis_no": ["PO-1"]},
-            "maskelenen": {"IBAN": 1}, "saglayici": "mock",
+            "maskelenen": {"IBAN": 1}, "saglayici": "mock", "kaynaklar": self.sources,
             "taslak": {"id": 1, "metin": self.draft, "yer_tutucular": ["çözüm"], "durum": self.status,
                        "durum_etiketi": "Taslak"},
             "ekler": [{"dosya": "fatura.pdf", "belge_id": 7, "durum": "pending_review", "inceleme": True}],
@@ -193,3 +197,25 @@ def test_document_from_email_links_back(client, corpus):
     )  # fmt: skip
     html = client.get(f"/ui/documents/{r.json()['id']}").text
     assert 'href="/eposta/12"' in html and "geldiği e-posta" in html
+
+
+def test_email_detail_shows_sources_with_text_and_escapes(client):
+    html = client.get("/eposta/5").text
+    assert "Taslağın dayandığı kaynaklar" in html
+    assert "iade-ve-hasar#1" in html and "Hasarlı ürün bildirimi" in html
+    assert "7 gün içinde bildirilmelidir" in html
+    assert "<b>x</b>" not in html and "&lt;b&gt;x&lt;/b&gt;" in html  # kaynak metni kaçırılır
+
+
+def test_email_detail_without_sources_says_so(client, fake):
+    fake.sources = []
+    html = client.get("/eposta/5").text
+    assert "bilgi tabanından kaynak kullanılmadı" in html and "iade-ve-hasar#1" not in html
+
+
+def test_email_list_shows_source_badge(client, fake):
+    original = fake.emails
+    fake.emails = lambda **flt: [email(1, kaynak_sayisi=2), email(2, kaynak_sayisi=0, konu="Diğer")]
+    html = client.get("/eposta").text
+    fake.emails = original
+    assert "📚2" in html and html.count("📚") == 1

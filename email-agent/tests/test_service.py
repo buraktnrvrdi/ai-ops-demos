@@ -181,3 +181,73 @@ def test_stats(client):
     client.post("/emails/process", headers=AUTH, json=mail(6))
     s = client.get("/stats", headers=AUTH).json()
     assert s["toplam"] == 1 and s["taslak_bekleyen"] == 1 and s["son_islenen"]
+
+
+# -- kaynaklar (RAG) kaydedilir ve panele döner ---------------------------------------------------------
+class CitingLLM:
+    """Bilgi tabanından gelen ilk parçaya atıf yapan sahte model."""
+
+    name = "citing"
+
+    def complete(self, *, system, user, schema, images=None):
+        from emailagent.schemas import Entities, LLMAnalysis
+
+        return LLMAnalysis(
+            category="sikayet", confidence=0.9, secondary_category=None, priority="normal",
+            summary="Bir. İki.", suggested_action="İncele.", language="tr",
+            draft_reply="Merhaba, hasar bildirimi 7 gün içinde yapılmalıdır.",
+            entities=Entities(firma=[], urun=[], miktar=[], tarih=[], siparis_no=[]),
+            sources_used=["iade-ve-hasar#1"],
+        )  # fmt: skip
+
+
+def test_sources_are_stored_and_returned_in_detail_and_list(settings):
+    client = TestClient(create_app(llm=CitingLLM(), settings=settings))
+    body = "Dün gelen konteynerde 4 koli ezilmiş çıktı. Hasarlı kolilerin bildirimi için kaç günümüz var?"
+    r = client.post("/emails/process", json=mail(1, subject="Hasarlı koliler", body=body), headers=AUTH)
+    assert r.status_code == 200
+    assert [s["id"] for s in r.json()["analysis"]["sources"]] == ["iade-ve-hasar#1"]
+    eid = r.json()["email_id"]
+
+    detail = client.get(f"/emails/{eid}", headers=AUTH).json()
+    assert [k["id"] for k in detail["kaynaklar"]] == ["iade-ve-hasar#1"]
+    assert "Hasar" in detail["kaynaklar"][0]["baslik"] and "7 gün" in detail["kaynaklar"][0]["metin"]
+    assert detail["kaynak_sayisi"] == 1
+    assert client.get("/emails", headers=AUTH).json()[0]["kaynak_sayisi"] == 1
+
+
+def test_email_without_sources_has_empty_list(client):
+    eid = client.post("/emails/process", json=mail(1), headers=AUTH).json()["email_id"]
+    detail = client.get(f"/emails/{eid}", headers=AUTH).json()
+    assert detail["kaynaklar"] == [] and detail["kaynak_sayisi"] == 0
+
+
+def test_existing_database_without_sources_column_is_migrated(tmp_path):
+    from sqlalchemy import text
+
+    from emailagent.db import EmailLog, make_session_factory
+    from emailagent.service import email_detail
+
+    url = f"sqlite:///{tmp_path / 'old.db'}"
+    engine, factory = make_session_factory(url)
+    with factory() as session:
+        from datetime import UTC, datetime
+
+        session.add(
+            EmailLog(
+                message_id="old@x", received_at=datetime.now(UTC), sender_name="A", subject="S", category="bilgi",
+                confidence=0.9, priority="normal", language="tr", summary="s", suggested_action="a",
+                needs_human=False, needs_human_reasons="", entities_json="{}", pii_masked_json="{}",
+                has_attachments=False, provider="mock",
+            )
+        )  # fmt: skip
+        session.commit()
+    with engine.begin() as conn:  # eski şemayı taklit et: sütun yok
+        conn.execute(text("ALTER TABLE email_log DROP COLUMN sources_json"))
+    engine.dispose()
+
+    _engine, factory2 = make_session_factory(url)  # açılışta sütun eklenir, eski kayıt korunur
+    with factory2() as session:
+        old = session.query(EmailLog).one()
+        assert old.sources_json == "[]"
+        assert email_detail(old)["kaynaklar"] == []

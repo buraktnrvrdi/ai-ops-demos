@@ -41,6 +41,7 @@ REASON_LABELS = {
     "iki_konu": "iki konu",
     "kizgin_musteri": "kızgın müşteri",
     "taslakta_dogrulanamayan_bilgi": "taslakta doğrulanamayan bilgi",
+    "olasi_prompt_injection": "olası prompt injection (e-postada modele yönelik talimat)",
 }
 _TEMPLATES = Environment(
     loader=FileSystemLoader(Path(__file__).parent / "templates"),
@@ -108,6 +109,7 @@ def process_email(session: Session, req: ProcessRequest, llm: LLMClient, draft_d
         needs_human_reasons=",".join(result.needs_human_reasons),
         entities_json=result.entities.model_dump_json(),
         pii_masked_json=json.dumps(result.pii_masked),
+        sources_json=json.dumps([x.model_dump() for x in result.sources], ensure_ascii=False),
         has_attachments=result.has_attachments,
         provider=result.provider,
     )
@@ -198,6 +200,7 @@ def email_row(e: EmailLog) -> dict:
         "taslak_yer_tutucular": [p for p in (e.draft.placeholders.split(",") if e.draft else []) if p],
         "taslak_durumu": e.draft.status if e.draft else None,
         "ek_sayisi": len(e.attachments),
+        "kaynak_sayisi": len(json.loads(e.sources_json or "[]")),
         "guven": e.confidence,
         "saat": local.strftime("%H:%M"),
         "tarih": local.strftime("%Y-%m-%d %H:%M"),
@@ -229,6 +232,10 @@ def email_detail(e: EmailLog) -> dict:
         "varliklar": json.loads(e.entities_json),
         "maskelenen": json.loads(e.pii_masked_json),
         "saglayici": e.provider,
+        "kaynaklar": [
+            {"id": x["id"], "baslik": x["title"], "metin": x.get("text", "")}
+            for x in json.loads(e.sources_json or "[]")
+        ],
         "taslak": (
             {
                 "id": e.draft.id,
