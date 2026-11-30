@@ -52,7 +52,7 @@
         <td class="whitespace-nowrap px-3 py-2 text-slate-500">{{ e.tarih }}</td>
         <td class="whitespace-nowrap px-3 py-2">{{ e.gonderen }}</td>
         <td class="px-3 py-2">
-          <a href="/eposta/{{ e.id }}" class="font-medium text-blue-700 underline">{{ e.konu }}</a>{% if e.ek_sayisi %} <span title="PDF eki">📎</span>{% endif %}
+          <a href="/eposta/{{ e.id }}" class="font-medium text-blue-700 underline">{{ e.konu }}</a>{% if e.ek_sayisi %} <span title="PDF eki">📎</span>{% endif %}{% if e.kaynak_sayisi %} <span title="Taslak {{ e.kaynak_sayisi }} politika kaynağına dayanıyor">📚{{ e.kaynak_sayisi }}</span>{% endif %}
           <div class="text-xs text-slate-500">{{ e.ozet }}</div>
         </td>
         <td class="whitespace-nowrap px-3 py-2">{{ e.kategori }}</td>

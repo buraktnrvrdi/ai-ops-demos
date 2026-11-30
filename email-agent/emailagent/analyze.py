@@ -112,6 +112,6 @@ def analyze_email(
         pii_masked=masked,
         has_attachments=bool(req.attachments),
         provider=llm.name,
-        sources=[SourceRef(id=c.id, title=c.title) for c in cited],
+        sources=[SourceRef(id=c.id, title=c.title, text=c.text) for c in cited],
         rag_mode=retriever.mode if retriever else "off",
     )

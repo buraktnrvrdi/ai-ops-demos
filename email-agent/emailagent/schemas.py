@@ -54,6 +54,7 @@ class SourceRef(BaseModel):
 
     id: str  # ör. "iade-ve-hasar#1"
     title: str
+    text: str = ""  # parçanın metni; insan taslağı kaynakla karşılaştırabilsin diye saklanır
 
 
 class AnalyzeResponse(BaseModel):
