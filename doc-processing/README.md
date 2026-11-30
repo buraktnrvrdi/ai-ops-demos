@@ -42,6 +42,10 @@ make test
 | GET | `/export.xlsx`, `/export.csv` | dışa aktarma |
 | POST | `/webhooks/document` | multipart `file` + isteğe bağlı `source_ref` (e-posta kimliği); n8n için |
 
+## Prompt injection savunması
+
+PDF güvenilmez veridir. Modele PDF'in metin katmanı değil, **sayfada görünen metin** verilir ([visible.py](docproc/visible.py)): beyaz renkli, `3` puntodan küçük veya sayfa dışındaki karakterler atılır ve gizli metin bulunan belge `hidden_text` nedeniyle insan incelemesine düşer. Modele hitap eden talimatlar ([shared/injection.py](../shared/injection.py)) temizlenir ve belge `possible_injection` ile işaretlenir; çıkarılan tutarlar belgenin metninde geçmiyorsa `not_in_source` ile insana gider. Ölçüm: `make eval-doc-injection` (sonuç: [INJECTION_EVAL.md](INJECTION_EVAL.md)); mock ile sessiz bozulma %30,8 → %0, ama mock talimat izlemediği için talimat izleyen gerçek bir modelin davranışı henüz ölçülmedi.
+
 ## Notlar ve sınırlar
 
 - Elektronik tablo çıktılarında `= + - @` ile başlayan hücrelerin başına `'` eklenir (formül enjeksiyonu koruması).
