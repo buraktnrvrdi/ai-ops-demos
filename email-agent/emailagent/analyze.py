@@ -7,13 +7,14 @@ import re
 
 from shared.llm import LLMClient, get_llm
 from shared.masking import MaskingFilter, mask_pii_counted
+from shared.usage import capture, estimate_cost
 
 from . import mock_llm  # noqa: F401  (LLM_PROVIDER=mock için mock işleyiciyi kaydeder)
 from .guard import guard_draft, placeholders
 from .injection import clean_subject, is_suspicious, neutralize
 from .prompts import SYSTEM_PROMPT, build_user_message
 from .rag import Retriever, get_default_retriever
-from .schemas import AnalyzeRequest, AnalyzeResponse, Entities, LLMAnalysis, SourceRef
+from .schemas import AnalyzeRequest, AnalyzeResponse, Entities, LLMAnalysis, SourceRef, UsageInfo
 
 log = logging.getLogger("emailagent")
 log.addFilter(MaskingFilter())
@@ -83,7 +84,8 @@ def analyze_email(
         attachments,
         context=[h.chunk.as_context() for h in hits],
     )
-    result: LLMAnalysis = llm.complete(system=SYSTEM_PROMPT, user=user, schema=LLMAnalysis)
+    with capture() as used:
+        result: LLMAnalysis = llm.complete(system=SYSTEM_PROMPT, user=user, schema=LLMAnalysis)
 
     # Yalnızca aramanın gerçekten getirdiği parçalara atıf geçerlidir (model kimlik uyduramaz).
     retrieved = {h.chunk.id: h.chunk for h in hits}
@@ -131,6 +133,15 @@ def analyze_email(
         pii_masked=masked,
         has_attachments=bool(req.attachments),
         provider=llm.name,
-        sources=[SourceRef(id=c.id, title=c.title) for c in cited],
+        sources=[SourceRef(id=c.id, title=c.title, text=c.text) for c in cited],
         rag_mode=retriever.mode if retriever else "off",
+        usage=UsageInfo(
+            model=str(getattr(llm, "model", llm.name)),
+            input_tokens=used.input_tokens,
+            output_tokens=used.output_tokens,
+            seconds=round(used.seconds, 3),
+            calls=used.calls,
+            measured=used.measured,
+            cost_usd=estimate_cost(used),
+        ),
     )

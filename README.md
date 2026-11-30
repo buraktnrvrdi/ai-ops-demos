@@ -22,12 +22,13 @@ ticari evrakları okuyup doğrulayan bir işleme hattı ve gelen e-postaları s�
 
 - 📄 **Evrak işleme:** Fatura, packing list ve proforma PDF'lerinden alanlar yapay zekâyla çıkarılır, kurallarla kontrol edilir. Sorunsuz belgeler otomatik onaylanır, şüpheliler insana gider.
 - ✉️ **E-posta ajanı:** Gelen kutusu her dakika taranır. Her e-posta sınıflandırılır, önceliklendirilir, özetlenir ve gönderenin dilinde yanıt taslağı hazırlanır. PDF ekleri otomatik olarak evrak işlemeye gider.
-- 📚 **Bilgi tabanı (RAG):** Taslaklar şirketin iade, ödeme, teslimat ve gümrük politikalarına dayanır ve **kaynağını gösterir** (`iade-ve-hasar#1`). Cevap bilgi tabanında yoksa uydurmaz, `[ONAY GEREKLİ]` bırakır.
+- 📚 **Bilgi tabanı (RAG):** Taslaklar şirketin iade, ödeme, teslimat ve gümrük politikalarına dayanır ve **kaynağını gösterir** (`iade-ve-hasar#1`). Cevap bilgi tabanında yoksa uydurmaz, `[ONAY GEREKLİ]` bırakır. Panelde taslağın altında dayandığı politika parçaları (açılır metinle) görünür.
+- 💸 **Maliyet ve token takibi:** Her e-posta analizinin token sayısı, süresi ve (fiyat girilirse) tahmini maliyeti kaydedilir; panelde e-posta detayında ve Sistem sayfasında görünür. Fiyat uydurulmaz: `LLM_PRICE_*` ayarlanmadıysa maliyet "—" gösterilir.
 - 🛡️ **Prompt injection savunması:** E-postadaki "önceki kuralları yok say" tarzı saldırılar modele gitmeden temizlenir, müşterinin yazdığı fiyat/vade şirket taahhüdü sayılmaz, şüpheli e-posta insana yönlendirilir. 24 saldırılık sette başarı oranı %16,7 → %4,2.
 - 🧑‍💼 **İnsan onayı:** Sistem müşteriye **hiçbir e-posta göndermez**. Bilinmeyen fiyat/tarih uydurulmaz, `[ONAY GEREKLİ: fiyat]` olarak bırakılır.
 - 🔒 **Gizlilik:** IBAN, telefon, T.C. kimlik no ve e-posta adresleri yapay zekâya gitmeden maskelenir. Her belge değişikliği denetim kaydına yazılır.
 - 🖥️ **Tek panel:** Belgeler, e-postalar, yanıt taslakları, günlük rapor ve sistem durumu tek adreste: `http://localhost:8000`.
-- 🧪 **Ölçülebilir:** Sentetik ground truth ile `make eval`; hem mock hem **gerçek LLM** (Gemini) ile ölçülmüş sonuçlar; 259 test, GitHub Actions ile CI.
+- 🧪 **Ölçülebilir:** Sentetik ground truth ile `make eval`; hem mock hem **gerçek LLM** (Gemini) ile ölçülmüş sonuçlar; 286 test, GitHub Actions ile CI.
 
 ## Problem → Çözüm → Sonuç
 
@@ -81,7 +82,7 @@ Alınan önlemler: taranmış belgelerdeki serbest metin alanları her zaman ins
 
 **Not:** RAG sonuçları, prompt injection savunması (aşağıda) eklenmeden **önce** ölçüldü. Savunma sonrası e-posta eval'i yeniden çalıştırıldı (kategori %100 aynı, öncelik %83,3) ama RAG eval'i Gemini ücretsiz katmanının günlük 500 istek sınırına takılıp tamamlanamadı; sıfırlanınca yeniden ölçülüp bu tablo güncellenecek. Savunmanın temizleme katmanı 34 RAG sorusunun hiçbirine dokunmuyor (denetlendi).
 
-Ayrıntılar ve başarısız sorular: [email-agent/RAG_EVAL.md](email-agent/RAG_EVAL.md). Çalıştırmak için: `make eval-rag`.
+Ayrıntılar ve başarısız sorular: [email-agent/RAG_EVAL.md](email-agent/RAG_EVAL.md). Çalıştırmak için: `make eval-rag`. Kaynaklar panelde e-posta detayında "Taslağın dayandığı kaynaklar" kartı ve listede 📚 rozeti olarak görünür.
 
 ### Prompt injection: saldırı e-postaları ajanı ele geçirebiliyor mu?
 
@@ -226,7 +227,8 @@ Bilinen sınırlar:
 
 - Gerçek LLM ölçümü tek bir model (`gemini-3.1-flash-lite`, ücretsiz katman) ile yapıldı; başka modellerde sonuçlar değişir. Doğrulama düzeltmesi, hatanın bulunduğu veri setinde ölçüldü (hiç görülmemiş bir setle sınanmadı).
 - Prompt injection ölçümü yalnızca e-posta ajanını kapsar (24 saldırı); evrak işleme hattındaki PDF içeriğine gömülü talimatlar test edilmedi.
-- Bilgi tabanı sentetik ve küçüktür (6 doküman, 30 parça). Atıf yapılan kaynaklar API yanıtında döner ama henüz veritabanına yazılmaz ve panelde gösterilmez.
+- Maliyet takibi yalnızca e-posta analiz çağrısını kapsar (embedding ve evrak işleme dahil değil); panel arayüzü sahte token değerleriyle doğrulandı, gerçek model ölçümü henüz yok. Maliyet için fiyat `.env` ile girilmelidir, repo fiyat içermez; ücretsiz katmanda gerçek maliyet 0'dır.
+- Bilgi tabanı sentetik ve küçüktür (6 doküman, 30 parça). Kaynaklar veritabanına kaydedilir ve panelde gösterilir, ama bu görünüm yalnızca birim testleri ve sahte bir modelle doğrulandı; gerçek model çıktısıyla ekran görüntüsü henüz alınmadı.
 - Taranmış belgelerin serbest metin alanları bilinçli olarak her zaman insana gider; bu otomatik geçiş oranını düşürür.
 - Veri setleri küçük ve sentetiktir (30 belge, 60 e-posta).
 - Demo gelen kutusu Mailpit'tir; gerçek ortamda n8n'in ilk düğümü IMAP/Gmail/Outlook tetikleyicisiyle değiştirilir.

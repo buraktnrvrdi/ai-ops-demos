@@ -55,6 +55,19 @@ class SourceRef(BaseModel):
 
     id: str  # ör. "iade-ve-hasar#1"
     title: str
+    text: str = ""  # parçanın metni; insan taslağı kaynakla karşılaştırabilsin diye saklanır
+
+
+class UsageInfo(BaseModel):
+    """Bu e-postanın analizi için yapılan LLM çağrılarının ölçümü (embedding çağrıları dahil değildir)."""
+
+    model: str
+    input_tokens: int = 0
+    output_tokens: int = 0
+    seconds: float = 0.0
+    calls: int = 0
+    measured: bool = False  # sağlayıcı token sayısını bildirdi mi (mock bildirmez)
+    cost_usd: float | None = None  # yalnızca LLM_PRICE_* ayarlıysa; ücretsiz katmanda "liste fiyatı eşdeğeri"
 
 
 class AnalyzeResponse(BaseModel):
@@ -75,6 +88,7 @@ class AnalyzeResponse(BaseModel):
     provider: str
     sources: list[SourceRef] = Field(default_factory=list)  # taslağın dayandığı bilgi tabanı parçaları
     rag_mode: str = "off"  # off | keyword | hybrid
+    usage: UsageInfo | None = None
     draft_only: bool = True  # sistem e-posta göndermez, yalnızca taslak üretir
 
 

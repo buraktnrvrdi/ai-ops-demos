@@ -39,6 +39,21 @@
       {% endif %}
     </div>
 
+    {% if e.kullanim %}
+    <div class="rounded-lg bg-white p-4 shadow-sm" id="llm-kullanimi">
+      <h2 class="mb-3 text-sm font-semibold text-slate-600">LLM kullanımı</h2>
+      <dl class="grid grid-cols-3 gap-y-2 text-sm">
+        <dt class="text-slate-500">Model</dt><dd class="col-span-2">{{ e.kullanim.model }}</dd>
+        <dt class="text-slate-500">Token</dt>
+        <dd class="col-span-2">{% if e.kullanim.olculdu %}giriş <b>{{ e.kullanim.giris_token }}</b> · çıkış <b>{{ e.kullanim.cikis_token }}</b>{% else %}<span class="text-slate-500">ölçülmedi (bu sağlayıcı token bildirmiyor)</span>{% endif %}</dd>
+        <dt class="text-slate-500">Süre</dt><dd class="col-span-2">{{ '%.2f'|format(e.kullanim.sure) }} sn ({{ e.kullanim.cagri }} çağrı)</dd>
+        <dt class="text-slate-500">Tahmini maliyet</dt>
+        <dd class="col-span-2">{% if e.kullanim.maliyet_usd is not none %}${{ '%.5f'|format(e.kullanim.maliyet_usd) }}{% else %}<span class="text-slate-500">— (model fiyatı ayarlanmadı)</span>{% endif %}</dd>
+      </dl>
+      <p class="mt-3 text-xs text-slate-500">Yalnızca analiz çağrısı; embedding çağrıları dahil değil. Ücretsiz katmanda gerçek maliyet 0'dır, gösterilen tutar liste fiyatı eşdeğeridir.</p>
+    </div>
+    {% endif %}
+
     {% if e.ekler %}
     <div class="rounded-lg bg-white p-4 shadow-sm">
       <h2 class="mb-3 text-sm font-semibold text-slate-600">Ekler → Belgeler</h2>
@@ -82,6 +97,27 @@
       <p class="mt-3 text-xs text-slate-500">Sistem bu yanıtı göndermez. Onayladıktan sonra metni kopyalayıp kendi e-posta programınızdan gönderin.</p>
       {% endif %}
     </div>
+
+    {% if e.taslak or e.kaynaklar %}
+    <div class="mt-4 rounded-lg bg-white p-4 shadow-sm" id="kaynaklar">
+      <h2 class="mb-2 text-sm font-semibold text-slate-600">📚 Taslağın dayandığı kaynaklar</h2>
+      {% if e.kaynaklar %}
+      <p class="mb-3 text-xs text-slate-500">Taslaktaki bilgiler şirket politikasından alındı. Göndermeden önce metni kaynakla karşılaştırın.</p>
+      <ul class="space-y-2 text-sm">
+        {% for k in e.kaynaklar %}
+        <li class="rounded border border-slate-200">
+          <details>
+            <summary class="cursor-pointer px-3 py-2"><code class="rounded bg-slate-100 px-1 text-xs">{{ k.id }}</code> {{ k.baslik }}</summary>
+            {% if k.metin %}<p class="border-t border-slate-200 bg-slate-50 px-3 py-2 text-slate-700">{{ k.metin }}</p>{% endif %}
+          </details>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="text-sm text-slate-500">Bu taslakta bilgi tabanından kaynak kullanılmadı; politika bilgisi içeren bir cümle varsa kendiniz doğrulayın.</p>
+      {% endif %}
+    </div>
+    {% endif %}
   </section>
 </div>
 {% endif %}

@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from pathlib import Path
 
-from sqlalchemy import DateTime, ForeignKey, Text, create_engine
+from sqlalchemy import DateTime, ForeignKey, Text, create_engine, inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
@@ -42,6 +42,10 @@ class EmailLog(Base):
     needs_human_reasons: Mapped[str]  # virgülle ayrılmış
     entities_json: Mapped[str] = mapped_column(Text)
     pii_masked_json: Mapped[str] = mapped_column(Text)
+    # Taslağın dayandığı politika parçaları: [{"id", "title", "text"}] (şirket politikası, kişisel veri değil)
+    sources_json: Mapped[str] = mapped_column(Text, default="[]", server_default="[]")
+    # LLM kullanımı: {"model","input_tokens","output_tokens","seconds","calls","measured","cost_usd"}
+    usage_json: Mapped[str] = mapped_column(Text, default="{}", server_default="{}")
     has_attachments: Mapped[bool]
     provider: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
@@ -100,4 +104,24 @@ def make_session_factory(database_url: str) -> tuple[Engine, sessionmaker]:
     kwargs = {"connect_args": {"check_same_thread": False}} if database_url.startswith("sqlite") else {}
     engine = create_engine(database_url, **kwargs)
     Base.metadata.create_all(engine)
+    _add_missing_columns(engine)
     return engine, sessionmaker(engine, expire_on_commit=False)
+
+
+# create_all var olan tablolara sütun eklemez; bu sürümde eklenen sütunlar için hafif, geri alınabilir geçiş.
+_ADDED_COLUMNS = {
+    "email_log": [
+        ("sources_json", "TEXT NOT NULL DEFAULT '[]'"),
+        ("usage_json", "TEXT NOT NULL DEFAULT '{}'"),
+    ]
+}
+
+
+def _add_missing_columns(engine: Engine) -> None:
+    insp = inspect(engine)
+    for table, columns in _ADDED_COLUMNS.items():
+        have = {c["name"] for c in insp.get_columns(table)}
+        with engine.begin() as conn:
+            for name, ddl in columns:
+                if name not in have:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))

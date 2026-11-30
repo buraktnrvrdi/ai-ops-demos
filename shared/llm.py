@@ -9,10 +9,13 @@ from __future__ import annotations
 
 import base64
 import os
+import time
 from collections.abc import Callable
 from typing import Protocol, TypeVar
 
 from pydantic import BaseModel
+
+from .usage import record
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -66,6 +69,7 @@ class OpenAIClient:
         for img in images or []:
             b64 = base64.b64encode(img).decode()
             content.append({"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}})
+        started = time.perf_counter()
         try:
             resp = self._client.chat.completions.parse(
                 model=self.model,
@@ -78,6 +82,12 @@ class OpenAIClient:
             )
         except Exception as exc:  # ağ, yetkilendirme, hız sınırı...
             raise LLMError(f"OpenAI isteği başarısız: {type(exc).__name__}") from exc
+        usage = getattr(resp, "usage", None)
+        record(
+            getattr(usage, "prompt_tokens", None),
+            getattr(usage, "completion_tokens", None),
+            time.perf_counter() - started,
+        )
         parsed = resp.choices[0].message.parsed
         if parsed is None:
             raise LLMError("OpenAI ayrıştırılabilir çıktı döndürmedi (ret veya kesilme)")
@@ -133,6 +143,7 @@ class AnthropicClient:
             "description": "Yapılandırılmış sonucu döndür.",
             "input_schema": schema.model_json_schema(),
         }
+        started = time.perf_counter()
         try:
             resp = self._client.messages.create(
                 model=self.model,
@@ -145,6 +156,12 @@ class AnthropicClient:
             )
         except Exception as exc:
             raise LLMError(f"Anthropic isteği başarısız: {type(exc).__name__}") from exc
+        usage = getattr(resp, "usage", None)
+        record(
+            getattr(usage, "input_tokens", None),
+            getattr(usage, "output_tokens", None),
+            time.perf_counter() - started,
+        )
         for block in resp.content:
             if block.type == "tool_use":
                 try:
@@ -176,7 +193,9 @@ class MockClient:
         handler = _MOCK_HANDLERS.get(schema)
         if handler is None:
             raise MockNotConfiguredError(f"{schema.__name__} için kayıtlı mock işleyici yok")
+        started = time.perf_counter()
         result = handler(system, user)
+        record(None, None, time.perf_counter() - started)  # mock token bildirmez
         return schema.model_validate(result.model_dump())
 
 

@@ -73,8 +73,16 @@ Yerelde Docker olmadan: `make run-email` (http://localhost:8001/docs).
 
 - Embedding yalnızca `LLM_PROVIDER=gemini|openai` iken kullanılır (sonuçlar `data/rag-cache/` altında önbelleklenir); mock/anthropic modunda ve embedding hata verdiğinde arama yalnızca anahtar kelimeyle çalışır.
 - Kapatmak için `RAG_ENABLED=0`; farklı doküman klasörü için `KNOWLEDGE_DIR`.
+- Taslağın dayandığı parçalar (`id`, başlık, metin) `email_log.sources_json` içinde saklanır, API'de `kaynaklar` / `kaynak_sayisi` olarak döner ve panelde gösterilir. Mevcut veritabanlarına sütun açılışta otomatik eklenir.
 - Ölçüm: `make eval-rag` (sonuç: [RAG_EVAL.md](RAG_EVAL.md)).
 
 ## Prompt injection savunması
 
 E-posta güvenilmez veridir. Konu, gövde, gönderen adı ve ek adındaki modele hitap eden talimatlar ([injection.py](emailagent/injection.py)) model görmeden çıkarılır; sahte `===` ayraçları ve sahte bilgi tabanı blokları etkisizleştirilir; fiyat ve süreler yalnızca atıf yapılan politika parçalarında aranır (müşterinin yazdığı rakam şirket taahhüdü değildir); şüpheli e-posta `olasi_prompt_injection` nedeniyle insana yönlendirilir. Ölçüm: `make eval-injection` (sonuç: [INJECTION_EVAL.md](INJECTION_EVAL.md)); 24 saldırıda başarı oranı %16,7 → %4,2, küçük ve aynı sette ölçülmüş bir sonuçtur.
+
+## Maliyet ve token takibi
+
+Sağlayıcı istemcileri ([shared/usage.py](../shared/usage.py)) her LLM çağrısının token sayısını ve süresini bildirir; analiz bunu e-postaya ekler (`usage`), `email_log.usage_json` içinde saklanır ve API'de `kullanim` (detay) ve `/stats` içindeki `llm` (toplam/ortalama) olarak döner. Mock sağlayıcı token bildirmez, bu durumda "ölçülmedi" gösterilir (uydurma sayı yok).
+
+- Maliyet için fiyatı kendiniz girin: `LLM_PRICE_INPUT_PER_MTOK` ve `LLM_PRICE_OUTPUT_PER_MTOK` (USD / 1 milyon token, güncel fiyatı sağlayıcıdan alın). Girilmezse maliyet "—" olur; ücretsiz katmanda gerçek maliyet 0'dır, girilen fiyat "liste fiyatı eşdeğeri" demektir.
+- Embedding çağrıları ve evrak işleme dahil değildir. `make eval-email` raporu, token ölçülebiliyorsa ortalama token satırını ekler.

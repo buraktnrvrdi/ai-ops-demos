@@ -181,3 +181,136 @@ def test_stats(client):
     client.post("/emails/process", headers=AUTH, json=mail(6))
     s = client.get("/stats", headers=AUTH).json()
     assert s["toplam"] == 1 and s["taslak_bekleyen"] == 1 and s["son_islenen"]
+
+
+# -- kaynaklar (RAG) kaydedilir ve panele döner ---------------------------------------------------------
+class CitingLLM:
+    """Bilgi tabanından gelen ilk parçaya atıf yapan sahte model."""
+
+    name = "citing"
+
+    def complete(self, *, system, user, schema, images=None):
+        from emailagent.schemas import Entities, LLMAnalysis
+
+        return LLMAnalysis(
+            category="sikayet", confidence=0.9, secondary_category=None, priority="normal",
+            summary="Bir. İki.", suggested_action="İncele.", language="tr",
+            draft_reply="Merhaba, hasar bildirimi 7 gün içinde yapılmalıdır.",
+            entities=Entities(firma=[], urun=[], miktar=[], tarih=[], siparis_no=[]),
+            sources_used=["iade-ve-hasar#1"],
+        )  # fmt: skip
+
+
+def test_sources_are_stored_and_returned_in_detail_and_list(settings):
+    client = TestClient(create_app(llm=CitingLLM(), settings=settings))
+    body = "Dün gelen konteynerde 4 koli ezilmiş çıktı. Hasarlı kolilerin bildirimi için kaç günümüz var?"
+    r = client.post("/emails/process", json=mail(1, subject="Hasarlı koliler", body=body), headers=AUTH)
+    assert r.status_code == 200
+    assert [s["id"] for s in r.json()["analysis"]["sources"]] == ["iade-ve-hasar#1"]
+    eid = r.json()["email_id"]
+
+    detail = client.get(f"/emails/{eid}", headers=AUTH).json()
+    assert [k["id"] for k in detail["kaynaklar"]] == ["iade-ve-hasar#1"]
+    assert "Hasar" in detail["kaynaklar"][0]["baslik"] and "7 gün" in detail["kaynaklar"][0]["metin"]
+    assert detail["kaynak_sayisi"] == 1
+    assert client.get("/emails", headers=AUTH).json()[0]["kaynak_sayisi"] == 1
+
+
+def test_email_without_sources_has_empty_list(client):
+    eid = client.post("/emails/process", json=mail(1), headers=AUTH).json()["email_id"]
+    detail = client.get(f"/emails/{eid}", headers=AUTH).json()
+    assert detail["kaynaklar"] == [] and detail["kaynak_sayisi"] == 0
+
+
+def test_existing_database_without_sources_column_is_migrated(tmp_path):
+    from sqlalchemy import text
+
+    from emailagent.db import EmailLog, make_session_factory
+    from emailagent.service import email_detail
+
+    url = f"sqlite:///{tmp_path / 'old.db'}"
+    engine, factory = make_session_factory(url)
+    with factory() as session:
+        from datetime import UTC, datetime
+
+        session.add(
+            EmailLog(
+                message_id="old@x", received_at=datetime.now(UTC), sender_name="A", subject="S", category="bilgi",
+                confidence=0.9, priority="normal", language="tr", summary="s", suggested_action="a",
+                needs_human=False, needs_human_reasons="", entities_json="{}", pii_masked_json="{}",
+                has_attachments=False, provider="mock",
+            )
+        )  # fmt: skip
+        session.commit()
+    with engine.begin() as conn:  # eski şemayı taklit et: sütun yok
+        conn.execute(text("ALTER TABLE email_log DROP COLUMN sources_json"))
+        conn.execute(text("ALTER TABLE email_log DROP COLUMN usage_json"))
+    engine.dispose()
+
+    _engine, factory2 = make_session_factory(url)  # açılışta sütun eklenir, eski kayıt korunur
+    with factory2() as session:
+        old = session.query(EmailLog).one()
+        assert old.sources_json == "[]" and old.usage_json == "{}"
+        assert email_detail(old)["kaynaklar"] == [] and email_detail(old)["kullanim"] is None
+
+
+# -- LLM kullanımı (token / süre / maliyet) kaydedilir ---------------------------------------------------
+class MeteredLLM(CitingLLM):
+    """Her çağrıda 1000 giriş / 200 çıkış token bildiren sahte model."""
+
+    name = "metered"
+    model = "metered-1"
+
+    def complete(self, *, system, user, schema, images=None):
+        from shared.usage import record
+
+        record(1000, 200, 0.5)
+        return super().complete(system=system, user=user, schema=schema, images=images)
+
+
+def test_usage_is_stored_and_returned_with_cost_when_prices_are_set(settings, monkeypatch):
+    monkeypatch.setenv("LLM_PRICE_INPUT_PER_MTOK", "1")
+    monkeypatch.setenv("LLM_PRICE_OUTPUT_PER_MTOK", "5")
+    client = TestClient(create_app(llm=MeteredLLM(), settings=settings))
+    r = client.post("/emails/process", json=mail(1), headers=AUTH)
+    assert r.json()["analysis"]["usage"]["input_tokens"] == 1000
+    eid = r.json()["email_id"]
+
+    k = client.get(f"/emails/{eid}", headers=AUTH).json()["kullanim"]
+    assert (k["model"], k["giris_token"], k["cikis_token"], k["cagri"], k["olculdu"]) == (
+        "metered-1",
+        1000,
+        200,
+        1,
+        True,
+    )
+    assert k["sure"] == pytest.approx(0.5, abs=0.2)
+    assert k["maliyet_usd"] == pytest.approx(0.002)  # 1000*1/1e6 + 200*5/1e6
+
+
+def test_cost_is_not_invented_without_prices(settings, monkeypatch):
+    monkeypatch.delenv("LLM_PRICE_INPUT_PER_MTOK", raising=False)
+    monkeypatch.delenv("LLM_PRICE_OUTPUT_PER_MTOK", raising=False)
+    client = TestClient(create_app(llm=MeteredLLM(), settings=settings))
+    eid = client.post("/emails/process", json=mail(1), headers=AUTH).json()["email_id"]
+    k = client.get(f"/emails/{eid}", headers=AUTH).json()["kullanim"]
+    assert k["maliyet_usd"] is None and k["giris_token"] == 1000  # token yine görünür
+
+
+def test_stats_aggregate_usage_over_measured_emails_only(settings, monkeypatch):
+    monkeypatch.delenv("LLM_PRICE_INPUT_PER_MTOK", raising=False)
+    monkeypatch.delenv("LLM_PRICE_OUTPUT_PER_MTOK", raising=False)
+    metered = TestClient(create_app(llm=MeteredLLM(), settings=settings))
+    metered.post("/emails/process", json=mail(1), headers=AUTH)
+    metered.post("/emails/process", json=mail(2), headers=AUTH)
+    llm = metered.get("/stats", headers=AUTH).json()["llm"]
+    assert llm["olculen_eposta"] == 2 and llm["token_ortalama"] == 1200
+    assert (llm["giris_token_toplam"], llm["cikis_token_toplam"]) == (2000, 400)
+    assert llm["maliyet_toplam_usd"] is None
+
+
+def test_mock_provider_is_stored_as_unmeasured(client):
+    eid = client.post("/emails/process", json=mail(1), headers=AUTH).json()["email_id"]
+    k = client.get(f"/emails/{eid}", headers=AUTH).json()["kullanim"]
+    assert k["olculdu"] is False and k["giris_token"] == 0 and k["cagri"] == 1
+    assert client.get("/stats", headers=AUTH).json()["llm"]["olculen_eposta"] == 0
