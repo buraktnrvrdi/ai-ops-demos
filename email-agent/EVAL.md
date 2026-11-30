@@ -10,13 +10,13 @@
 | Ölçüt | Değer |
 |---|---|
 | Kategori doğruluğu | %100.0 (60/60) |
-| Öncelik doğruluğu | %81.7 (49/60) |
+| Öncelik doğruluğu | %83.3 (50/60) |
 | Dil tespiti doğruluğu | %100.0 (60/60) |
-| `needs_human` oranı | %31.7 (19/60) |
+| `needs_human` oranı | %30.0 (18/60) |
 | İnsana gitmesi gereken zor e-postaları yakalama | %88.9 (8/9) |
 | İki konulu e-postada ikinci konuyu bulma | 3/3 |
 | Spam için üretilen taslak | 0 |
-| Ortalama analiz süresi | 3.1196 sn/e-posta |
+| Ortalama analiz süresi | 12.8354 sn/e-posta |
 
 ## Kategori bazında precision / recall
 
@@ -35,10 +35,10 @@
 | Varlık | Precision | Recall |
 |---|---|---|
 | `firma` | %100.0 | %100.0 |
-| `urun` | %96.8 | %100.0 |
-| `miktar` | %90.0 | %94.7 |
-| `tarih` | %66.7 | %100.0 |
-| `siparis_no` | %86.4 | %100.0 |
+| `urun` | %96.7 | %96.7 |
+| `miktar` | %89.5 | %89.5 |
+| `tarih` | %69.2 | %100.0 |
+| `siparis_no` | %95.0 | %100.0 |
 
 ## Karıştırılan kategoriler
 

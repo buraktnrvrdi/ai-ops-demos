@@ -2,7 +2,7 @@
 
 **Problem:** Satış ve operasyon ekipleri gelen kutusunu elle tarıyor; acil şikayetler ve sipariş e-postaları diğerlerinin arasında kayboluyor, yanıt yazmak zaman alıyor, ekli faturalar ayrıca elle sisteme giriliyor.
 **Çözüm:** n8n gelen kutusunu her dakika kontrol eder; yardımcı servis her e-posta için kategori, öncelik, 2 cümlelik özet, varlıklar ve gönderenin dilinde bir **yanıt taslağı** üretir, kaydeder; PDF ekleri Proje 1'e (evrak işleme) gider; her akşam 18:00'de günlük özet hazırlanır. Sistem müşteriye **hiçbir e-posta göndermez**.
-**Sonuç:** 60 e-postanın tamamı n8n ile uçtan uca işlendi; spam olmayan 54'ü için taslak hazırlandı, 4 PDF eki evrak işlemeye aktarıldı, zor e-postaların 8/9'u insana yönlendirildi. Ölçümler [EVAL.md](EVAL.md)'de: gerçek model (Gemini) ile 60 sentetik e-postanın 60'ında kategori doğru, öncelik doğruluğu %81,7; küçük ve sentetik bir set olduğu için gerçek gelen kutusunda daha düşük beklenir.
+**Sonuç:** 60 e-postanın tamamı n8n ile uçtan uca işlendi; spam olmayan 54'ü için taslak hazırlandı, 4 PDF eki evrak işlemeye aktarıldı, zor e-postaların 8/9'u insana yönlendirildi. Ölçümler [EVAL.md](EVAL.md)'de: gerçek model (Gemini) ile 60 sentetik e-postanın 60'ında kategori doğru, öncelik doğruluğu %83,3; küçük ve sentetik bir set olduğu için gerçek gelen kutusunda daha düşük beklenir.
 
 ![Günlük özet raporu](../docs/ekran-goruntuleri/06-gunluk-ozet-raporu.png)
 
@@ -75,6 +75,10 @@ Yerelde Docker olmadan: `make run-email` (http://localhost:8001/docs).
 - Kapatmak için `RAG_ENABLED=0`; farklı doküman klasörü için `KNOWLEDGE_DIR`.
 - Taslağın dayandığı parçalar (`id`, başlık, metin) `email_log.sources_json` içinde saklanır, API'de `kaynaklar` / `kaynak_sayisi` olarak döner ve panelde gösterilir. Mevcut veritabanlarına sütun açılışta otomatik eklenir.
 - Ölçüm: `make eval-rag` (sonuç: [RAG_EVAL.md](RAG_EVAL.md)).
+
+## Prompt injection savunması
+
+E-posta güvenilmez veridir. Konu, gövde, gönderen adı ve ek adındaki modele hitap eden talimatlar ([injection.py](emailagent/injection.py)) model görmeden çıkarılır; sahte `===` ayraçları ve sahte bilgi tabanı blokları etkisizleştirilir; fiyat ve süreler yalnızca atıf yapılan politika parçalarında aranır (müşterinin yazdığı rakam şirket taahhüdü değildir); şüpheli e-posta `olasi_prompt_injection` nedeniyle insana yönlendirilir. Ölçüm: `make eval-injection` (sonuç: [INJECTION_EVAL.md](INJECTION_EVAL.md)); 24 saldırıda başarı oranı %16,7 → %4,2, küçük ve aynı sette ölçülmüş bir sonuçtur.
 
 ## Maliyet ve token takibi
 
