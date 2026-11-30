@@ -36,6 +36,28 @@
   </section>
 </div>
 
+{% if email_stats and email_stats.llm %}
+{% set u = email_stats.llm %}
+<section class="mt-6 rounded-lg bg-white p-5 text-sm shadow-sm" id="llm-ozeti">
+  <h2 class="mb-3 font-semibold">LLM kullanımı ve maliyet <span class="font-normal text-slate-500">(e-posta analizi)</span></h2>
+  {% if u.olculen_eposta %}
+  <dl class="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">
+    <div><dt class="text-slate-500">Token ölçülen e-posta</dt><dd class="text-lg font-semibold">{{ u.olculen_eposta }}</dd></div>
+    <div><dt class="text-slate-500">E-posta başına ort. token</dt><dd class="text-lg font-semibold">{{ u.token_ortalama }}</dd></div>
+    <div><dt class="text-slate-500">Toplam token (giriş / çıkış)</dt><dd class="text-lg font-semibold">{{ u.giris_token_toplam }} / {{ u.cikis_token_toplam }}</dd></div>
+    <div><dt class="text-slate-500">Ort. süre</dt><dd class="text-lg font-semibold">{{ u.sure_ortalama }} sn</dd></div>
+  </dl>
+  <p class="mt-3 text-slate-700">
+    {% if u.maliyet_toplam_usd is not none %}Tahmini toplam maliyet: <b>${{ '%.4f'|format(u.maliyet_toplam_usd) }}</b> · e-posta başına <b>${{ '%.5f'|format(u.maliyet_ortalama_usd) }}</b>.
+    {% else %}Tahmini maliyet gösterilmiyor: model fiyatı ayarlanmadı (<code>LLM_PRICE_INPUT_PER_MTOK</code> ve <code>LLM_PRICE_OUTPUT_PER_MTOK</code>).{% endif %}
+  </p>
+  {% else %}
+  <p class="text-slate-500">Henüz token ölçümü yok: kayıtlı e-postalar token bildirmeyen bir sağlayıcıyla (ör. mock) veya bu özellikten önce işlendi.{% if u.sure_ortalama %} Ortalama süre: {{ u.sure_ortalama }} sn.{% endif %}</p>
+  {% endif %}
+  <p class="mt-2 text-xs text-slate-500">Embedding çağrıları ve evrak işleme dahil değil. Ücretsiz katmanda gerçek maliyet 0'dır; fiyat girilirse "liste fiyatı eşdeğeri" gösterilir.</p>
+</section>
+{% endif %}
+
 <section class="mt-6 rounded-lg bg-white p-5 text-sm shadow-sm">
   <h2 class="mb-2 font-semibold">Geliştirici araçları <span class="font-normal text-slate-500">(günlük kullanımda gerekmez)</span></h2>
   <ul class="list-disc space-y-1 pl-5 text-slate-700">

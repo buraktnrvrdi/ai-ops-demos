@@ -81,6 +81,14 @@ def evaluate(emails: list[dict], truth: dict[str, dict], llm: LLMClient) -> dict
         "two_topic_total": len(two),
         "confusions": [{"beklenen": a, "tahmin": b, "adet": c} for (a, b), c in confusion.most_common()],
         "avg_seconds": round(seconds / n, 4) if n else 0.0,
+        "avg_tokens": (
+            (
+                round(sum(r.usage.input_tokens for _, _, r in rows) / n),
+                round(sum(r.usage.output_tokens for _, _, r in rows) / n),
+            )
+            if n and all(r.usage and r.usage.measured for _, _, r in rows)
+            else None
+        ),
     }
 
 
@@ -113,6 +121,11 @@ def render_markdown(m: dict) -> str:
         f"| İki konulu e-postada ikinci konuyu bulma | {m['two_topic_secondary_ok']}/{m['two_topic_total']} |",
         f"| Spam için üretilen taslak | {m['spam_drafts']} |",
         f"| Ortalama analiz süresi | {m['avg_seconds']} sn/e-posta |",
+        *(
+            [f"| Ortalama token (giriş / çıkış) | {m['avg_tokens'][0]} / {m['avg_tokens'][1]} |"]
+            if m.get("avg_tokens")
+            else []
+        ),
         "",
         "## Kategori bazında precision / recall",
         "",
