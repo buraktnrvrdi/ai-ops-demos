@@ -184,3 +184,58 @@ def test_validation_does_not_mutate_input():
     ex = good(subtotal=N(160.0))
     validate(ex, today=TODAY)
     assert ex.subtotal.confidence == 0.95
+
+
+# -- kaynak güvencesi: taranmış belge ve metin katmanı -----------------------------------------
+SOURCE = (
+    "Exporter: Polska Mleczarnia Sp. z o.o.\nImporter: Marmara Gıda İthalat A.Ş.\n"
+    "No INV-1 DE999000111 9990001001 From Hamburg To Mersin\n1 Olive oil 10 pcs"
+)
+
+
+def test_text_source_value_present_in_text_passes():
+    ex = good(seller_name=S("Polska Mleczarnia Sp. z o.o."))
+    r = validate(ex, today=TODAY, source="text", source_text=SOURCE)
+    assert not [i for i in r.issues if i.code == "not_in_source"]
+
+
+def test_text_source_ignores_line_breaks_case_and_accents():
+    ex = good(seller_name=S("POLSKA MLECZARNIA\nSp. z o.o."), buyer_name=S("Marmara Gida Ithalat A.S."))
+    r = validate(ex, today=TODAY, source="text", source_text=SOURCE)
+    assert not [i for i in r.issues if i.code == "not_in_source"]
+
+
+def test_text_source_altered_value_is_flagged():
+    ex = good(seller_name=S("Polska Mleczarnia Sp: z o.o."))  # Sp. -> Sp:
+    r = validate(ex, today=TODAY, source="text", source_text=SOURCE)
+    assert [i.field for i in r.issues if i.code == "not_in_source"] == ["seller_name"]
+    assert r.needs_review
+    assert r.extraction.seller_name.confidence <= PENALTY_CAP
+
+
+def test_text_source_flags_item_description_missing_from_text():
+    ex = good(items=[item()])
+    r = validate(ex, today=TODAY, source="text", source_text=SOURCE.replace("Olive oil", "Sugar"))
+    assert "items[0].description" in [i.field for i in r.issues if i.code == "not_in_source"]
+
+
+def test_no_source_text_skips_grounding():
+    r = validate(good(), today=TODAY, source="text", source_text=None)
+    assert not [i for i in r.issues if i.code == "not_in_source"]
+
+
+def test_scanned_document_free_text_always_goes_to_review():
+    r = validate(good(), today=TODAY, source="vision")
+    flagged = {i.field for i in r.issues if i.code == "ocr_unverified"}
+    assert {"seller_name", "buyer_name", "document_number", "items[0].description"} <= flagged
+    assert r.needs_review
+
+
+def test_scanned_document_closed_set_fields_not_flagged():
+    r = validate(good(), today=TODAY, source="vision")
+    flagged = {i.field for i in r.issues if i.code == "ocr_unverified"}
+    assert not flagged & {"document_type", "currency", "incoterms"}
+
+
+def test_clean_text_document_still_auto_approves():
+    assert not validate(good(), today=TODAY).needs_review

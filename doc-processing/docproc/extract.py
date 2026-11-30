@@ -32,6 +32,8 @@ Türkçe belgelerde 1.234,56 değeri 1234.56 demektir.
 - document_type şunlardan biri: commercial_invoice, packing_list, proforma_invoice.
 - Basılı değerleri tutarsız görünseler bile (yanlış toplam, olağandışı KDV) olduğu gibi kopyala. \
 Doğrulama sonra yapılır; hiçbir şeyi düzeltme veya yeniden hesaplama.
+- Metin alanlarını (firma adı, adres, kalem açıklaması) belgede basıldığı gibi, harfi harfine kopyala; \
+  ambalaj/gramaj bilgisini (ör. "1 kg", "5 L") ürün adından ayırma, noktalama ve aksanları koru.
 - items: tablodaki her satır için bir kayıt, sırasıyla."""
 
 
@@ -40,6 +42,7 @@ class ExtractionResult:
     extraction: Extraction
     source: str  # "text" | "vision"
     provider: str
+    text: str = ""  # PDF'in metin katmanı (taranmış belgede boş); kaynak doğrulaması için
 
 
 def extract_text(path: Path) -> str:
@@ -70,7 +73,7 @@ def extract_document(path: Path, llm: LLMClient | None = None) -> ExtractionResu
             user=f"{TEXT_MARKER}\n{text}",
             schema=Extraction,
         )
-        return ExtractionResult(result, "text", llm.name)
+        return ExtractionResult(result, "text", llm.name, text)
     images = render_pages(path)
     result = llm.complete(
         system=SYSTEM_PROMPT,

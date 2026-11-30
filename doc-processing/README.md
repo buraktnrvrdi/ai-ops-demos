@@ -2,7 +2,7 @@
 
 **Problem:** Fatura, packing list ve proforma PDF'lerini elle okuyup sisteme girmek yavaş ve hataya açık.
 **Çözüm:** PDF → metin (taramaysa görüntü + vision destekli LLM) → alan bazında `value + confidence` → kural tabanlı doğrulama → düşük güvenli veya hatalı belgeler **İnceleme Kuyruğu**'na → insan onayı → SQL → Excel/CSV.
-**Sonuç:** 30 sentetik belgede 0 hatalı otomatik onay; yanlış toplamlı, eksik alanlı, mükerrer ve taranmış 11 belgenin tamamı incelemeye düştü (mock modda ölçüldü, gerçek model doğruluğu değildir). Ayrıntı: [EVAL.md](EVAL.md).
+**Sonuç:** Gerçek model (Gemini) ile 30 sentetik belgede alan doğruluğu %99,9 ve 0 hatalı otomatik onay; yanlış toplamlı, eksik alanlı, mükerrer ve taranmış belgelerin tamamı incelemeye düştü. İlk ölçümde bulunan 3 sessiz hata kaynak-doğrulama kontrolleriyle kapatıldı (aynı veri setinde ölçüldü, bkz. ana README). Ayrıntı: [EVAL.md](EVAL.md).
 
 ![İnceleme ekranı](../docs/ekran-goruntuleri/02-inceleme-ekrani.png)
 
@@ -16,7 +16,7 @@ make eval      # ground truth ile doğruluk ölçümü -> doc-processing/EVAL.md
 make test
 ```
 
-`LLM_PROVIDER=mock` (varsayılan) anahtar gerektirmez. Gerçek model için `.env` içinde `LLM_PROVIDER=openai` (veya `anthropic`) ve ilgili anahtarı ayarlayın. `make demo` demo veritabanını sıfırlar.
+`LLM_PROVIDER=mock` (varsayılan) anahtar gerektirmez. Gerçek model için `.env` içinde `LLM_PROVIDER=openai`, `anthropic`, `gemini` (ücretsiz katman) veya `ollama` (yerel) ve ilgili anahtarı ayarlayın. `make demo` demo veritabanını sıfırlar.
 
 ## İşleme hattı
 

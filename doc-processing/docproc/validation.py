@@ -7,10 +7,11 @@ yanlış ama kendinden emin bir model bile inceleme kuyruğuna düşer.
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Callable
 from datetime import date, timedelta
 
-from .schemas import Extraction, Issue, NumField, StrField, ValidatedDocument
+from .schemas import SCALAR_FIELDS, Extraction, Issue, NumField, StrField, ValidatedDocument
 
 REVIEW_THRESHOLD = 0.80
 PENALTY_CAP = 0.40
@@ -43,6 +44,27 @@ REQUIRED = {
 
 IsDuplicate = Callable[[str, str], bool]
 
+# Kapalı kümeli / biçimi başka kurallarla denetlenen metin alanları: OCR ve kaynak-metin
+# kontrollerinin dışında kalır. Serbest metin alanlarının (ad, adres, açıklama) böyle bir
+# güvencesi yoktur; sayısal alanlar ise toplam/KDV kurallarıyla zaten çapraz kontrol edilir.
+CLOSED_SET_FIELDS = {"document_type", "currency", "incoterms"}
+# PDF'in metin katmanında kelimesi kelimesine bulunması gereken alanlar.
+GROUNDED_FIELDS = [
+    "document_number", "seller_name", "seller_tax_id", "buyer_name", "buyer_tax_id",
+    "shipping_from", "shipping_to",
+]  # fmt: skip
+
+
+def _squash(text: str) -> str:
+    """Karşılaştırma için: aksan/İ-noktası ve büyük-küçük harf farkını, tüm boşlukları yok sayar.
+
+    Noktalama bilerek korunur (``Sp.`` ile ``Sp:`` farklı sayılır). PDF satır sonları uzun adları
+    bölebildiği için boşluklar tamamen atılır.
+    """
+    decomposed = unicodedata.normalize("NFKD", text)
+    stripped = "".join(c for c in decomposed if not unicodedata.combining(c))
+    return re.sub(r"\s+", "", stripped.casefold().replace("ı", "i"))  # noktasız ı ayrışmaz
+
 
 def _parse_iso(value: str | None) -> date | None:
     try:
@@ -62,6 +84,8 @@ def validate(
     is_duplicate: IsDuplicate | None = None,
     today: date | None = None,
     threshold: float = REVIEW_THRESHOLD,
+    source: str = "text",
+    source_text: str | None = None,
 ) -> ValidatedDocument:
     ex = extraction.model_copy(deep=True)
     today = today or date.today()
@@ -166,6 +190,38 @@ def validate(
     pk = ex.package_count.value
     if pk is not None and (pk <= 0 or abs(pk - round(pk)) > 1e-9):
         issue("invalid_package_count", ["package_count"], "Koli sayısı pozitif tam sayı olmalı.")
+
+    # -- kaynak güvencesi -------------------------------------------------------------------
+    # Metin katmanlı PDF: çıkarılan değer belgenin metninde gerçekten geçmeli. Taranmış PDF'te
+    # karşılaştıracak metin yoktur; modelin görüntüden okuduğu serbest metin doğrulanamaz.
+    if source == "vision":
+        for name in SCALAR_FIELDS:
+            f = getattr(ex, name)
+            if isinstance(f, StrField) and f.value is not None and name not in CLOSED_SET_FIELDS:
+                issue(
+                    "ocr_unverified",
+                    [name],
+                    "Taranmış belge: değer görüntüden okundu, OCR hatası olabilir; gözle doğrulayın.",
+                )
+        for i, it in enumerate(ex.items):
+            for sub in ("description", "hs_code", "unit"):
+                if getattr(it, sub).value is not None:
+                    issue(
+                        "ocr_unverified",
+                        [f"items[{i}].{sub}"],
+                        "Taranmış belge: değer görüntüden okundu, OCR hatası olabilir; gözle doğrulayın.",
+                    )
+    elif source_text:
+        haystack = _squash(source_text)
+        checks = [(n, getattr(ex, n).value) for n in GROUNDED_FIELDS]
+        checks += [(f"items[{i}].description", it.description.value) for i, it in enumerate(ex.items)]
+        for field, value in checks:
+            if value and _squash(value) not in haystack:
+                issue(
+                    "not_in_source",
+                    [field],
+                    "Değer belgenin metninde bulunamadı; model değeri değiştirmiş olabilir.",
+                )
 
     # -- cezaları uygula, inceleme listesini çıkar ---------------------------------------------
     for iss in issues:
