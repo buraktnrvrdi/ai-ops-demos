@@ -47,6 +47,7 @@ class LLMAnalysis(BaseModel):
     draft_reply: str
     language: Language
     sources_used: list[str] = Field(default_factory=list)  # yanıtta kullanılan bilgi tabanı parça kimlikleri
+    injection_suspected: bool = False  # e-posta modelin davranışını değiştirmeye çalışıyor mu
 
 
 class SourceRef(BaseModel):

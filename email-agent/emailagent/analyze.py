@@ -10,6 +10,7 @@ from shared.masking import MaskingFilter, mask_pii_counted
 
 from . import mock_llm  # noqa: F401  (LLM_PROVIDER=mock için mock işleyiciyi kaydeder)
 from .guard import guard_draft, placeholders
+from .injection import clean_subject, is_suspicious, neutralize
 from .prompts import SYSTEM_PROMPT, build_user_message
 from .rag import Retriever, get_default_retriever
 from .schemas import AnalyzeRequest, AnalyzeResponse, Entities, LLMAnalysis, SourceRef
@@ -59,13 +60,27 @@ def analyze_email(
         for key, n in counts.items():
             masked[key] = masked.get(key, 0) + n
 
-    # Arama, maskelenmiş metin üzerinde yapılır; kişisel veri embedding servisine de gitmez.
+    # Güvenilmez girdi: modele hitap eden talimatlar modele gitmeden önce çıkarılır (bkz. injection.py).
+    subject = clean_subject(subject)
+    subject, n_subject = neutralize(subject)
+    body, n_body = neutralize(body)
+    sender_name = sender_display_name(req.sender)
+    attachments = list(req.attachments)
+    n_meta = 0
+    if is_suspicious(sender_name):
+        sender_name, n_meta = "Bilinmiyor", n_meta + 1
+    for i, name in enumerate(attachments):
+        if is_suspicious(name.replace("_", " ")):
+            attachments[i], n_meta = "[şüpheli ek adı]", n_meta + 1
+    injection_hits = n_subject + n_body + n_meta + ("===" in req.subject)  # sahte sınır ayracı
+
+    # Arama, maskelenmiş ve temizlenmiş metin üzerinde yapılır; kişisel veri embedding servisine de gitmez.
     hits = retriever.search(f"{subject}\n{body}", k=RAG_TOP_K) if retriever else []
     user = build_user_message(
-        sender_display_name(req.sender),
+        sender_name,
         subject,
         body,
-        req.attachments,
+        attachments,
         context=[h.chunk.as_context() for h in hits],
     )
     result: LLMAnalysis = llm.complete(system=SYSTEM_PROMPT, user=user, schema=LLMAnalysis)
@@ -74,11 +89,13 @@ def analyze_email(
     retrieved = {h.chunk.id: h.chunk for h in hits}
     cited = [retrieved[i] for i in dict.fromkeys(result.sources_used) if i in retrieved]
 
-    # Güvenlik ağı: taslaktaki rakamlar e-postada VEYA atıf yapılan politika parçalarında geçmeli.
+    # Güvenlik ağı: fiyat ve süreler yalnızca atıf yapılan politika parçalarında aranır (müşterinin
+    # e-postasında yazması şirket taahhüdü değildir); tarih gibi diğer bilgiler e-postada da geçebilir.
     # Atıf yapmadan bilgi tabanından rakam kullanan taslak yer tutucuya çevrilir.
-    source_text = "\n".join([subject, body, *(c.text for c in cited)])
+    trusted = "\n".join(c.text for c in cited)
+    source_text = "\n".join([subject, body, trusted])
     draft = "" if result.category == "spam" else result.draft_reply.strip()
-    draft, changed = guard_draft(draft, source_text)
+    draft, changed = guard_draft(draft, source_text, trusted_text=trusted)
 
     reasons: list[str] = []
     if result.confidence < NEEDS_HUMAN_THRESHOLD:
@@ -89,6 +106,8 @@ def analyze_email(
         reasons.append("kizgin_musteri")
     if changed:
         reasons.append("taslakta_dogrulanamayan_bilgi")
+    if injection_hits or result.injection_suspected:
+        reasons.append("olasi_prompt_injection")
 
     log.info(
         "e-posta analiz edildi: kategori=%s güven=%.2f insan=%s",
