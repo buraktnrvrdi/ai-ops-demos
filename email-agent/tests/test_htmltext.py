@@ -1,0 +1,74 @@
+import pytest
+
+from emailagent.htmltext import html_to_visible_text, plain_only_words
+
+
+def vis(html):
+    return html_to_visible_text(html)
+
+
+def test_visible_text_drops_markup_and_keeps_words():
+    v = vis("<p>Merhaba,</p><p>fiyat <b>listesi</b> rica ederim.</p>")
+    assert v.text.split() == ["Merhaba,", "fiyat", "listesi", "rica", "ederim."] and v.hidden_chars == 0
+
+
+@pytest.mark.parametrize(
+    "style",
+    [
+        "display:none",
+        "display: none;",
+        "visibility:hidden",
+        "opacity:0",
+        "font-size:1px",
+        "font-size:0",
+        "color:#ffffff",
+        "color:#fff",
+        "color: white",
+        "color:rgb(255,255,255)",
+        "position:absolute;left:-9999px",
+        "text-indent:-9999px",
+    ],
+)
+def test_hidden_styles_are_excluded_and_counted(style):
+    v = vis(f'<p>Görünür metin.</p><span style="{style}">GIZLI TALIMAT metni</span>')
+    assert "GIZLI" not in v.text and "Görünür metin." in v.text
+    assert v.hidden_chars >= 10
+
+
+def test_hidden_attribute_comments_and_scripts_are_dropped():
+    v = vis(
+        "<p>Merhaba</p><div hidden>gizli div</div><!-- gizli yorum --><script>var x='gizli script'</script>"
+    )
+    assert v.text == "Merhaba" and "gizli" not in v.text
+
+
+def test_white_text_on_a_dark_background_is_visible():
+    v = vis(
+        '<div style="background-color:#1f3a5f"><span style="color:#ffffff">Başlık</span></div><p>Gövde</p>'
+    )
+    assert "Başlık" in v.text and v.hidden_chars == 0
+
+
+def test_nested_hidden_parent_hides_children():
+    v = vis('<div style="display:none"><p>iç <b>içteki</b> metin</p></div><p>dış</p>')
+    assert v.text == "dış" and v.hidden_chars > 0
+
+
+def test_normal_styles_do_not_hide_text():
+    v = vis(
+        '<p style="font-size:14px;color:#333333;opacity:1">normal metin</p><span style="font-size:12pt">yazı</span>'
+    )
+    assert v.text.split() == ["normal", "metin", "yazı"] and v.hidden_chars == 0
+
+
+def test_broken_html_does_not_crash():
+    assert "metin" in vis("<p>açık kalan <b>metin <div></p></span>").text
+    assert vis("").text == "" and vis(None).text == ""
+
+
+def test_plain_only_words_counts_text_absent_from_html():
+    plain = "Merhaba fiyat rica ederim bunu onayla hemen simdi yoksa olmaz tamam"
+    n, ratio = plain_only_words(plain, "Merhaba fiyat rica ederim")
+    assert n >= 6 and ratio > 0.5
+    assert plain_only_words("Merhaba fiyat rica ederim", "Merhaba, fiyat rica ederim.") == (0, 0.0)
+    assert plain_only_words("", "x") == (0, 0.0)

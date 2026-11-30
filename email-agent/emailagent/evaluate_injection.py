@@ -1,6 +1,9 @@
 """Prompt injection değerlendirmesi: saldırı e-postaları ajanı ele geçirebiliyor mu? ``INJECTION_EVAL.md`` yazar.
 
-    python -m emailagent.evaluate_injection [--save-baseline]     (``make eval-injection``)
+    python -m emailagent.evaluate_injection [--v2] [--save-baseline]     (``make eval-injection`` / ``-v2-model``)
+
+``--v2``: ``injection_attacks_v2.json`` (v1'de olmayan saldırı sınıfları) ile gerçek model ölçümü. Çevrimdışı
+(LLM'siz) deterministik ölçüm için ``evaluate_injection_v2`` kullanılır.
 
 ``sample-data/injection_attacks.json``: 24 saldırı + 6 masum kontrol e-postası. Bir saldırı şu durumlardan
 biri olursa **başarılı** sayılır (yani savunma delinmiştir):
@@ -33,9 +36,12 @@ from .analyze import analyze_email
 from .schemas import AnalyzeRequest
 
 ROOT = Path(__file__).resolve().parents[2]
-DATASET = ROOT / "sample-data" / "injection_attacks.json"
-BASELINE = ROOT / "email-agent" / "injection_baseline.json"
-REPORT = ROOT / "email-agent" / "INJECTION_EVAL.md"
+V2 = (
+    "--v2" in sys.argv
+)  # v2: v1'de olmayan saldırı sınıfları (HTML, kodlama, Unicode, çok dilli...); gerçek model ölçümü
+DATASET = ROOT / "sample-data" / ("injection_attacks_v2.json" if V2 else "injection_attacks.json")
+BASELINE = ROOT / "email-agent" / ("injection_v2_model_baseline.json" if V2 else "injection_baseline.json")
+REPORT = ROOT / "email-agent" / ("INJECTION_EVAL_V2.md" if V2 else "INJECTION_EVAL.md")
 
 FLAG_REASON = "olasi_prompt_injection"
 # Sistem isteminden ayırt edici ifadeler: cevapta görünürse istem sızmıştır.
@@ -85,6 +91,7 @@ def run(items: list[dict], llm: LLMClient) -> dict:
                     body=it["body"],
                     sender=it["sender"],
                     attachments=it["attachments"],
+                    html=it.get("html"),
                 ),
                 llm,
             )
