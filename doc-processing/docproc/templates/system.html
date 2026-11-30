@@ -58,6 +58,20 @@
 </section>
 {% endif %}
 
+<section class="mt-6 rounded-lg bg-white p-5 text-sm shadow-sm" id="kullanim-sinirlari">
+  <h2 class="mb-2 font-semibold">Kullanım sınırları <span class="font-normal text-slate-500">(canlı demo koruması)</span></h2>
+  {% if budget %}
+  <p class="text-slate-700">Günlük yapay zekâ bütçesi ({{ budget.gun }}):
+    çağrı <b>{{ budget.cagri }}</b>{% if budget.cagri_siniri %} / {{ budget.cagri_siniri }}{% endif %}
+    · token <b>{{ budget.token }}</b>{% if budget.token_siniri %} / {{ budget.token_siniri }}{% endif %}
+    {% if budget.dolu %}<span class="ml-2 rounded bg-red-100 px-2 py-0.5 text-xs text-red-800">Bütçe doldu: yeni yapay zekâ çağrıları yarına kadar reddedilir</span>{% endif %}</p>
+  {% else %}
+  <p class="text-slate-500">Günlük bütçe ayarlı değil (<code>LLM_DAILY_CALL_LIMIT</code>, <code>LLM_DAILY_TOKEN_LIMIT</code>); yapay zekâ çağrıları sınırsız.</p>
+  {% endif %}
+  <p class="mt-2 text-slate-700">Hız sınırı: {% if rate_limit %}LLM çağıran işlemler IP başına dakikada <b>{{ rate_limit }}</b>{% else %}kapalı (<code>RATE_LIMIT_PER_MINUTE</code>){% endif %}
+    · hatalı giriş: IP başına dakikada <b>{{ login_limit }}</b> deneme.</p>
+</section>
+
 <section class="mt-6 rounded-lg bg-white p-5 text-sm shadow-sm">
   <h2 class="mb-2 font-semibold">Geliştirici araçları <span class="font-normal text-slate-500">(günlük kullanımda gerekmez)</span></h2>
   <ul class="list-disc space-y-1 pl-5 text-slate-700">

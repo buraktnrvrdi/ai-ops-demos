@@ -86,3 +86,7 @@ Sağlayıcı istemcileri ([shared/usage.py](../shared/usage.py)) her LLM çağr�
 
 - Maliyet için fiyatı kendiniz girin: `LLM_PRICE_INPUT_PER_MTOK` ve `LLM_PRICE_OUTPUT_PER_MTOK` (USD / 1 milyon token, güncel fiyatı sağlayıcıdan alın). Girilmezse maliyet "—" olur; ücretsiz katmanda gerçek maliyet 0'dır, girilen fiyat "liste fiyatı eşdeğeri" demektir.
 - Embedding çağrıları ve evrak işleme dahil değildir. `make eval-email` raporu, token ölçülebiliyorsa ortalama token satırını ekler.
+
+## Hız sınırı ve günlük bütçe
+
+`/analyze` ve `/emails/process` için IP başına dakikalık sınır (`RATE_LIMIT_PER_MINUTE`, varsayılan kapalı; n8n akışı etkilenmez), hatalı token kilidi (`LOGIN_FAILURES_PER_MINUTE`, varsayılan 10) ve günlük LLM çağrı/token bütçesi (`LLM_DAILY_CALL_LIMIT`, `LLM_DAILY_TOKEN_LIMIT`). Bütçe doluyken bu uçlar LLM'e hiç gitmeden `429` döner; `/health` bütçe durumunu gösterir. Ayrıntı ve sınırlar: ana README "Canlı demo güvenliği".

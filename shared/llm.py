@@ -33,6 +33,10 @@ class LLMError(RuntimeError):
     """Sağlayıcı hata verdiğinde veya çıktı şemaya uymadığında fırlatılır."""
 
 
+class LLMBudgetExceeded(LLMError):
+    """Günlük LLM bütçesi dolduğunda fırlatılır; LLM'e çağrı yapılmaz (bkz. ``shared/limits.py``)."""
+
+
 class MockNotConfiguredError(LLMError):
     """Mock modunda, kayıtlı işleyicisi olmayan bir şema istendiğinde fırlatılır."""
 
@@ -202,14 +206,16 @@ class MockClient:
 def get_llm(provider: str | None = None, model: str | None = None) -> LLMClient:
     provider = (provider or os.environ.get("LLM_PROVIDER") or "mock").lower()
     model = model or os.environ.get("LLM_MODEL") or None
-    if provider == "openai":
-        return OpenAIClient(model=model)
-    if provider == "anthropic":
-        return AnthropicClient(model=model)
-    if provider == "gemini":
-        return GeminiClient(model=model)
-    if provider == "ollama":
-        return OllamaClient(model=model)
+    clients = {
+        "openai": OpenAIClient,
+        "anthropic": AnthropicClient,
+        "gemini": GeminiClient,
+        "ollama": OllamaClient,
+    }
+    if provider in clients:
+        from .limits import wrap_with_budget  # döngüsel içe aktarmayı önlemek için burada
+
+        return wrap_with_budget(clients[provider](model=model))
     if provider == "mock":
         return MockClient()
     raise LLMError(f"Bilinmeyen LLM_PROVIDER: {provider!r} (beklenen: openai|anthropic|gemini|ollama|mock)")

@@ -10,6 +10,10 @@ class EmailSettings:
     api_token: str
     database_url: str
     draft_dir: Path
+    # Canlı demo sınırları (bkz. shared/limits.py)
+    rate_limit_per_minute: int = 0
+    login_failures_per_minute: int = 10
+    trust_proxy: bool = False
 
     @classmethod
     def from_env(cls) -> EmailSettings:
@@ -17,4 +21,7 @@ class EmailSettings:
             api_token=os.environ.get("API_TOKEN", ""),
             database_url=os.environ.get("EMAIL_DATABASE_URL", "sqlite:///./data/email.db"),
             draft_dir=Path(os.environ.get("DRAFT_DIR", "./data/taslaklar")),
+            rate_limit_per_minute=int(os.environ.get("RATE_LIMIT_PER_MINUTE", "0") or 0),
+            login_failures_per_minute=int(os.environ.get("LOGIN_FAILURES_PER_MINUTE", "10") or 10),
+            trust_proxy=os.environ.get("TRUST_PROXY", "0").lower() in ("1", "true", "yes"),
         )

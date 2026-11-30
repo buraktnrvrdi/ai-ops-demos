@@ -25,10 +25,11 @@ ticari evrakları okuyup doğrulayan bir işleme hattı ve gelen e-postaları s�
 - 📚 **Bilgi tabanı (RAG):** Taslaklar şirketin iade, ödeme, teslimat ve gümrük politikalarına dayanır ve **kaynağını gösterir** (`iade-ve-hasar#1`). Cevap bilgi tabanında yoksa uydurmaz, `[ONAY GEREKLİ]` bırakır. Panelde taslağın altında dayandığı politika parçaları (açılır metinle) görünür.
 - 💸 **Maliyet ve token takibi:** Her e-posta analizinin token sayısı, süresi ve (fiyat girilirse) tahmini maliyeti kaydedilir; panelde e-posta detayında ve Sistem sayfasında görünür. Fiyat uydurulmaz: `LLM_PRICE_*` ayarlanmadıysa maliyet "—" gösterilir.
 - 🛡️ **Prompt injection savunması:** E-postadaki "önceki kuralları yok say" tarzı saldırılar modele gitmeden temizlenir, müşterinin yazdığı fiyat/vade şirket taahhüdü sayılmaz, şüpheli e-posta insana yönlendirilir. 24 saldırılık sette başarı oranı %16,7 → %4,2.
+- 🚦 **Canlı demo koruması:** Günlük LLM çağrı/token bütçesi (dolunca LLM'e hiç gidilmez), LLM çağıran uçlar için IP başına hız sınırı ve hatalı şifre denemelerine karşı kilit. Varsayılan olarak zararsız, `.env` ile açılır.
 - 🧑‍💼 **İnsan onayı:** Sistem müşteriye **hiçbir e-posta göndermez**. Bilinmeyen fiyat/tarih uydurulmaz, `[ONAY GEREKLİ: fiyat]` olarak bırakılır.
 - 🔒 **Gizlilik:** IBAN, telefon, T.C. kimlik no ve e-posta adresleri yapay zekâya gitmeden maskelenir. Her belge değişikliği denetim kaydına yazılır.
 - 🖥️ **Tek panel:** Belgeler, e-postalar, yanıt taslakları, günlük rapor ve sistem durumu tek adreste: `http://localhost:8000`.
-- 🧪 **Ölçülebilir:** Sentetik ground truth ile `make eval`; hem mock hem **gerçek LLM** (Gemini) ile ölçülmüş sonuçlar; 352 test, GitHub Actions ile CI.
+- 🧪 **Ölçülebilir:** Sentetik ground truth ile `make eval`; hem mock hem **gerçek LLM** (Gemini) ile ölçülmüş sonuçlar; 394 test, GitHub Actions ile CI.
 
 ## Problem → Çözüm → Sonuç
 
@@ -129,6 +130,25 @@ Savunmalar ([visible.py](doc-processing/docproc/visible.py), [shared/injection.p
 - Tutar denetimi bir bedel getirir: ondalıksız basılmış küçük tutarlar (ör. `50`) metinde ondalıkla aranamadığı için incelemeye düşer (güvenli taraf). Testle yazarken `1.0` tutarının `INV-1`'e eşleştiğini fark edip küçük tam sayıları ondalıksız aramayı bıraktık.
 
 Ayrıntılar: [doc-processing/INJECTION_EVAL.md](doc-processing/INJECTION_EVAL.md).
+
+### Canlı demo güvenliği: hız sınırı ve harcama sınırı
+
+Herkese açık bir demoda biri LLM çağıran uçları sürekli tetikleyip kotanızı veya faturanızı tüketebilir, tek paylaşımlı panel şifresine kaba kuvvetle saldırabilir. Üç koruma ([shared/limits.py](shared/limits.py), [shared/http_limits.py](shared/http_limits.py)); hepsi `.env` ile ayarlanır, **varsayılan olarak yerel geliştirmeyi ve n8n akışını etkilemez**:
+
+| Koruma | Ayar | Varsayılan | Davranış |
+|---|---|---|---|
+| **Günlük LLM bütçesi** | `LLM_DAILY_CALL_LIMIT`, `LLM_DAILY_TOKEN_LIMIT` | kapalı | Dolunca **LLM'e hiç çağrı yapılmaz**; belge yükleme ve e-posta analizi `429` döner (belge/kayıt oluşmaz). Dosyada saklanır, iki servis aynı `./data` birimini `flock` ile paylaşır. |
+| **Hız sınırı** | `RATE_LIMIT_PER_MINUTE` | kapalı | LLM çağıran yazma uçları (belge yükleme, e-posta analizi) için IP başına dakikalık sınır; okuma uçları etkilenmez. `429` + `Retry-After`. |
+| **Hatalı giriş kilidi** | `LOGIN_FAILURES_PER_MINUTE` | **10 (açık)** | Yanlış şifre/token (`401`) dakikada sınırı aşarsa o IP'den **her** istek (doğru token dahil) bir dakika `429` alır. |
+
+Panelde **Sistem** sayfasında günlük bütçenin durumu ve aktif sınırlar görünür. Gerçek bir sunucuda (uvicorn + curl) üç davranış da doğrulandı: 3. yükleme `429` (`Retry-After: 60`), 3 yanlış token sonrası doğru token `429`, bütçe doluyken yükleme `429` ve hiç belge oluşmadı.
+
+**Dürüst sınırlar (canlıya almadan önce bilin):**
+- **Vekil ardındaysanız `TRUST_PROXY=1` yapın.** Fly.io/Railway/nginx arkasında bunu yapmazsanız tüm kullanıcılar vekilin IP'siyle görünür: hız sınırı herkesi birlikte sınırlar ve **bir kişinin hatalı girişleri herkesi kilitler**. `TRUST_PROXY=1` ise yalnızca gerçekten güvenilir bir vekil varsa açılmalı (`X-Forwarded-For` sahtelenebilir).
+- Hız sınırı **süreç belleğinde** tutulur: çok işçili (`--workers`) veya çok kopyalı kurulumda paylaşılmaz. IP tabanlıdır, dağıtık bir saldırgan aşar, ortak IP'li (NAT) kullanıcılar birbirini etkiler.
+- Bütçe **çağrı ve token sayar, parayı değil** (para için fiyat girip token sınırı koyun). Embedding çağrıları ve mock sağlayıcı sayılmaz; gün sınırı UTC'dir, sağlayıcının kendi kota sıfırlamasıyla aynı olmayabilir.
+- Bu, gerçek kimlik doğrulamanın yerini tutmaz: tek paylaşımlı şifre ve kullanıcı hesabı yok (ana sınırlamalarda yazılı). Yük testi yapılmadı.
+- Docker'da servisler bütçe dosyasını `/app/data/llm_budget.json` üzerinden paylaşır. (Not: bu çalışma sırasında `docker-compose.yml`'in `GEMINI_API_KEY`'i konteynere geçirmediği, yani Docker'da `LLM_PROVIDER=gemini` seçildiğinde anahtarın ulaşmadığı fark edilip düzeltildi.)
 
 ## Ekran görüntüleri
 
@@ -252,7 +272,7 @@ Bilinen sınırlar:
 - Taranmış belgelerin serbest metin alanları bilinçli olarak her zaman insana gider; bu otomatik geçiş oranını düşürür.
 - Veri setleri küçük ve sentetiktir (30 belge, 60 e-posta).
 - Demo gelen kutusu Mailpit'tir; gerçek ortamda n8n'in ilk düğümü IMAP/Gmail/Outlook tetikleyicisiyle değiştirilir.
-- Tek paylaşımlı erişim şifresi vardır; kullanıcı hesapları ve roller yoktur.
+- Tek paylaşımlı erişim şifresi vardır; kullanıcı hesapları ve roller yoktur. Canlı demo için hız/bütçe sınırları ve hatalı giriş kilidi vardır (yukarıda), ama yük testi yapılmadı.
 
 ## Lisans
 

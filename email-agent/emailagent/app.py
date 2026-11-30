@@ -14,6 +14,8 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
+from shared.http_limits import install_http_limits, require_budget
+from shared.limits import get_budget
 from shared.llm import LLMClient, LLMError, get_llm
 
 from . import service
@@ -47,6 +49,14 @@ def create_app(
     llm_client = llm or get_llm()
     _, SessionLocal = make_session_factory(settings.database_url)
     app = FastAPI(title="Marmara Gıda — E-posta Analiz Servisi", version="0.5.0")
+    # n8n doğru token ile çağırdığı için hatalı-token korumasından etkilenmez; hız sınırı varsayılan kapalı.
+    install_http_limits(
+        app,
+        expensive=lambda method, path: path in {"/analyze", "/emails/process"},
+        per_minute=settings.rate_limit_per_minute,
+        login_failures_per_minute=settings.login_failures_per_minute,
+        trust_proxy=settings.trust_proxy,
+    )
 
     def get_session():
         with SessionLocal() as session:
@@ -68,9 +78,15 @@ def create_app(
 
     @app.get("/health")
     def health():
-        return {"status": "ok", "llm_provider": llm_client.name, "sends_email": False}
+        budget = get_budget()
+        return {
+            "status": "ok", "llm_provider": llm_client.name, "sends_email": False,
+            "budget": budget.status() if budget else None,
+        }  # fmt: skip
 
-    @app.post("/analyze", response_model=AnalyzeResponse, dependencies=[Depends(auth)])
+    @app.post(
+        "/analyze", response_model=AnalyzeResponse, dependencies=[Depends(auth), Depends(require_budget)]
+    )
     def analyze(req: AnalyzeRequest) -> AnalyzeResponse:
         """Yalnızca analiz: hiçbir şey kaydedilmez."""
         try:
@@ -78,7 +94,11 @@ def create_app(
         except LLMError as exc:
             raise HTTPException(502, f"LLM hatası: {exc}") from exc
 
-    @app.post("/emails/process", response_model=ProcessResponse, dependencies=[Depends(auth)])
+    @app.post(
+        "/emails/process",
+        response_model=ProcessResponse,
+        dependencies=[Depends(auth), Depends(require_budget)],
+    )
     def process(req: ProcessRequest, session: Session = Depends(get_session)) -> ProcessResponse:
         """n8n triyaj akışı: analiz + SQL kaydı + .eml taslak dosyası. Aynı message_id tekrar işlenmez."""
         try:
