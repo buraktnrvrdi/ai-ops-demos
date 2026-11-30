@@ -86,3 +86,7 @@ Sağlayıcı istemcileri ([shared/usage.py](../shared/usage.py)) her LLM çağr�
 
 - Maliyet için fiyatı kendiniz girin: `LLM_PRICE_INPUT_PER_MTOK` ve `LLM_PRICE_OUTPUT_PER_MTOK` (USD / 1 milyon token, güncel fiyatı sağlayıcıdan alın). Girilmezse maliyet "—" olur; ücretsiz katmanda gerçek maliyet 0'dır, girilen fiyat "liste fiyatı eşdeğeri" demektir.
 - Embedding çağrıları ve evrak işleme dahil değildir. `make eval-email` raporu, token ölçülebiliyorsa ortalama token satırını ekler.
+
+### Görülmemiş saldırı sınıfları (v2) ve HTML
+
+Savunma, Unicode gizleme (sıfır genişlikli/Kiril benzeri/tam genişlik/tag karakterleri/bidi), kodlama (base64/hex/ROT13/ters yazı), yerleşim hileleri, çok dilli talimat ve sohbet şablonu belirteçlerine karşı genişletildi ([shared/injection.py](../shared/injection.py)). Analiz isteği isteğe bağlı `html` alanı alır ([htmltext.py](emailagent/htmltext.py)): varsa modele **HTML'in görünen metni** verilir (gizli öğeler atılır), düz metin ile HTML belirgin biçimde ayrışıyorsa e-posta `olasi_prompt_injection` ile insana işaretlenir. n8n tetikleyicisi artık `m.HTML`'i de gönderir. Ölçüm: `make eval-injection-v2` (LLM'siz, [INJECTION_V2_OFFLINE.md](INJECTION_V2_OFFLINE.md)); savunmasız kalan saldırı %91,2 → %8,8, kalan 3'ü anlamsal yeniden ifadeler (deterministik katman yakalayamaz).

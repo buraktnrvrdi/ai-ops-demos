@@ -27,6 +27,8 @@ pythonpath = [".", "doc-processing", "email-agent"]
 "email-agent/emailagent/evaluate.py" = ["E501"]  # markdown rapor şablonları
 "email-agent/emailagent/evaluate_rag.py" = ["E501"]  # markdown rapor şablonları
 "email-agent/emailagent/evaluate_injection.py" = ["E501"]  # markdown rapor şablonları
+"email-agent/emailagent/evaluate_injection_v2.py" = ["E501"]  # markdown rapor şablonları
+"sample-data/generate_injection_attacks_v2.py" = ["E501"]  # saldırı metinleri
 "email-agent/n8n/build_workflows.py" = ["E501"]  # gömülü JavaScript ve n8n ifadeleri
 "*/tests/*" = ["E501"]  # testlerdeki örnek metinler
 
