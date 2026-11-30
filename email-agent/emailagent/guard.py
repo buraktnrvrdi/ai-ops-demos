@@ -28,9 +28,23 @@ def _sayi(parca: str) -> str:
     return m.group(0) if m else parca
 
 
+# Süre birimleri dil bağımsız sınıflara çevrilir: "7 days" ile "7 gün" aynı bilgidir.
+_SURE_SINIF = {
+    "iş günü": "is_gunu", "business days": "is_gunu", "working days": "is_gunu",
+    "gün içinde": "gun", "gün": "gun", "days": "gun",
+    "hafta": "hafta", "weeks": "hafta",
+}  # fmt: skip
+
+
+def _sure_anahtar(parca: str) -> tuple[str, str] | None:
+    m = re.match(r"\s*(\d+)\s*(.+?)\s*$", parca.lower())
+    return (m.group(1), _SURE_SINIF.get(m.group(2), m.group(2))) if m else None
+
+
 def guard_draft(draft: str, source_text: str) -> tuple[str, bool]:
     """(temizlenmiş taslak, bir şey değişti mi) döndürür."""
     kaynak = source_text.lower()
+    kaynak_sureler = {k for m in _SURE.finditer(source_text) if (k := _sure_anahtar(m.group(0)))}
     changed = False
 
     def replace(pattern: re.Pattern[str], label: str, text: str, by_number: bool) -> str:
@@ -39,7 +53,10 @@ def guard_draft(draft: str, source_text: str) -> tuple[str, bool]:
         def sub(m: re.Match[str]) -> str:
             nonlocal changed
             probe = _sayi(m.group(0)) if by_number else m.group(0).lower()
-            if probe.lower() in kaynak:
+            if pattern is _SURE:
+                if _sure_anahtar(m.group(0)) in kaynak_sureler:
+                    return m.group(0)
+            elif probe.lower() in kaynak:
                 return m.group(0)
             changed = True
             return f"[ONAY GEREKLİ: {label}]"

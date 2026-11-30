@@ -46,6 +46,14 @@ class LLMAnalysis(BaseModel):
     suggested_action: str
     draft_reply: str
     language: Language
+    sources_used: list[str] = Field(default_factory=list)  # yanıtta kullanılan bilgi tabanı parça kimlikleri
+
+
+class SourceRef(BaseModel):
+    """Yanıt taslağının dayandığı bilgi tabanı parçası."""
+
+    id: str  # ör. "iade-ve-hasar#1"
+    title: str
 
 
 class AnalyzeResponse(BaseModel):
@@ -64,6 +72,8 @@ class AnalyzeResponse(BaseModel):
     pii_masked: dict[str, int]  # LLM'e gitmeden önce maskelenen kişisel veri sayıları
     has_attachments: bool
     provider: str
+    sources: list[SourceRef] = Field(default_factory=list)  # taslağın dayandığı bilgi tabanı parçaları
+    rag_mode: str = "off"  # off | keyword | hybrid
     draft_only: bool = True  # sistem e-posta göndermez, yalnızca taslak üretir
 
 
