@@ -294,7 +294,7 @@ def create_app(
     def login(request: Request, token: str = Form(...)):
         if not secrets.compare_digest(token, settings.api_token):
             return TEMPLATES.TemplateResponse(
-                request, "login.html", {"error": "Token hatalı."}, status_code=401
+                request, "login.html", {"error": "Şifre hatalı."}, status_code=401
             )
         resp = RedirectResponse("/", status_code=303)
         resp.set_cookie("api_token", token, httponly=True, samesite="strict", max_age=8 * 3600)
