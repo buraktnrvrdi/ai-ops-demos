@@ -44,6 +44,8 @@ class EmailLog(Base):
     pii_masked_json: Mapped[str] = mapped_column(Text)
     # Taslağın dayandığı politika parçaları: [{"id", "title", "text"}] (şirket politikası, kişisel veri değil)
     sources_json: Mapped[str] = mapped_column(Text, default="[]", server_default="[]")
+    # LLM kullanımı: {"model","input_tokens","output_tokens","seconds","calls","measured","cost_usd"}
+    usage_json: Mapped[str] = mapped_column(Text, default="{}", server_default="{}")
     has_attachments: Mapped[bool]
     provider: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
@@ -107,7 +109,12 @@ def make_session_factory(database_url: str) -> tuple[Engine, sessionmaker]:
 
 
 # create_all var olan tablolara sütun eklemez; bu sürümde eklenen sütunlar için hafif, geri alınabilir geçiş.
-_ADDED_COLUMNS = {"email_log": [("sources_json", "TEXT NOT NULL DEFAULT '[]'")]}
+_ADDED_COLUMNS = {
+    "email_log": [
+        ("sources_json", "TEXT NOT NULL DEFAULT '[]'"),
+        ("usage_json", "TEXT NOT NULL DEFAULT '{}'"),
+    ]
+}
 
 
 def _add_missing_columns(engine: Engine) -> None:

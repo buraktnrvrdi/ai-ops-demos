@@ -244,10 +244,73 @@ def test_existing_database_without_sources_column_is_migrated(tmp_path):
         session.commit()
     with engine.begin() as conn:  # eski şemayı taklit et: sütun yok
         conn.execute(text("ALTER TABLE email_log DROP COLUMN sources_json"))
+        conn.execute(text("ALTER TABLE email_log DROP COLUMN usage_json"))
     engine.dispose()
 
     _engine, factory2 = make_session_factory(url)  # açılışta sütun eklenir, eski kayıt korunur
     with factory2() as session:
         old = session.query(EmailLog).one()
-        assert old.sources_json == "[]"
-        assert email_detail(old)["kaynaklar"] == []
+        assert old.sources_json == "[]" and old.usage_json == "{}"
+        assert email_detail(old)["kaynaklar"] == [] and email_detail(old)["kullanim"] is None
+
+
+# -- LLM kullanımı (token / süre / maliyet) kaydedilir ---------------------------------------------------
+class MeteredLLM(CitingLLM):
+    """Her çağrıda 1000 giriş / 200 çıkış token bildiren sahte model."""
+
+    name = "metered"
+    model = "metered-1"
+
+    def complete(self, *, system, user, schema, images=None):
+        from shared.usage import record
+
+        record(1000, 200, 0.5)
+        return super().complete(system=system, user=user, schema=schema, images=images)
+
+
+def test_usage_is_stored_and_returned_with_cost_when_prices_are_set(settings, monkeypatch):
+    monkeypatch.setenv("LLM_PRICE_INPUT_PER_MTOK", "1")
+    monkeypatch.setenv("LLM_PRICE_OUTPUT_PER_MTOK", "5")
+    client = TestClient(create_app(llm=MeteredLLM(), settings=settings))
+    r = client.post("/emails/process", json=mail(1), headers=AUTH)
+    assert r.json()["analysis"]["usage"]["input_tokens"] == 1000
+    eid = r.json()["email_id"]
+
+    k = client.get(f"/emails/{eid}", headers=AUTH).json()["kullanim"]
+    assert (k["model"], k["giris_token"], k["cikis_token"], k["cagri"], k["olculdu"]) == (
+        "metered-1",
+        1000,
+        200,
+        1,
+        True,
+    )
+    assert k["sure"] == pytest.approx(0.5, abs=0.2)
+    assert k["maliyet_usd"] == pytest.approx(0.002)  # 1000*1/1e6 + 200*5/1e6
+
+
+def test_cost_is_not_invented_without_prices(settings, monkeypatch):
+    monkeypatch.delenv("LLM_PRICE_INPUT_PER_MTOK", raising=False)
+    monkeypatch.delenv("LLM_PRICE_OUTPUT_PER_MTOK", raising=False)
+    client = TestClient(create_app(llm=MeteredLLM(), settings=settings))
+    eid = client.post("/emails/process", json=mail(1), headers=AUTH).json()["email_id"]
+    k = client.get(f"/emails/{eid}", headers=AUTH).json()["kullanim"]
+    assert k["maliyet_usd"] is None and k["giris_token"] == 1000  # token yine görünür
+
+
+def test_stats_aggregate_usage_over_measured_emails_only(settings, monkeypatch):
+    monkeypatch.delenv("LLM_PRICE_INPUT_PER_MTOK", raising=False)
+    monkeypatch.delenv("LLM_PRICE_OUTPUT_PER_MTOK", raising=False)
+    metered = TestClient(create_app(llm=MeteredLLM(), settings=settings))
+    metered.post("/emails/process", json=mail(1), headers=AUTH)
+    metered.post("/emails/process", json=mail(2), headers=AUTH)
+    llm = metered.get("/stats", headers=AUTH).json()["llm"]
+    assert llm["olculen_eposta"] == 2 and llm["token_ortalama"] == 1200
+    assert (llm["giris_token_toplam"], llm["cikis_token_toplam"]) == (2000, 400)
+    assert llm["maliyet_toplam_usd"] is None
+
+
+def test_mock_provider_is_stored_as_unmeasured(client):
+    eid = client.post("/emails/process", json=mail(1), headers=AUTH).json()["email_id"]
+    k = client.get(f"/emails/{eid}", headers=AUTH).json()["kullanim"]
+    assert k["olculdu"] is False and k["giris_token"] == 0 and k["cagri"] == 1
+    assert client.get("/stats", headers=AUTH).json()["llm"]["olculen_eposta"] == 0

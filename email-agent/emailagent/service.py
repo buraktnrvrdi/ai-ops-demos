@@ -110,6 +110,7 @@ def process_email(session: Session, req: ProcessRequest, llm: LLMClient, draft_d
         entities_json=result.entities.model_dump_json(),
         pii_masked_json=json.dumps(result.pii_masked),
         sources_json=json.dumps([x.model_dump() for x in result.sources], ensure_ascii=False),
+        usage_json=result.usage.model_dump_json() if result.usage else "{}",
         has_attachments=result.has_attachments,
         provider=result.provider,
     )
@@ -224,6 +225,25 @@ def recent_emails(
     return list(session.scalars(stmt.order_by(EmailLog.received_at.desc()).limit(limit)))
 
 
+def _usage(e: EmailLog) -> dict:
+    return json.loads(e.usage_json or "{}")
+
+
+def _usage_view(e: EmailLog) -> dict | None:
+    u = _usage(e)
+    if not u:
+        return None
+    return {
+        "model": u.get("model"),
+        "giris_token": u.get("input_tokens", 0),
+        "cikis_token": u.get("output_tokens", 0),
+        "sure": u.get("seconds", 0.0),
+        "cagri": u.get("calls", 0),
+        "olculdu": bool(u.get("measured")),
+        "maliyet_usd": u.get("cost_usd"),
+    }
+
+
 def email_detail(e: EmailLog) -> dict:
     return email_row(e) | {
         "gonderen_adres": e.sender_address,
@@ -232,6 +252,7 @@ def email_detail(e: EmailLog) -> dict:
         "varliklar": json.loads(e.entities_json),
         "maskelenen": json.loads(e.pii_masked_json),
         "saglayici": e.provider,
+        "kullanim": _usage_view(e),
         "kaynaklar": [
             {"id": x["id"], "baslik": x["title"], "metin": x.get("text", "")}
             for x in json.loads(e.sources_json or "[]")
@@ -284,6 +305,9 @@ def stats(session: Session) -> dict:
     emails = list(session.scalars(select(EmailLog)))
     today = datetime.now(TZ).date()
     real = [e for e in emails if e.category != "spam"]
+    used = [u for u in (_usage(e) for e in emails) if u.get("calls")]
+    measured = [u for u in used if u.get("measured")]
+    costs = [u["cost_usd"] for u in measured if u.get("cost_usd") is not None]
     return {
         "toplam": len(emails),
         "bugun": sum(1 for e in emails if _as_utc(e.received_at).astimezone(TZ).date() == today),
@@ -292,6 +316,21 @@ def stats(session: Session) -> dict:
         "taslak_bekleyen": sum(1 for e in real if e.draft and e.draft.status == "taslak"),
         "onaylanan_taslak": sum(1 for e in real if e.draft and e.draft.status == "onaylandi"),
         "spam": len(emails) - len(real),
+        "llm": {
+            "olculen_eposta": len(measured),
+            "giris_token_toplam": sum(u["input_tokens"] for u in measured),
+            "cikis_token_toplam": sum(u["output_tokens"] for u in measured),
+            "token_ortalama": round(
+                sum(u["input_tokens"] + u["output_tokens"] for u in measured) / len(measured)
+            )
+            if measured
+            else None,
+            "sure_ortalama": round(sum(u["seconds"] for u in used) / len(used), 2) if used else None,
+            "maliyet_toplam_usd": round(sum(costs), 6) if costs and len(costs) == len(measured) else None,
+            "maliyet_ortalama_usd": round(sum(costs) / len(costs), 6)
+            if costs and len(costs) == len(measured)
+            else None,
+        },
         "son_islenen": (
             max(_as_utc(e.created_at) for e in emails).astimezone(TZ).strftime("%Y-%m-%d %H:%M:%S")
             if emails

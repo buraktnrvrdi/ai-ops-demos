@@ -75,3 +75,10 @@ Yerelde Docker olmadan: `make run-email` (http://localhost:8001/docs).
 - Kapatmak için `RAG_ENABLED=0`; farklı doküman klasörü için `KNOWLEDGE_DIR`.
 - Taslağın dayandığı parçalar (`id`, başlık, metin) `email_log.sources_json` içinde saklanır, API'de `kaynaklar` / `kaynak_sayisi` olarak döner ve panelde gösterilir. Mevcut veritabanlarına sütun açılışta otomatik eklenir.
 - Ölçüm: `make eval-rag` (sonuç: [RAG_EVAL.md](RAG_EVAL.md)).
+
+## Maliyet ve token takibi
+
+Sağlayıcı istemcileri ([shared/usage.py](../shared/usage.py)) her LLM çağrısının token sayısını ve süresini bildirir; analiz bunu e-postaya ekler (`usage`), `email_log.usage_json` içinde saklanır ve API'de `kullanim` (detay) ve `/stats` içindeki `llm` (toplam/ortalama) olarak döner. Mock sağlayıcı token bildirmez, bu durumda "ölçülmedi" gösterilir (uydurma sayı yok).
+
+- Maliyet için fiyatı kendiniz girin: `LLM_PRICE_INPUT_PER_MTOK` ve `LLM_PRICE_OUTPUT_PER_MTOK` (USD / 1 milyon token, güncel fiyatı sağlayıcıdan alın). Girilmezse maliyet "—" olur; ücretsiz katmanda gerçek maliyet 0'dır, girilen fiyat "liste fiyatı eşdeğeri" demektir.
+- Embedding çağrıları ve evrak işleme dahil değildir. `make eval-email` raporu, token ölçülebiliyorsa ortalama token satırını ekler.

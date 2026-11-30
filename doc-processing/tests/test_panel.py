@@ -31,6 +31,11 @@ class FakeEmailClient:
         self.calls = []
         self.draft = "Sayın Ali Veli,\n\nÇözüm adımı: [ONAY GEREKLİ: çözüm].\n\nSaygılarımızla"
         self.status = "taslak"
+        self.usage = {"model": "gemini-x", "giris_token": 1234, "cikis_token": 210, "sure": 1.25, "cagri": 1,
+                      "olculdu": True, "maliyet_usd": None}  # fmt: skip
+        self.llm_stats = {"olculen_eposta": 3, "giris_token_toplam": 3000, "cikis_token_toplam": 600,
+                          "token_ortalama": 1200, "sure_ortalama": 1.4, "maliyet_toplam_usd": None,
+                          "maliyet_ortalama_usd": None}  # fmt: skip
         self.sources = [
             {"id": "iade-ve-hasar#1", "baslik": "İade, Hasar ve Şikayet Politikası — Hasarlı ürün bildirimi",
              "metin": "Hasarlar teslim tarihinden itibaren 7 gün içinde bildirilmelidir. <b>x</b>"},
@@ -41,7 +46,7 @@ class FakeEmailClient:
 
     def stats(self):
         return {"toplam": 3, "bugun": 3, "acil": 1, "insan_gereken": 1, "taslak_bekleyen": 2,
-                "onaylanan_taslak": 0, "spam": 1, "son_islenen": "2026-11-29 10:16:00"}  # fmt: skip
+                "onaylanan_taslak": 0, "spam": 1, "son_islenen": "2026-11-29 10:16:00", "llm": self.llm_stats}  # fmt: skip
 
     def emails(self, **flt):
         self.calls.append(("emails", flt))
@@ -51,7 +56,7 @@ class FakeEmailClient:
         return email(email_id) | {
             "gonderen_adres": "ali@x.example", "ikincil_kategori": "Ödeme / Finans", "dil": "tr",
             "varliklar": {"firma": ["Atlas GmbH"], "urun": [], "miktar": ["200 koli"], "tarih": [], "siparis_no": ["PO-1"]},
-            "maskelenen": {"IBAN": 1}, "saglayici": "mock", "kaynaklar": self.sources,
+            "maskelenen": {"IBAN": 1}, "saglayici": "mock", "kaynaklar": self.sources, "kullanim": self.usage,
             "taslak": {"id": 1, "metin": self.draft, "yer_tutucular": ["çözüm"], "durum": self.status,
                        "durum_etiketi": "Taslak"},
             "ekler": [{"dosya": "fatura.pdf", "belge_id": 7, "durum": "pending_review", "inceleme": True}],
@@ -219,3 +224,35 @@ def test_email_list_shows_source_badge(client, fake):
     html = client.get("/eposta").text
     fake.emails = original
     assert "📚2" in html and html.count("📚") == 1
+
+
+def test_email_detail_shows_llm_usage_without_inventing_cost(client):
+    html = client.get("/eposta/5").text
+    assert "LLM kullanımı" in html and "gemini-x" in html
+    assert "<b>1234</b>" in html and "<b>210</b>" in html and "1.25 sn" in html
+    assert "model fiyatı ayarlanmadı" in html and "$" not in html.split("LLM kullanımı")[1].split("</dl>")[0]
+
+
+def test_email_detail_shows_cost_when_available(client, fake):
+    fake.usage = fake.usage | {"maliyet_usd": 0.00123}
+    assert "$0.00123" in client.get("/eposta/5").text
+
+
+def test_email_detail_marks_unmeasured_tokens(client, fake):
+    fake.usage = fake.usage | {"olculdu": False, "giris_token": 0, "cikis_token": 0}
+    assert "token bildirmiyor" in client.get("/eposta/5").text
+
+
+def test_system_page_summarises_usage(client, fake):
+    html = client.get("/sistem").text
+    assert "LLM kullanımı ve maliyet" in html and "1200" in html and "3000 / 600" in html and "1.4 sn" in html
+    assert "fiyatı ayarlanmadı" in html
+    fake.llm_stats = fake.llm_stats | {"maliyet_toplam_usd": 0.0123, "maliyet_ortalama_usd": 0.0041}
+    html2 = client.get("/sistem").text
+    assert "$0.0123" in html2 and "$0.00410" in html2
+
+
+def test_system_page_without_measured_tokens_explains(client, fake):
+    fake.llm_stats = {"olculen_eposta": 0, "sure_ortalama": 0.4}
+    html = client.get("/sistem").text
+    assert "Henüz token ölçümü yok" in html and "0.4 sn" in html
