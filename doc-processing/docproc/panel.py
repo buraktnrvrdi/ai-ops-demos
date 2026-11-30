@@ -17,6 +17,8 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from shared.limits import get_budget
+
 from . import service
 from .db import PENDING, Document
 from .integrations import EmailAgentClient, ServiceUnavailable, mailpit_info, n8n_ok, send_sample_emails
@@ -157,9 +159,12 @@ def add_panel_routes(
                 "detay": "Gelen kutusunu her dakika işler, her gün 18:00'de özet üretir.",
             },
         ]  # fmt: skip
+        budget = get_budget()
         return render(
             request, "system.html", page="sistem", checks=checks, email_stats=email_stats,
             unread=(mailpit or {}).get("Unread"), notice=notice, settings=settings,
+            budget=budget.status() if budget else None,
+            rate_limit=settings.rate_limit_per_minute, login_limit=settings.login_failures_per_minute,
         )  # fmt: skip
 
     @app.post("/sistem/ornek-epostalar")

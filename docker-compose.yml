@@ -15,6 +15,16 @@ x-python-service: &python-service
     LLM_MODEL: ${LLM_MODEL:-}
     OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    LLM_PRICE_INPUT_PER_MTOK: ${LLM_PRICE_INPUT_PER_MTOK:-}
+    LLM_PRICE_OUTPUT_PER_MTOK: ${LLM_PRICE_OUTPUT_PER_MTOK:-}
+    # Canlı demo koruması (boş = kapalı). İki servis aynı ./data birimini paylaştığı için tek bütçe dosyası kullanır.
+    LLM_DAILY_CALL_LIMIT: ${LLM_DAILY_CALL_LIMIT:-}
+    LLM_DAILY_TOKEN_LIMIT: ${LLM_DAILY_TOKEN_LIMIT:-}
+    LLM_BUDGET_FILE: /app/data/llm_budget.json
+    RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-}
+    LOGIN_FAILURES_PER_MINUTE: ${LOGIN_FAILURES_PER_MINUTE:-10}
+    TRUST_PROXY: ${TRUST_PROXY:-0}
 
 services:
   mailpit:

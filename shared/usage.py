@@ -16,7 +16,7 @@ eşdeğeri" anlamına gelir.
 from __future__ import annotations
 
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -36,6 +36,18 @@ class Usage:
 
 
 _current: ContextVar[Usage | None] = ContextVar("llm_usage", default=None)
+_LISTENERS: list[Callable[[int | None, int | None, float], None]] = []
+
+
+def add_listener(fn: Callable[[int | None, int | None, float], None]) -> None:
+    """Her ``record`` çağrısında bildirilecek bir dinleyici ekler (ör. günlük bütçe); bir kez eklenir."""
+    if fn not in _LISTENERS:
+        _LISTENERS.append(fn)
+
+
+def remove_listener(fn: Callable[[int | None, int | None, float], None]) -> None:
+    if fn in _LISTENERS:
+        _LISTENERS.remove(fn)
 
 
 @contextmanager
@@ -50,6 +62,8 @@ def capture() -> Iterator[Usage]:
 
 def record(input_tokens: int | None, output_tokens: int | None, seconds: float) -> None:
     """Çağrının kullanımını etkin ``capture`` bloğuna ekler. Token ``None`` ise ölçülmemiştir."""
+    for fn in _LISTENERS:
+        fn(input_tokens, output_tokens, seconds)
     usage = _current.get()
     if usage is None:
         return

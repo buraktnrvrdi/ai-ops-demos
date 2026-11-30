@@ -16,6 +16,7 @@ from pydantic import BaseModel
 from sqlalchemy import case, select
 from sqlalchemy.orm import Session
 
+from shared.http_limits import budget_reason, install_http_limits, require_budget
 from shared.llm import LLMClient, get_llm
 
 from . import service
@@ -104,6 +105,17 @@ def create_app(
         response.headers["Referrer-Policy"] = "no-referrer"
         return response
 
+    # Canlı demo sınırları: LLM çağıran yükleme uçları için IP başına hız sınırı (varsayılan kapalı) ve
+    # hatalı şifre/token denemelerine karşı kaba kuvvet koruması (varsayılan dakikada 10 hata).
+    llm_routes = {"/ui/upload", "/documents", "/webhooks/document", "/sistem/ornek-epostalar"}
+    install_http_limits(
+        app,
+        expensive=lambda method, path: path in llm_routes,
+        per_minute=settings.rate_limit_per_minute,
+        login_failures_per_minute=settings.login_failures_per_minute,
+        trust_proxy=settings.trust_proxy,
+    )
+
     def get_doc(session: Session, doc_id: int) -> Document:
         doc = session.get(Document, doc_id)
         if doc is None:
@@ -153,7 +165,7 @@ def create_app(
     def health():
         return {"status": "ok", "llm_provider": llm_client.name}
 
-    @app.post("/documents", status_code=201)
+    @app.post("/documents", status_code=201, dependencies=[Depends(require_budget)])
     def upload_document(
         file: UploadFile = File(...),
         actor: str = Depends(api_auth),
@@ -164,7 +176,7 @@ def create_app(
         )
         return detail(doc)
 
-    @app.post("/webhooks/document", status_code=201)
+    @app.post("/webhooks/document", status_code=201, dependencies=[Depends(require_budget)])
     def webhook_document(
         file: UploadFile = File(...),
         source_ref: str | None = Form(None),
@@ -330,6 +342,8 @@ def create_app(
         actor: str = Depends(ui_auth),
         session: Session = Depends(get_session),
     ):
+        if reason := budget_reason():
+            return _redirect("/belgeler", error=reason)
         try:
             data = read_pdf(file)
         except HTTPException as exc:
