@@ -77,7 +77,12 @@ def _duplicate_checker(session: Session, doc_id: int):
 
 
 def _store_validation(
-    session: Session, doc: Document, raw: Extraction, source_text: str | None = None
+    session: Session,
+    doc: Document,
+    raw: Extraction,
+    source_text: str | None = None,
+    hidden_chars: int = 0,
+    injection_hits: int = 0,
 ) -> ValidatedDocument:
     # source_text yalnızca ilk işlemede vardır; insan düzenlemesinden sonraki yeniden doğrulamada
     # kaynak-metin kontrolü atlanır (alanı zaten bir insan düzeltti), taranmış belge uyarısı kalır.
@@ -86,6 +91,8 @@ def _store_validation(
         is_duplicate=_duplicate_checker(session, doc.id),
         source=doc.source or "text",
         source_text=source_text,
+        hidden_chars=hidden_chars,
+        injection_hits=injection_hits,
     )
     ex = validated.extraction
     doc.raw_json = raw.model_dump_json()
@@ -143,7 +150,9 @@ def ingest_pdf(
         return doc
     doc.source, doc.provider = result.source, result.provider
     doc.processing_seconds = result.seconds
-    validated = _store_validation(session, doc, result.raw, result.text)
+    validated = _store_validation(
+        session, doc, result.raw, result.text, result.hidden_chars, result.injection_hits
+    )
     doc.status = PENDING if validated.needs_review else AUTO_APPROVED
     audit(session, actor, "ingested", doc.id, new=doc.status)
     session.commit()

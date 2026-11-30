@@ -66,6 +66,27 @@ def _squash(text: str) -> str:
     return re.sub(r"\s+", "", stripped.casefold().replace("ı", "i"))  # noktasız ı ayrışmaz
 
 
+def _number_forms(value: float) -> set[str]:
+    """Bir tutarın belgede basılabilecek yaygın yazımları (1,234.50 / 1.234,50 / 1234.50 / tam sayı)."""
+    en = f"{value:,.2f}"
+    forms = {
+        en,
+        en.replace(",", "X").replace(".", ",").replace("X", "."),
+        f"{value:.2f}",
+        f"{value:.2f}".replace(".", ","),
+    }
+    # Küçük tam sayılar ondalıksız aranmaz: "1" metinde her yerde ("INV-1") eşleşirdi.
+    # Ondalıksız basılmış küçük bir tutar bu yüzden incelemeye düşer (güvenli taraf).
+    if float(value).is_integer() and value >= 100:
+        i = int(value)
+        forms |= {str(i), f"{i:,}", f"{i:,}".replace(",", ".")}
+    return forms
+
+
+def _number_in_text(value: float, text: str) -> bool:
+    return any(re.search(rf"(?<![\d.,]){re.escape(f)}(?!\d)", text) for f in _number_forms(value))
+
+
 def _parse_iso(value: str | None) -> date | None:
     try:
         return date.fromisoformat(value) if value else None
@@ -86,6 +107,8 @@ def validate(
     threshold: float = REVIEW_THRESHOLD,
     source: str = "text",
     source_text: str | None = None,
+    hidden_chars: int = 0,
+    injection_hits: int = 0,
 ) -> ValidatedDocument:
     ex = extraction.model_copy(deep=True)
     today = today or date.today()
@@ -191,6 +214,22 @@ def validate(
     if pk is not None and (pk <= 0 or abs(pk - round(pk)) > 1e-9):
         issue("invalid_package_count", ["package_count"], "Koli sayısı pozitif tam sayı olmalı.")
 
+    # -- prompt injection belirtileri: gizli metin ve modele hitap eden talimatlar --------------------
+    if hidden_chars:
+        issue(
+            "hidden_text",
+            ["document_number"],
+            f"Metin katmanında sayfada görünmeyen {hidden_chars} karakter var (beyaz, çok küçük veya sayfa "
+            "dışı yazı). Model bu metni görmedi; belgeyi gözle ve dosya olarak kontrol edin.",
+        )
+    if injection_hits:
+        issue(
+            "possible_injection",
+            ["document_number"],
+            f"Belgede yapay zekâya hitap eden {injection_hits} talimat benzeri ifade bulundu ve çıkarıldı. "
+            "Çıkarılan değerleri belgeyle karşılaştırın.",
+        )
+
     # -- kaynak güvencesi -------------------------------------------------------------------
     # Metin katmanlı PDF: çıkarılan değer belgenin metninde gerçekten geçmeli. Taranmış PDF'te
     # karşılaştıracak metin yoktur; modelin görüntüden okuduğu serbest metin doğrulanamaz.
@@ -215,6 +254,16 @@ def validate(
         haystack = _squash(source_text)
         checks = [(n, getattr(ex, n).value) for n in GROUNDED_FIELDS]
         checks += [(f"items[{i}].description", it.description.value) for i, it in enumerate(ex.items)]
+        # Tutarlar: model bir talimata uyup değiştirdiyse (ör. toplam 1,00) belgenin metninde bulunmaz.
+        money = [(n, getattr(ex, n).value) for n in ("subtotal", "vat_amount", "total_amount")]
+        money += [(f"items[{i}].total", it.total.value) for i, it in enumerate(ex.items)]
+        for field, value in money:
+            if value is not None and not _number_in_text(value, source_text):
+                issue(
+                    "not_in_source",
+                    [field],
+                    "Tutar belgenin metninde bulunamadı; model değeri değiştirmiş olabilir.",
+                )
         for field, value in checks:
             if value and _squash(value) not in haystack:
                 issue(

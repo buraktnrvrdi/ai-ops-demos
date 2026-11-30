@@ -21,7 +21,9 @@ class ProcessResult:
     source: str  # "text" | "vision"
     provider: str
     seconds: float
-    text: str = ""  # kaynak PDF metni (kaynak doğrulaması için; veritabanına yazılmaz)
+    text: str = ""  # kaynak PDF'in görünen metni (kaynak doğrulaması için; veritabanına yazılmaz)
+    hidden_chars: int = 0
+    injection_hits: int = 0
 
 
 def process_document(
@@ -37,6 +39,8 @@ def process_document(
         is_duplicate=is_duplicate,
         source=result.source,
         source_text=result.text,
+        hidden_chars=result.hidden_chars,
+        injection_hits=result.injection_hits,
     )
     return ProcessResult(
         raw=result.extraction,
@@ -45,4 +49,6 @@ def process_document(
         provider=result.provider,
         seconds=round(time.perf_counter() - started, 3),
         text=result.text,
+        hidden_chars=result.hidden_chars,
+        injection_hits=result.injection_hits,
     )

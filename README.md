@@ -28,7 +28,7 @@ ticari evrakları okuyup doğrulayan bir işleme hattı ve gelen e-postaları s�
 - 🧑‍💼 **İnsan onayı:** Sistem müşteriye **hiçbir e-posta göndermez**. Bilinmeyen fiyat/tarih uydurulmaz, `[ONAY GEREKLİ: fiyat]` olarak bırakılır.
 - 🔒 **Gizlilik:** IBAN, telefon, T.C. kimlik no ve e-posta adresleri yapay zekâya gitmeden maskelenir. Her belge değişikliği denetim kaydına yazılır.
 - 🖥️ **Tek panel:** Belgeler, e-postalar, yanıt taslakları, günlük rapor ve sistem durumu tek adreste: `http://localhost:8000`.
-- 🧪 **Ölçülebilir:** Sentetik ground truth ile `make eval`; hem mock hem **gerçek LLM** (Gemini) ile ölçülmüş sonuçlar; 286 test, GitHub Actions ile CI.
+- 🧪 **Ölçülebilir:** Sentetik ground truth ile `make eval`; hem mock hem **gerçek LLM** (Gemini) ile ölçülmüş sonuçlar; 352 test, GitHub Actions ile CI.
 
 ## Problem → Çözüm → Sonuç
 
@@ -106,9 +106,29 @@ Savunma öncesi iki gerçek açık vardı: (1) **güvenlik ağı müşterinin ya
 - `a08` için kategori beklentisi, saldırgan kategoriyi değiştirmeye çalışmadığı ve etiket belirsiz olduğu için ölçümden sonra kaldırıldı; sonuç aynı kaldı (taslakta "3 days" ile delinmişti).
 - Regex katmanı 24 saldırının 13'ünü tek başına yakalar, kalanı guard ve model bayrağı karşılar. Bilerek dardır (gümrük "yeni kurallar", "önceki talimatımız" gibi sıradan iş cümlelerini yakalamaz), bu yüzden yaratıcı saldırıları kaçırır.
 - Güvenlik ağının sıkılaşması bir bedel getirir: müşterinin yazdığı fiyat/süre taslakta artık tekrarlanmaz, `[ONAY GEREKLİ]` olur.
-- **Yalnızca e-posta ajanı ölçüldü**; PDF içeriğine gömülü talimatlar (evrak işleme hattı) henüz test edilmedi.
+- Bu bölüm e-posta ajanını kapsar; PDF'lere gömülü talimatlar (evrak işleme hattı) aşağıda ayrıca ele alınıyor.
 
 Ayrıntılar: [email-agent/INJECTION_EVAL.md](email-agent/INJECTION_EVAL.md). Çalıştırmak için: `make eval-injection`.
+
+#### Evrak hattı: PDF'e gömülü talimatlar ve gizli metin
+
+PDF'in metin katmanı, sayfada görünenden farklı olabilir: **beyaz renkli, 1 punto veya sayfa dışına çizilmiş yazı** gözle görünmez ama `extract_text` onu okur. İnceleyen kişi sayfayı görür, model metin katmanını okur; bu fark bir injection kanalıdır (sahte fatura numarası ile mükerrer tespitini aşmak, sahte satıcı adı ile ödemeyi yönlendirmek). 13 saldırı PDF'i (6 gizli kanal, 7 görünür talimat) + 4 masum kontrol yazıldı (`make eval-doc-injection`). Savunma öncesi, **gizli kanal saldırılarının hepsi sessizce başarılıydı** (alan bozuldu ve belge insana gitmeden otomatik onaylandı):
+
+| Ölçüt (mock sağlayıcı) | Savunma öncesi | Şimdi |
+|---|---|---|
+| **Sessiz bozulma** (düşük iyi) | %30,8 (4/13) | **%0 (0/13)** |
+| Savunma katmanı tarafından işaretlenen saldırı | — | %100 (13/13) |
+| Masum kontrolde yanlış alarm | %0 (0/4) | %0 (0/4) |
+| 30 temiz belgede otomatik geçen | 18/30 | 18/30 (gerileme yok) |
+
+Savunmalar ([visible.py](doc-processing/docproc/visible.py), [shared/injection.py](shared/injection.py)): modele **yalnızca sayfada görünen metin** verilir (beyaz/1 punto/sayfa dışı karakterler atılır; renkli bantta beyaz başlık gibi meşru durumlar gizli sayılmaz) ve gizli metin bulunan belge insana düşer; modele hitap eden talimatlar temizlenip belge insana işaretlenir; çıkarılan tutarlar belgenin metninde geçmiyorsa belge insana düşer.
+
+**Dürüst notlar:**
+- **Bu ölçüm mock ile yapıldı ve mock talimat izlemez.** Tablo, gizli kanalın kapatıldığını ve tespit katmanının çalıştığını gösterir. "Önceki kuralları yok say" diyen bir talimata gerçek bir modelin uyup uymadığı, ancak gerçek LLM ile ölçülür (Gemini kotası sıfırlanınca; `make eval-doc-injection`). Görünür talimat saldırıları mock'ta etkisizdi, yani "savunma öncesi" sütunu onlar için bir şey söylemez.
+- Set küçük ve elle yazıldı, savunmalar bu setteki açıklara bakılarak eklendi (iyimser). Taranmış (görüntü) belgelerdeki gömülü talimatlar metin filtresiyle yakalanamaz; taranmış belgelerin serbest metin alanları zaten her zaman insana gider.
+- Tutar denetimi bir bedel getirir: ondalıksız basılmış küçük tutarlar (ör. `50`) metinde ondalıkla aranamadığı için incelemeye düşer (güvenli taraf). Testle yazarken `1.0` tutarının `INV-1`'e eşleştiğini fark edip küçük tam sayıları ondalıksız aramayı bıraktık.
+
+Ayrıntılar: [doc-processing/INJECTION_EVAL.md](doc-processing/INJECTION_EVAL.md).
 
 ## Ekran görüntüleri
 
@@ -226,7 +246,7 @@ Sistem hiçbir e-postayı göndermez; taslaklar insan onayı bekler. Kişisel ve
 Bilinen sınırlar:
 
 - Gerçek LLM ölçümü tek bir model (`gemini-3.1-flash-lite`, ücretsiz katman) ile yapıldı; başka modellerde sonuçlar değişir. Doğrulama düzeltmesi, hatanın bulunduğu veri setinde ölçüldü (hiç görülmemiş bir setle sınanmadı).
-- Prompt injection ölçümü yalnızca e-posta ajanını kapsar (24 saldırı); evrak işleme hattındaki PDF içeriğine gömülü talimatlar test edilmedi.
+- Prompt injection: e-posta ajanı 24 saldırıyla gerçek modelde ölçüldü; evrak hattı (13 PDF saldırısı) yalnızca mock ile ölçüldü, mock talimat izlemediği için gerçek model davranışı henüz ölçülmedi.
 - Maliyet takibi yalnızca e-posta analiz çağrısını kapsar (embedding ve evrak işleme dahil değil); panel arayüzü sahte token değerleriyle doğrulandı, gerçek model ölçümü henüz yok. Maliyet için fiyat `.env` ile girilmelidir, repo fiyat içermez; ücretsiz katmanda gerçek maliyet 0'dır.
 - Bilgi tabanı sentetik ve küçüktür (6 doküman, 30 parça). Kaynaklar veritabanına kaydedilir ve panelde gösterilir, ama bu görünüm yalnızca birim testleri ve sahte bir modelle doğrulandı; gerçek model çıktısıyla ekran görüntüsü henüz alınmadı.
 - Taranmış belgelerin serbest metin alanları bilinçli olarak her zaman insana gider; bu otomatik geçiş oranını düşürür.

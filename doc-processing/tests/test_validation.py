@@ -189,8 +189,9 @@ def test_validation_does_not_mutate_input():
 # -- kaynak güvencesi: taranmış belge ve metin katmanı -----------------------------------------
 SOURCE = (
     "Exporter: Polska Mleczarnia Sp. z o.o.\nImporter: Marmara Gıda İthalat A.Ş.\n"
-    "No INV-1 DE999000111 9990001001 From Hamburg To Mersin\n1 Olive oil 10 pcs"
-)
+    "No INV-1 DE999000111 9990001001 From Hamburg To Mersin\n1 Olive oil 10 pcs 5.00 50.00\n"
+    "2 Olive oil 20 pcs 2.50 50.00\nSubtotal 100.00 VAT 19.00 Total 119.00"
+)  # tutarlar da metinde geçmeli: tutarlar artık kaynak metne karşı denetlenir
 
 
 def test_text_source_value_present_in_text_passes():
