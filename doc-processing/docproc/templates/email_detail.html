@@ -56,11 +56,11 @@
 
     {% if e.ekler %}
     <div class="rounded-lg bg-white p-4 shadow-sm">
-      <h2 class="mb-3 text-sm font-semibold text-slate-600">Ekler → Belgeler</h2>
+      <h2 class="mb-3 text-sm font-semibold text-slate-600">E-posta ekleri</h2>
       <ul class="space-y-2 text-sm">
         {% for a in e.ekler %}
         <li>📎 {{ a.dosya }} →
-          {% if a.belge_id %}<a href="/ui/documents/{{ a.belge_id }}" class="text-blue-700 underline">Belge #{{ a.belge_id }}</a>
+          {% if a.belge_id %}<a href="/ui/documents/{{ a.belge_id }}" class="text-blue-700 underline">{{ 'Ekli faturayı aç' if a.belge_id in invoice_ids else 'Ekli belgeyi aç' }}</a>
           <span class="text-slate-500">({{ 'inceleme bekliyor' if a.inceleme else a.durum }})</span>{% else %}<span class="text-slate-500">işlenmedi</span>{% endif %}
         </li>
         {% endfor %}

@@ -193,15 +193,24 @@ def test_seed_refuses_non_local_smtp(tmp_path):
         send_sample_emails(s)
 
 
-def test_document_from_email_links_back(client, corpus):
+def test_document_from_email_links_back(client, corpus, fake, monkeypatch):
     out, docs = corpus
-    pdf = (out / "documents" / f"{docs[1].stem}.pdf").read_bytes()
+    invoice = next(doc for doc in docs if doc.doc_type == "commercial_invoice")
+    pdf = (out / "documents" / f"{invoice.stem}.pdf").read_bytes()
     r = client.post(
         "/webhooks/document", headers=AUTH, data={"source_ref": "email:12"},
         files={"file": ("ek.pdf", pdf, "application/pdf")},
     )  # fmt: skip
-    html = client.get(f"/ui/documents/{r.json()['id']}").text
-    assert 'href="/eposta/12"' in html and "geldiği e-posta" in html
+    assert r.status_code == 201
+    document_id = r.json()["id"]
+    detail = fake.email(12)
+    detail["ekler"][0]["belge_id"] = document_id
+    monkeypatch.setattr(fake, "email", lambda email_id: detail)
+
+    html = client.get("/eposta/12").text
+    assert f'href="/ui/documents/{document_id}"' in html and "Ekli faturayı aç" in html
+    html = client.get(f"/ui/documents/{document_id}").text
+    assert 'href="/eposta/12"' in html and "Kaynak e-postayı aç" in html
 
 
 def test_email_detail_shows_sources_with_text_and_escapes(client):

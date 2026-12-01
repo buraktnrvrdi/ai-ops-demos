@@ -22,6 +22,7 @@ from shared.limits import get_budget
 from . import service
 from .db import PENDING, Document
 from .integrations import EmailAgentClient, ServiceUnavailable, mailpit_info, n8n_ok, send_sample_emails
+from .schemas import DocType
 from .settings import Settings
 
 TZ = ZoneInfo("Europe/Istanbul")
@@ -108,9 +109,28 @@ def add_panel_routes(
         )  # fmt: skip
 
     @app.get("/eposta/{email_id}")
-    def email_detail(request: Request, email_id: int, notice: str | None = None, _: str = Depends(ui_auth)):
+    def email_detail(
+        request: Request,
+        email_id: int,
+        notice: str | None = None,
+        _: str = Depends(ui_auth),
+        session: Session = Depends(get_session),
+    ):
         email, error = try_call(email_client.email, email_id)
-        return render(request, "email_detail.html", page="eposta", e=email, error=error, notice=notice)
+        attachments = (email or {}).get("ekler", [])
+        document_ids = {item["belge_id"] for item in attachments if item["belge_id"]}
+        invoice_ids = set()
+        if document_ids:
+            invoice_ids = set(session.scalars(
+                select(Document.id).where(
+                    Document.id.in_(document_ids),
+                    Document.doc_type.in_((DocType.COMMERCIAL_INVOICE, DocType.PROFORMA_INVOICE)),
+                )
+            ))
+        return render(
+            request, "email_detail.html", page="eposta", e=email, error=error, notice=notice,
+            invoice_ids=invoice_ids,
+        )  # fmt: skip
 
     @app.post("/eposta/{email_id}/taslak")
     def save_draft(email_id: int, metin: str = Form(...), _: str = Depends(ui_auth)):

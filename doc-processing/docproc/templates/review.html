@@ -11,9 +11,12 @@
     <p class="text-sm text-slate-500">
       {{ status_label }} · kaynak: {{ doc.source or '—' }} · sağlayıcı: {{ doc.provider or '—' }}
       {% if doc.overall_confidence is not none %}· genel güven: %{{ (doc.overall_confidence * 100) | round(0) | int }}{% endif %}
-      {% if email_id %}· <a href="/eposta/{{ email_id }}" class="text-blue-700 underline">geldiği e-posta</a>{% elif doc.source_ref %}· kaynak: {{ doc.source_ref }}{% endif %}
+      {% if doc.source_ref and not email_id %}· kaynak: {{ doc.source_ref }}{% endif %}
     </p>
   </div>
+  {% if email_id %}
+  <a href="/eposta/{{ email_id }}" class="rounded border border-blue-200 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50">Kaynak e-postayı aç</a>
+  {% endif %}
 </div>
 
 {% if notice %}<p class="mb-4 rounded bg-blue-50 p-3 text-sm text-blue-800">{{ notice }}</p>{% endif %}
