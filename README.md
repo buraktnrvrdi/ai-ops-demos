@@ -2,17 +2,16 @@
 
 # Operasyon Paneli — Yapay Zekâ ile Evrak ve E-posta Otomasyonu
 
-**Dış ticaret, FMCG ve lojistik ekipleri için iki çalışan yapay zekâ sistemi:**
-ticari evrakları okuyup doğrulayan bir işleme hattı ve gelen e-postaları sınıflandırıp yanıt taslağı hazırlayan bir n8n ajanı.
-
-![CI](https://github.com/buraktnrvrdi/ai-ops-demos/actions/workflows/ci.yml/badge.svg)
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
-![n8n](https://img.shields.io/badge/n8n-EA4B71?logo=n8n&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
-![Lisans](https://img.shields.io/badge/lisans-MIT-green)
+**İthalat ekipleri için gelen e-postaları ve fatura eklerini inceleme paneli.**
+Hangi faturanın kurallardan geçtiğini, hangisinin kontrol beklediğini ve hangi e-postaya yanıt taslağı hazırlandığını tek yerden gösterir.
 
 </div>
+
+## Örnek bir iş günü
+
+Bir tedarikçi e-postayla PDF fatura gönderir. Panel e-postayı sınıflandırır ve ekli faturadan numara, tarih ve tutar gibi alanları çıkarır. Fatura kontrollerden geçerse otomatik onaylanır. Örneğin satır tutarları genel toplamı karşılamıyorsa belge incelemeye düşer. E-posta için hazırlanan taslağı ekip kontrol eder ve gönderimi kendisi yapar.
+
+**Demoda bu akışı görmek için** [yerel paneli çalıştırın](#hızlı-başlangıç) ve ana ekrandaki **Örnek faturayı incele** düğmesine basın. Tedarikçi e-postasında **Ekli faturayı aç** bağlantısıyla toplam uyuşmazlığını görün. **Kaynak e-postayı aç** bağlantısıyla geri dönüp **Yanıt taslağı** bölümüne bakın. Tek faturalık demo için Mailpit ve n8n gerekmez.
 
 ![Genel bakış](docs/ekran-goruntuleri/00-genel-bakis.png)
 
@@ -202,10 +201,11 @@ make up
 
 Ardından **http://localhost:8000** adresini açın ve `.env` içindeki `API_TOKEN` ile giriş yapın (varsayılan: `change-me`).
 
-1. **Sistem ve demo** sekmesinde **"60 örnek e-postayı gönder"** düğmesine basın.
-2. 1-3 dakika içinde **E-postalar** dolar. Bir e-postayı açın, yanıt taslağını düzenleyip onaylayın.
-3. E-postalardaki PDF faturalar **Belgeler** sekmesine düşer. Hatalı olanları düzeltip onaylayın; Excel'e aktarın.
-4. **Günlük özet** sekmesinde günün raporunu görün.
+1. Ana ekrandan **Örnek faturayı incele** düğmesine basın.
+2. E-postada **Ekli faturayı aç** bağlantısına tıklayın. **Doğrulama sorunları** bölümünde kalemlerin toplamıyla faturadaki ara toplamı karşılaştırın.
+3. **Kaynak e-postayı aç** bağlantısıyla dönüp yanıt taslağını inceleyin.
+
+60 e-postalık toplu akışa **Sistem ve demo** sayfasından ulaşabilirsiniz.
 
 Kapatmak için: `make down`. Gerçek bir yapay zekâ modeli için `.env` içinde `LLM_PROVIDER` ve ilgili anahtarı ayarlayın: `openai` (`OPENAI_API_KEY`), `anthropic` (`ANTHROPIC_API_KEY`), `gemini` (`GEMINI_API_KEY`, ücretsiz katmanı var) veya `ollama` (yerel, anahtar gerekmez).
 
@@ -266,6 +266,14 @@ flowchart LR
 | **E-posta ajanı** | Gelen kutusu → maskeleme → kategori, öncelik, özet, varlıklar, taslak yanıt → kayıt → PDF ekleri evrak işlemeye → günlük rapor | [email-agent/README.md](email-agent/README.md) |
 
 ## Teknoloji
+
+![CI](https://github.com/buraktnrvrdi/ai-ops-demos/actions/workflows/ci.yml/badge.svg)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![n8n](https://img.shields.io/badge/n8n-EA4B71?logo=n8n&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+![Lisans](https://img.shields.io/badge/lisans-MIT-green)
+
 
 Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2 (SQLite / PostgreSQL uyumlu) · Jinja2 + Tailwind · pdfplumber · pypdfium2 · openpyxl · OpenAI / Anthropic / Gemini / Ollama (yapılandırılmış çıktı) · n8n · Mailpit · Docker Compose · pytest · ruff · GitHub Actions
 

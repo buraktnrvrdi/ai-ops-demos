@@ -124,7 +124,7 @@ def test_single_navigation_on_every_page(client):
 def test_overview_shows_documents_and_emails(client):
     html = client.get("/").text
     assert "İnceleme bekleyen" in html and "Acil" in html and "Konu 1" in html
-    assert "Nasıl çalışıyor?" in html
+    assert 'action="/demo/fatura"' in html
 
 
 def test_overview_survives_email_service_outage(make_client):
@@ -178,7 +178,7 @@ def test_system_page_reports_services(client, monkeypatch):
     monkeypatch.setattr(panel, "n8n_ok", lambda s: False)
     html = client.get("/sistem").text
     assert "60 e-posta, 5 okunmamış" in html and "n8n (otomasyon) — ulaşılamıyor" in html
-    assert "E-posta analiz servisi — çalışıyor" in html and "60 örnek e-postayı gönder" in html
+    assert "E-posta analiz servisi — çalışıyor" in html and "Örnek e-postaları yükle" in html
 
 
 def test_seed_button(client, monkeypatch):

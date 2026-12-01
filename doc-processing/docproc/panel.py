@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import datetime
+from threading import Lock
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
@@ -19,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from shared.limits import get_budget
 
-from . import service
+from . import service, walkthrough
 from .db import PENDING, Document
 from .integrations import EmailAgentClient, ServiceUnavailable, mailpit_info, n8n_ok, send_sample_emails
 from .schemas import DocType
@@ -52,6 +53,8 @@ def add_panel_routes(
     get_session: Callable,
     email_client: EmailAgentClient,
 ) -> None:
+    demo_lock = Lock()
+
     def render(request: Request, name: str, **ctx):
         return templates.TemplateResponse(request, name, ctx)
 
@@ -186,6 +189,18 @@ def add_panel_routes(
             budget=budget.status() if budget else None,
             rate_limit=settings.rate_limit_per_minute, login_limit=settings.login_failures_per_minute,
         )  # fmt: skip
+
+    @app.post("/demo/fatura")
+    def invoice_demo(_: str = Depends(ui_auth), session: Session = Depends(get_session)):
+        with demo_lock:
+            try:
+                email_id = walkthrough.open_invoice_demo(session, settings, email_client)
+            except ServiceUnavailable as exc:
+                return _go("/sistem", notice=str(exc))
+        return _go(
+            f"/eposta/{email_id}",
+            notice="Örnek tedarikçi e-postası. Ekli faturayı açıp toplam kontrolüne bakın, ardından yanıt taslağına dönün.",
+        )
 
     @app.post("/sistem/ornek-epostalar")
     def seed(_: str = Depends(ui_auth)):

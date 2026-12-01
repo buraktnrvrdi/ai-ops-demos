@@ -21,16 +21,21 @@
     {% endif %}
   </section>
 
-  <section class="rounded-lg bg-white p-5 shadow-sm">
-    <h2 class="mb-3 font-semibold">Demoyu dene</h2>
+  <section id="ornek-akis" class="rounded-lg bg-white p-5 shadow-sm">
+    <h2 class="mb-2 font-semibold">Tek faturalık demo</h2>
+    <p class="mb-3 text-sm text-slate-600">Tedarikçi e-postasını açın, ekli faturadaki toplam uyuşmazlığını inceleyin ve yanıt taslağına dönün.</p>
+    <form method="post" action="/demo/fatura">
+      <button class="rounded bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-700">Örnek faturayı incele</button>
+    </form>
+    <h3 class="mb-2 mt-6 font-semibold">Toplu e-posta demosu</h3>
+    <p class="mb-3 text-sm text-slate-600">Bir tedarikçi e-postasının, PDF ekinin ve yanıt taslağının panelde nerede göründüğünü takip edin.</p>
     <ol class="mb-4 list-decimal space-y-2 pl-5 text-sm text-slate-700">
-      <li>Aşağıdaki düğmeyle 60 örnek e-postayı test gelen kutusuna gönderin (4'ü PDF fatura ekli).</li>
-      <li>n8n gelen kutusunu her dakika kontrol eder; 1-3 dakika içinde <a href="/eposta" class="text-blue-700 underline">E-postalar</a> sayfası dolar.</li>
-      <li>Ekli faturalar <a href="/belgeler" class="text-blue-700 underline">Belgeler</a> sayfasına düşer; bir e-postayı açıp yanıt taslağını düzenleyip onaylayın.</li>
-      <li><a href="/ozet" class="text-blue-700 underline">Günlük özet</a> sayfasında günün raporunu görün.</li>
+      <li>Örnek e-postaları yükleyin. 60 örneğin 4'ünde PDF fatura eki vardır.</li>
+      <li>Yaklaşık 1–3 dakika sonra <a href="/eposta" class="text-blue-700 underline">E-postalar</a> bölümünden bir e-posta açın ve varsa yanıt taslağına bakın.</li>
+      <li><a href="/belgeler" class="text-blue-700 underline">Belgeler</a> bölümünde işlenen PDF'leri ve varsa inceleme bekleyen faturaları açın.</li>
     </ol>
     <form method="post" action="/sistem/ornek-epostalar" onsubmit="return confirm('Test gelen kutusu temizlenip 60 örnek e-posta gönderilecek. Devam edilsin mi?')">
-      <button class="rounded bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-700">60 örnek e-postayı gönder</button>
+      <button class="rounded bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-700">Örnek e-postaları yükle</button>
     </form>
     <p class="mt-2 text-xs text-slate-500">E-postalar yalnızca yerel test sunucusuna (Mailpit) gider; dışarı hiçbir e-posta çıkmaz. Belgeler için Belgeler sayfasından PDF yükleyebilirsiniz.</p>
   </section>

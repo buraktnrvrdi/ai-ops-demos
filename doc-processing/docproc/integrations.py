@@ -67,6 +67,12 @@ class EmailAgentClient:
     def email(self, email_id: int) -> dict:
         return self._json("GET", f"/emails/{email_id}")
 
+    def process_email(self, payload: dict) -> dict:
+        return self._json("POST", "/emails/process", payload)
+
+    def link_attachment(self, email_id: int, payload: dict) -> dict:
+        return self._json("POST", f"/emails/{email_id}/attachments", payload)
+
     def update_draft(self, email_id: int, body: str) -> dict:
         return self._json("PATCH", f"/emails/{email_id}/draft", {"body": body})
 

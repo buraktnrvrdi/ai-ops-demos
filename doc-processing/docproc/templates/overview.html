@@ -1,8 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Genel bakış{% endblock %}
 {% block content %}
-<h1 class="mb-1 text-xl font-semibold">Genel bakış</h1>
-<p class="mb-6 text-sm text-slate-500">Bugün ilgilenmeniz gereken her şey tek sayfada. Sistem müşterilere hiçbir e-posta göndermez; yanıtlar taslak olarak sizi bekler.</p>
+<section class="mb-6 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+  <h1 class="mb-2 text-xl font-semibold">Gelen e-postalar ve fatura kontrolü</h1>
+  <p class="mb-4 max-w-2xl text-sm text-slate-600">Ekli faturaları kontrol edin, inceleme gerektiren belgeleri bulun ve hazırlanan yanıt taslaklarını gözden geçirin.</p>
+  <form method="post" action="/demo/fatura">
+    <button class="rounded bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-700">Örnek faturayı incele</button>
+  </form>
+</section>
 
 <div class="grid gap-6 lg:grid-cols-2">
   <section class="rounded-lg bg-white p-5 shadow-sm">
@@ -53,12 +58,4 @@
   </section>
 </div>
 
-<section class="mt-6 rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-600 shadow-sm">
-  <h2 class="mb-2 font-semibold text-slate-800">Nasıl çalışıyor?</h2>
-  <ol class="list-decimal space-y-1 pl-5">
-    <li><b>Belgeler:</b> PDF yüklenir veya e-posta ekinden gelir; yapay zekâ alanları okur, kurallar kontrol eder. Sorunsuz olanlar otomatik onaylanır, şüpheliler incelemenize düşer.</li>
-    <li><b>E-postalar:</b> Gelen kutusu her dakika taranır; her e-posta sınıflandırılır, özetlenir ve gönderenin dilinde bir yanıt taslağı hazırlanır. Taslağı düzenleyip onaylarsınız, gönderimi siz yaparsınız.</li>
-    <li><b>Günlük özet:</b> Her akşam 18:00'de günün raporu hazırlanır; istediğiniz an <a href="/ozet" class="text-blue-700 underline">Günlük özet</a> sayfasından görebilirsiniz.</li>
-  </ol>
-</section>
 {% endblock %}
