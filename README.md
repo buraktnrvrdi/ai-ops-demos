@@ -5,6 +5,13 @@
 **İthalat ekipleri için gelen e-postaları ve fatura eklerini inceleme paneli.**
 Hangi faturanın kurallardan geçtiğini, hangisinin kontrol beklediğini ve hangi e-postaya yanıt taslağı hazırlandığını tek yerden gösterir.
 
+![CI](https://github.com/buraktnrvrdi/ai-ops-demos/actions/workflows/ci.yml/badge.svg)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![n8n](https://img.shields.io/badge/n8n-EA4B71?logo=n8n&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+![Lisans](https://img.shields.io/badge/lisans-MIT-green)
+
 </div>
 
 ## Örnek bir iş günü
@@ -266,14 +273,6 @@ flowchart LR
 | **E-posta ajanı** | Gelen kutusu → maskeleme → kategori, öncelik, özet, varlıklar, taslak yanıt → kayıt → PDF ekleri evrak işlemeye → günlük rapor | [email-agent/README.md](email-agent/README.md) |
 
 ## Teknoloji
-
-![CI](https://github.com/buraktnrvrdi/ai-ops-demos/actions/workflows/ci.yml/badge.svg)
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
-![n8n](https://img.shields.io/badge/n8n-EA4B71?logo=n8n&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
-![Lisans](https://img.shields.io/badge/lisans-MIT-green)
-
 
 Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2 (SQLite / PostgreSQL uyumlu) · Jinja2 + Tailwind · pdfplumber · pypdfium2 · openpyxl · OpenAI / Anthropic / Gemini / Ollama (yapılandırılmış çıktı) · n8n · Mailpit · Docker Compose · pytest · ruff · GitHub Actions
 
