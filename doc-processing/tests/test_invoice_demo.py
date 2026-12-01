@@ -12,20 +12,27 @@ from shared.llm import get_llm
 
 def test_invoice_demo_opens_one_linked_email_and_invoice(tmp_path, monkeypatch):
     token = "demo-test"
-    email_service = TestClient(create_email_app(
-        llm=get_llm("mock"),
-        settings=EmailSettings(token, f"sqlite:///{tmp_path / 'email.db'}", tmp_path / "drafts"),
-    ))
+    email_service = TestClient(
+        create_email_app(
+            llm=get_llm("mock"),
+            settings=EmailSettings(token, f"sqlite:///{tmp_path / 'email.db'}", tmp_path / "drafts"),
+        )
+    )
 
     def request_email_service(method, url, token=None, body=None):
         path = url.removeprefix("http://email-agent")
-        response = email_service.request(method, path, headers={"Authorization": f"Bearer {token}"}, json=body)
+        response = email_service.request(
+            method, path, headers={"Authorization": f"Bearer {token}"}, json=body
+        )
         assert response.is_success, response.text
         return response.content
 
     monkeypatch.setattr(integrations, "_request", request_email_service)
     settings = Settings(
-        f"sqlite:///{tmp_path / 'panel.db'}", tmp_path / "uploads", token, email_agent_url="http://email-agent",
+        f"sqlite:///{tmp_path / 'panel.db'}",
+        tmp_path / "uploads",
+        token,
+        email_agent_url="http://email-agent",
     )
     panel = TestClient(create_app(settings, llm=get_llm("mock")))
     panel.post("/login", data={"token": token})
@@ -45,7 +52,9 @@ def test_invoice_demo_opens_one_linked_email_and_invoice(tmp_path, monkeypatch):
     assert "Kalem toplamı" in invoice.text and "uyuşmuyor." in invoice.text
     assert f'href="{email_url}"' in invoice.text and "Kaynak e-postayı aç" in invoice.text
 
-    assert panel.post("/demo/fatura", follow_redirects=False).headers["location"] == result.headers["location"]
+    assert (
+        panel.post("/demo/fatura", follow_redirects=False).headers["location"] == result.headers["location"]
+    )
     assert re.findall(r'href="(/ui/documents/\d+)"', panel.get(email_url).text) == links
     assert len(list((tmp_path / "uploads").glob("*.pdf"))) == 1
     assert len(list((tmp_path / "drafts").glob("*.eml"))) == 1

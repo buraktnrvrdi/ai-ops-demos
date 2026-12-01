@@ -124,12 +124,14 @@ def add_panel_routes(
         document_ids = {item["belge_id"] for item in attachments if item["belge_id"]}
         invoice_ids = set()
         if document_ids:
-            invoice_ids = set(session.scalars(
-                select(Document.id).where(
-                    Document.id.in_(document_ids),
-                    Document.doc_type.in_((DocType.COMMERCIAL_INVOICE, DocType.PROFORMA_INVOICE)),
+            invoice_ids = set(
+                session.scalars(
+                    select(Document.id).where(
+                        Document.id.in_(document_ids),
+                        Document.doc_type.in_((DocType.COMMERCIAL_INVOICE, DocType.PROFORMA_INVOICE)),
+                    )
                 )
-            ))
+            )
         return render(
             request, "email_detail.html", page="eposta", e=email, error=error, notice=notice,
             invoice_ids=invoice_ids,

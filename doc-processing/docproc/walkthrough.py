@@ -37,9 +37,10 @@ def open_invoice_demo(session: Session, settings: Settings, email_client: EmailA
     email_id = email_client.process_email(SAMPLE_EMAIL)["email_id"]
     source = f"email:{email_id}"
     doc = session.scalar(
-        select(Document).where(
-            Document.source_ref == source, Document.filename == FILENAME, Document.status != FAILED
-        ).order_by(Document.id).limit(1)
+        select(Document)
+        .where(Document.source_ref == source, Document.filename == FILENAME, Document.status != FAILED)
+        .order_by(Document.id)
+        .limit(1)
     )
     if doc is None:
         # Sabit örneğin sonucu, seçili belge modeli ve API kotasından bağımsızdır.
@@ -48,10 +49,13 @@ def open_invoice_demo(session: Session, settings: Settings, email_client: EmailA
             raise ServiceUnavailable("Örnek fatura işlenemedi. Tekrar deneyin.")
     email = email_client.email(email_id)
     if not any(attachment["belge_id"] == doc.id for attachment in email["ekler"]):
-        email_client.link_attachment(email_id, {
-            "filename": FILENAME,
-            "document_id": doc.id,
-            "document_status": doc.status,
-            "needs_review": doc.needs_review,
-        })
+        email_client.link_attachment(
+            email_id,
+            {
+                "filename": FILENAME,
+                "document_id": doc.id,
+                "document_status": doc.status,
+                "needs_review": doc.needs_review,
+            },
+        )
     return email_id
