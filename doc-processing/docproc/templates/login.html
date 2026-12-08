@@ -3,8 +3,10 @@
 {% block content %}
 <form method="post" action="/login" class="mx-auto mt-16 max-w-sm space-y-4 rounded-lg bg-white p-6 shadow">
   <h1 class="text-lg font-semibold">Giriş</h1>
-  <p class="text-sm text-slate-500">Erişim şifresini girin. Şifre, kurulum klasöründeki <code>.env</code> dosyasında <code>API_TOKEN</code> satırındadır.</p>
-  <p class="rounded bg-slate-50 p-2 text-xs text-slate-500">Demo kurulumunda varsayılan şifre: <code>change-me</code></p>
+  <p class="text-sm text-slate-500">Erişim şifresini girin.{% if not request.app.state.demo_mode %} Şifre, kurulum klasöründeki <code>.env</code> dosyasında <code>API_TOKEN</code> satırındadır.{% endif %}</p>
+  {% if request.app.state.login_hint %}
+  <p class="rounded bg-slate-50 p-2 text-xs text-slate-500">{{ 'Demo şifresi' if request.app.state.demo_mode else 'Demo kurulumunda varsayılan şifre' }}: <code>{{ request.app.state.login_hint }}</code></p>
+  {% endif %}
   {% if error %}<p class="rounded bg-red-50 p-2 text-sm text-red-700">{{ error }}</p>{% endif %}
   <label for="token" class="sr-only">Erişim şifresi</label>
   <input id="token" type="password" name="token" placeholder="Erişim şifresi" required autofocus class="w-full rounded border border-slate-300 px-3 py-2">

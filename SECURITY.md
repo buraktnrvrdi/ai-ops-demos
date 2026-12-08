@@ -53,7 +53,8 @@ Herkese açık bir demoda biri yapay zekâ çağıran uçları sürekli tetikley
 - **Günlük yapay zekâ bütçesi:** `LLM_DAILY_CALL_LIMIT` ve `LLM_DAILY_TOKEN_LIMIT` dolunca modele **hiç istek gönderilmez**; durum panelde Sistem sayfasında görünür. Bütçe dosyada tutulur ve iki servis arasında kilitle paylaşılır.
 - **Hız sınırı:** `RATE_LIMIT_PER_MINUTE` ile yapay zekâ çağıran işlemler IP başına sınırlanır (varsayılan kapalı).
 - **Hatalı giriş kilidi:** IP başına dakikada `LOGIN_FAILURES_PER_MINUTE` (varsayılan 10) hatalı denemeden sonra giriş geçici olarak reddedilir.
-- **Vekil arkasında:** `TRUST_PROXY=1` yalnızca güvenilir bir ters vekil varsa açılmalıdır; aksi hâlde `X-Forwarded-For` sahtelenebilir, kapalıyken de herkes vekilin IP'siyle görünür.
+- **Vekil arkasında:** `TRUST_PROXY=1` yalnızca güvenilir bir ters vekil varsa açılmalıdır. IP, `X-Forwarded-For` listesinin **sağından** (`TRUST_PROXY_HOPS` kadar sağdan) okunur; istemcinin soldan yazdığı sahte değerler sınırlayıcıyı atlatamaz. Kapalıyken herkes vekilin IP'siyle görünür.
+- **Herkese açık demo modu** (`DEMO_MODE=1`, bkz. [docs/CANLI_DEMO.md](docs/CANLI_DEMO.md)): şifre bilerek herkese açıktır; bu yüzden yalnızca sentetik veri, mock model, yüklenen PDF'ler için toplam depolama sınırı (`DEMO_MAX_UPLOAD_TOTAL_MB`, aşılınca `507`), uyarı bandı ve iç e-posta servisi (`127.0.0.1`, dışarı açık değil) kullanılır.
 - **Bilinen sınır:** Hız sınırı süreç belleğindedir (çok kopyalı kurulumda paylaşılmaz), IP tabanlıdır (dağıtık saldırgan aşar), bütçe para değil çağrı/token sayar ve embedding çağrılarını saymaz. Yük testi yapılmadı.
 
 ## 7. Demonun bilinen sınırları

@@ -56,6 +56,7 @@ def create_app(
         per_minute=settings.rate_limit_per_minute,
         login_failures_per_minute=settings.login_failures_per_minute,
         trust_proxy=settings.trust_proxy,
+        trust_proxy_hops=settings.trust_proxy_hops,
     )
 
     def get_session():

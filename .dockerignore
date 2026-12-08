@@ -5,5 +5,8 @@ data
 .pytest_cache
 .ruff_cache
 .env
-sample-data
+sample-data/*
+!sample-data/documents
+!sample-data/emails
+sample-data/emails/ground_truth.json
 **/tests

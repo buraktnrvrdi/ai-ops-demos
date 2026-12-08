@@ -172,7 +172,7 @@ Herkese açık bir demoda biri LLM çağıran uçları sürekli tetikleyip kotan
 Panelde **Sistem** sayfasında günlük bütçenin durumu ve aktif sınırlar görünür. Gerçek bir sunucuda (uvicorn + curl) üç davranış da doğrulandı: 3. yükleme `429` (`Retry-After: 60`), 3 yanlış token sonrası doğru token `429`, bütçe doluyken yükleme `429` ve hiç belge oluşmadı.
 
 **Dürüst sınırlar (canlıya almadan önce bilin):**
-- **Vekil ardındaysanız `TRUST_PROXY=1` yapın.** Fly.io/Railway/nginx arkasında bunu yapmazsanız tüm kullanıcılar vekilin IP'siyle görünür: hız sınırı herkesi birlikte sınırlar ve **bir kişinin hatalı girişleri herkesi kilitler**. `TRUST_PROXY=1` ise yalnızca gerçekten güvenilir bir vekil varsa açılmalı (`X-Forwarded-For` sahtelenebilir).
+- **Vekil ardındaysanız `TRUST_PROXY=1` yapın.** Fly.io/Railway/Render/nginx arkasında bunu yapmazsanız tüm kullanıcılar vekilin IP'siyle görünür: hız sınırı herkesi birlikte sınırlar ve **bir kişinin hatalı girişleri herkesi kilitler**. `TRUST_PROXY=1` iken IP, vekilin `X-Forwarded-For` listesine **eklediği** değerden (listenin **sağından**) alınır; istemcinin soldan yazdığı sahte değerler işe yaramaz. Önünüzde birden fazla vekil varsa (ör. CDN + platform) `TRUST_PROXY_HOPS=2` yapın. (İlk sürüm en soldaki değeri okuyordu; bu, hız sınırının sahte başlıkla aşılmasına izin veriyordu ve canlı demo hazırlanırken düzeltildi.) Panelde **Sistem** sayfası sınırlayıcının sizi hangi adresle gördüğünü gösterir.
 - Hız sınırı **süreç belleğinde** tutulur: çok işçili (`--workers`) veya çok kopyalı kurulumda paylaşılmaz. IP tabanlıdır, dağıtık bir saldırgan aşar, ortak IP'li (NAT) kullanıcılar birbirini etkiler.
 - Bütçe **çağrı ve token sayar, parayı değil** (para için fiyat girip token sınırı koyun). Embedding çağrıları ve mock sağlayıcı sayılmaz; gün sınırı UTC'dir, sağlayıcının kendi kota sıfırlamasıyla aynı olmayabilir.
 - Bu, gerçek kimlik doğrulamanın yerini tutmaz: tek paylaşımlı şifre ve kullanıcı hesabı yok (ana sınırlamalarda yazılı). Yük testi yapılmadı.
@@ -228,6 +228,14 @@ make eval       # iki projenin değerlendirmesi -> EVAL.md dosyaları
 ```
 
 </details>
+
+### İnternette yayınlama (canlı demo)
+
+Docker kurmadan tıklanıp denenebilen herkese açık bir demo için panel ve e-posta servisi **tek konteynerde** çalışır (Mailpit ve n8n olmadan; örnek veri açılışta doğrudan yüklenir, mock model, hız ve depolama sınırı). `render.yaml` ile Render'da tek tıkla yayınlanır; adımlar, korumalar ve doğrulanmayanlar: **[docs/CANLI_DEMO.md](docs/CANLI_DEMO.md)**. Yerelde denemek için:
+
+```bash
+docker build -t operasyon-paneli . && docker run -p 8000:8000 -e API_TOKEN=demo -e DEMO_MODE=1 -e DEMO_AUTOSEED=1 -e DEMO_PASSWORD_HINT=demo operasyon-paneli
+```
 
 ## Nasıl çalışır?
 

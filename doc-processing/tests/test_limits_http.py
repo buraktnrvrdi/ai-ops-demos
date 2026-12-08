@@ -173,3 +173,9 @@ def test_settings_read_limits_from_environment(monkeypatch):
 def test_json_budget_file_is_valid_after_use(tmp_path, monkeypatch):
     path = exhaust(monkeypatch, tmp_path, calls=2)
     assert json.loads(path.read_text())["calls"] == 2
+
+
+def test_spoofed_left_forwarded_for_cannot_bypass_the_rate_limit(tmp_path, pdf_bytes):
+    c = make(tmp_path, rate_limit_per_minute=1, trust_proxy=True)
+    codes = [upload(c, pdf_bytes, {"x-forwarded-for": f"9.9.9.{i}, 7.7.7.7"}).status_code for i in range(3)]
+    assert codes == [201, 429, 429]  # vekilin eklediği 7.7.7.7 hep aynı: sahte soldaki değerler işe yaramaz

@@ -1,0 +1,40 @@
+"""E-posta servisini HTTP olmadan, aynı konteynerde doğrudan çağıran küçük istemci.
+
+``EmailAgentClient`` ile aynı arayüzü (``process_email``, ``link_attachment``, ``health``) sunar. Örnek veri
+yüklemesi için kullanılır; çünkü HTTP uçları kötüye kullanıma karşı hız sınırlıdır ve 60 örnek e-postayı art
+arda göndermek bu sınıra takılırdı. Örnek veri her zaman **mock** sağlayıcıyla analiz edilir: açılışta
+veya düğmeye her basıldığında gerçek model kotası harcanmaz.
+"""
+
+from __future__ import annotations
+
+from emailagent import service as email_service
+from emailagent.db import EmailLog, make_session_factory
+from emailagent.schemas import AttachmentResult, ProcessRequest
+from emailagent.settings import EmailSettings
+from shared.llm import LLMClient, get_llm
+
+
+class InProcessEmailAgent:
+    def __init__(self, settings: EmailSettings | None = None, llm: LLMClient | None = None):
+        self._settings = settings or EmailSettings.from_env()
+        self._llm = llm or get_llm("mock")
+        _, self._sessions = make_session_factory(self._settings.database_url)
+
+    def health(self) -> dict:
+        return {"status": "ok", "llm_provider": self._llm.name}
+
+    def process_email(self, payload: dict) -> dict:
+        with self._sessions() as session:
+            result = email_service.process_email(
+                session, ProcessRequest(**payload), self._llm, self._settings.draft_dir
+            )
+        return result.model_dump()
+
+    def link_attachment(self, email_id: int, payload: dict) -> dict:
+        with self._sessions() as session:
+            email = session.get(EmailLog, email_id)
+            if email is None:
+                raise LookupError(f"E-posta kaydı bulunamadı: {email_id}")
+            link = email_service.link_attachment(session, email, AttachmentResult(**payload))
+            return {"id": link.id, "email_id": email_id, "document_id": link.document_id}

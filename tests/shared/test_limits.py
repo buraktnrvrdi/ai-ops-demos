@@ -66,7 +66,10 @@ def test_client_ip_only_trusts_forwarded_header_when_told_to():
         headers={"x-forwarded-for": "9.9.9.9, 10.0.0.1"}, client=SimpleNamespace(host="1.2.3.4")
     )
     assert client_ip(req) == "1.2.3.4"  # varsayılan: sahtelenebilir başlığa güvenme
-    assert client_ip(req, trust_proxy=True) == "9.9.9.9"
+    assert client_ip(req, trust_proxy=True) == "10.0.0.1"  # sağdan 1: önümüzdeki vekilin eklediği değer
+    assert client_ip(req, trust_proxy=True, hops=2) == "9.9.9.9"  # iki vekil: sağdan 2.
+    assert client_ip(req, trust_proxy=True, hops=5) == "9.9.9.9"  # hop sayısı listeden büyükse en soldaki
+    assert client_ip(SimpleNamespace(headers={"x-forwarded-for": "8.8.8.8"}, client=None), True) == "8.8.8.8"
     assert client_ip(SimpleNamespace(headers={}, client=None)) == "bilinmiyor"
 
 
@@ -211,3 +214,14 @@ def test_provider_token_usage_reaches_the_budget_through_the_listener(clean_budg
 
 def test_module_exposes_expected_names():
     assert {"DailyBudget", "BudgetedLLM", "SlidingWindowLimiter", "get_budget"} <= set(dir(limits))
+
+
+def test_client_cannot_dodge_limits_by_spoofing_the_left_of_forwarded_for():
+    """İstemci başlığa sahte IP yazsa da vekil gerçek IP'yi sona ekler; sınırlayıcı onu görür."""
+    sahte = [
+        SimpleNamespace(
+            headers={"x-forwarded-for": f"6.6.6.{i}, 7.7.7.7"}, client=SimpleNamespace(host="10.1.1.1")
+        )
+        for i in range(5)
+    ]
+    assert {client_ip(r, trust_proxy=True) for r in sahte} == {"7.7.7.7"}

@@ -19,7 +19,7 @@
 
 <section class="mt-6 rounded-lg bg-white p-4 shadow-sm">
   <form method="post" action="/ui/upload" enctype="multipart/form-data" class="flex flex-wrap items-center gap-3">
-    <label class="text-sm font-medium">Yeni belge yükle (PDF, en fazla 10 MB)</label>
+    <label class="text-sm font-medium">Yeni belge yükle (PDF, en fazla 10 MB)</label>{% if request.app.state.demo_mode %}<span class="basis-full text-xs text-amber-800">Demo: yüklediğiniz dosya herkese görünür. Yalnızca sentetik/örnek belge yükleyin.</span>{% endif %}
     <input type="file" name="file" accept="application/pdf" required class="text-sm">
     <button class="rounded bg-slate-900 px-4 py-1.5 text-sm text-white hover:bg-slate-700">Yükle ve işle</button>
   </form>

@@ -10,7 +10,8 @@ faturanızı tüketir, (2) tek paylaşımlı panel şifresine kaba kuvvetle sald
 - ``BudgetedLLM``: bütçe dolunca LLM çağrısını **yapmadan** ``LLMBudgetExceeded`` fırlatan sarmalayıcı.
 
 Ortam değişkenleri: ``LLM_DAILY_CALL_LIMIT``, ``LLM_DAILY_TOKEN_LIMIT`` (0 = sınırsız), ``LLM_BUDGET_FILE``,
-``RATE_LIMIT_PER_MINUTE`` (0 = kapalı), ``LOGIN_FAILURES_PER_MINUTE`` (varsayılan 10), ``TRUST_PROXY``.
+``RATE_LIMIT_PER_MINUTE`` (0 = kapalı), ``LOGIN_FAILURES_PER_MINUTE`` (varsayılan 10), ``TRUST_PROXY``,
+``TRUST_PROXY_HOPS`` (varsayılan 1).
 
 **Sınırlar (dürüstçe):** hız sınırı süreç belleğindedir (çok işçili/çok kopyalı kurulumda paylaşılmaz);
 IP tabanlıdır (dağıtık saldırgan aşar); bütçe *çağrı ve token* sayar, para değil;
@@ -88,12 +89,18 @@ class SlidingWindowLimiter:
             return True
 
 
-def client_ip(request, trust_proxy: bool = False) -> str:
-    """İstemci IP'si. ``trust_proxy`` yalnızca güvenilir vekil ardında açılmalı (XFF sahtelenebilir)."""
+def client_ip(request, trust_proxy: bool = False, hops: int = 1) -> str:
+    """İstemci IP'si.
+
+    ``trust_proxy`` yalnızca güvenilir vekil ardında açılmalıdır. Vekiller ``X-Forwarded-For`` listesinin
+    **sonuna** bağlantıyı kuranın IP'sini ekler; istemcinin yazdığı değerler solda kalır ve sahtelenebilir.
+    Bu yüzden soldan değil **sağdan** ``hops``'uncu girdi alınır: ``hops=1`` (varsayılan) önünüzdeki
+    tek vekilin eklediği değerdir. İki vekil varsa (ör. CDN + platform vekili) ``hops=2`` yapın.
+    """
     if trust_proxy:
-        fwd = request.headers.get("x-forwarded-for", "")
-        if fwd:
-            return fwd.split(",")[0].strip()
+        entries = [e.strip() for e in request.headers.get("x-forwarded-for", "").split(",") if e.strip()]
+        if entries:
+            return entries[max(0, len(entries) - max(1, hops))]
     return request.client.host if request.client else "bilinmiyor"
 
 

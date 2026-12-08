@@ -24,22 +24,26 @@ TZ = ZoneInfo("Europe/Istanbul")
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "mailpit"}
 
 
+def spread_times(count: int, now: datetime) -> list[datetime]:
+    """E-postaları bugünün içinde kalacak şekilde son 8 saate (gece yarısından sonraysa daha kısa
+    bir aralığa) yayar; böylece günlük özet hepsini "bugün" olarak görür."""
+    midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    window = max(min(timedelta(hours=8), now - midnight - timedelta(seconds=30)), timedelta(seconds=0))
+    start = now - window
+    step = window / max(count, 1)
+    return [start + step * i for i in range(count)]
+
+
 def build_messages(emails: list[dict], keep_dates: bool, now: datetime) -> list[EmailMessage]:
     messages = []
-    # E-postalar bugünün içinde kalacak şekilde son 8 saate (gece yarısından sonraysa daha kısa
-    # bir aralığa) yayılır; böylece günlük özet hepsini "bugün" olarak görür.
-    midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    window = min(timedelta(hours=8), now - midnight - timedelta(seconds=30))
-    window = max(window, timedelta(seconds=0))
-    start = now - window
-    step = window / max(len(emails), 1)
+    times = spread_times(len(emails), now)
     for i, e in enumerate(emails):
         msg = EmailMessage()
         msg["From"] = e["from"]
         msg["To"] = e["to"]
         msg["Subject"] = e["subject"]
         msg["Message-ID"] = e["message_id"]
-        when = datetime.fromisoformat(e["received_at"]).replace(tzinfo=TZ) if keep_dates else start + step * i
+        when = datetime.fromisoformat(e["received_at"]).replace(tzinfo=TZ) if keep_dates else times[i]
         msg["Date"] = format_datetime(when)
         msg.set_content(e["body"])
         for att in e["attachments"]:

@@ -25,6 +25,7 @@ x-python-service: &python-service
     RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-}
     LOGIN_FAILURES_PER_MINUTE: ${LOGIN_FAILURES_PER_MINUTE:-10}
     TRUST_PROXY: ${TRUST_PROXY:-0}
+    TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
 
 services:
   mailpit:
