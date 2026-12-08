@@ -64,6 +64,7 @@ def create_app(
     settings: Settings | None = None,
     llm: LLMClient | None = None,
     email_client: EmailAgentClient | None = None,
+    sample_agent=None,
 ) -> FastAPI:
     settings = settings or Settings.from_env()
     if not settings.api_token:
@@ -71,6 +72,11 @@ def create_app(
     _, SessionLocal = make_session_factory(settings.database_url)
     app = FastAPI(title="Marmara Gıda — Operasyon Paneli", version="0.6.0")
     llm_client = llm or get_llm()
+    app.state.demo_mode = settings.demo_mode
+    # Giriş ekranı ipucu: demo şifresi herkese açıktır; varsayılan şifre de yerel kurulum içindir.
+    app.state.login_hint = settings.demo_password_hint or (
+        "change-me" if settings.api_token == "change-me" else ""
+    )
 
     # ---- altyapı ----------------------------------------------------------------------
     def get_session():
@@ -114,6 +120,7 @@ def create_app(
         per_minute=settings.rate_limit_per_minute,
         login_failures_per_minute=settings.login_failures_per_minute,
         trust_proxy=settings.trust_proxy,
+        trust_proxy_hops=settings.trust_proxy_hops,
     )
 
     def get_doc(session: Session, doc_id: int) -> Document:
@@ -122,7 +129,20 @@ def create_app(
             raise HTTPException(404, "Belge bulunamadı")
         return doc
 
+    def uploads_full() -> bool:
+        """Demo modunda sunucu diskini doldurmaya karşı yüklenen PDF'lerin toplam boyut sınırı."""
+        if not settings.demo_mode or not settings.upload_dir.exists():
+            return False
+        total = sum(f.stat().st_size for f in settings.upload_dir.glob("*.pdf"))
+        return total >= settings.demo_max_upload_total_mb * 1024 * 1024
+
     def read_pdf(file: UploadFile) -> bytes:
+        if uploads_full():
+            raise HTTPException(
+                507,
+                f"Demo depolama sınırı ({settings.demo_max_upload_total_mb} MB) doldu. "
+                "Sunucu yeniden başlayınca temizlenir.",
+            )
         data = file.file.read(MAX_UPLOAD_BYTES + 1)
         if len(data) > MAX_UPLOAD_BYTES:
             raise HTTPException(413, f"Dosya {MAX_UPLOAD_BYTES // 1024 // 1024} MB sınırını aşıyor")
@@ -445,5 +465,7 @@ def create_app(
         ui_auth=ui_auth,
         get_session=get_session,
         email_client=email_client or EmailAgentClient(settings.email_agent_url, settings.api_token),
+        llm=llm_client,
+        sample_agent=sample_agent,
     )
     return app

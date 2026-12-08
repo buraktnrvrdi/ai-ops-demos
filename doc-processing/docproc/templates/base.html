@@ -23,6 +23,14 @@
     </nav>
     {% endif %}
   </header>
+  {% if request.app.state.demo_mode %}
+  <div class="border-b border-amber-300 bg-amber-50 text-amber-900">
+    <p class="mx-auto max-w-7xl px-4 py-2 text-xs">
+      <b>Herkese açık demo.</b> Yalnızca sentetik veri vardır; <b>gerçek belge veya kişisel veri yüklemeyin</b>.
+      Yüklenen dosyalar bu panelde herkese görünür ve sunucu yeniden başlayınca silinir. Hiçbir e-posta gönderilmez.
+    </p>
+  </div>
+  {% endif %}
   <main class="mx-auto max-w-7xl px-4 py-6">
     {% block content %}{% endblock %}
   </main>

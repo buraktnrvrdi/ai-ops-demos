@@ -18,11 +18,14 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from shared.limits import get_budget
+from shared.limits import client_ip, get_budget
+from shared.llm import get_llm
 
 from . import service, walkthrough
 from .db import PENDING, Document
 from .integrations import EmailAgentClient, ServiceUnavailable, mailpit_info, n8n_ok, send_sample_emails
+from .localagent import InProcessEmailAgent
+from .sampleload import load_sample_emails
 from .schemas import DocType
 from .settings import Settings
 
@@ -52,6 +55,8 @@ def add_panel_routes(
     ui_auth: Callable,
     get_session: Callable,
     email_client: EmailAgentClient,
+    llm,
+    sample_agent=None,
 ) -> None:
     demo_lock = Lock()
 
@@ -168,27 +173,39 @@ def add_panel_routes(
     def system(request: Request, notice: str | None = None, _: str = Depends(ui_auth)):
         email_health, email_error = try_call(email_client.health)
         email_stats, _err = try_call(email_client.stats)
-        mailpit, mailpit_error = try_call(mailpit_info, settings)
         checks = [
             {"ad": "Panel ve evrak işleme", "ok": True, "detay": "Bu sayfa çalışıyor."},
             {
                 "ad": "E-posta analiz servisi", "ok": email_error is None,
                 "detay": f"LLM sağlayıcısı: {email_health['llm_provider']}" if email_health else email_error,
             },
-            {
-                "ad": "Mailpit (test e-posta sunucusu)", "ok": mailpit_error is None,
-                "detay": (f"{mailpit['Messages']} e-posta, {mailpit['Unread']} okunmamış" if mailpit else mailpit_error),
-            },
-            {
-                "ad": "n8n (otomasyon)", "ok": n8n_ok(settings),
-                "detay": "Gelen kutusunu her dakika işler, her gün 18:00'de özet üretir.",
-            },
         ]  # fmt: skip
+        mailpit = None
+        if settings.demo_mode:
+            checks.append(
+                {
+                    "ad": "Mailpit ve n8n", "ok": None,
+                    "detay": "Bu herkese açık demoda kapalı: örnek veri doğrudan yüklenir. Tam kurulumda (Docker Compose) gelen kutusunu n8n her dakika işler.",
+                }
+            )  # fmt: skip
+        else:
+            mailpit, mailpit_error = try_call(mailpit_info, settings)
+            checks += [
+                {
+                    "ad": "Mailpit (test e-posta sunucusu)", "ok": mailpit_error is None,
+                    "detay": (f"{mailpit['Messages']} e-posta, {mailpit['Unread']} okunmamış" if mailpit else mailpit_error),
+                },
+                {
+                    "ad": "n8n (otomasyon)", "ok": n8n_ok(settings),
+                    "detay": "Gelen kutusunu her dakika işler, her gün 18:00'de özet üretir.",
+                },
+            ]  # fmt: skip
         budget = get_budget()
         return render(
             request, "system.html", page="sistem", checks=checks, email_stats=email_stats,
             unread=(mailpit or {}).get("Unread"), notice=notice, settings=settings,
             budget=budget.status() if budget else None,
+            seen_ip=client_ip(request, settings.trust_proxy, settings.trust_proxy_hops),
             rate_limit=settings.rate_limit_per_minute, login_limit=settings.login_failures_per_minute,
         )  # fmt: skip
 
@@ -205,7 +222,24 @@ def add_panel_routes(
         )
 
     @app.post("/sistem/ornek-epostalar")
-    def seed(_: str = Depends(ui_auth)):
+    def seed(_: str = Depends(ui_auth), session: Session = Depends(get_session)):
+        if settings.demo_mode:  # Mailpit yok: örnekler doğrudan işlenir (tekrarlanabilir)
+            with demo_lock:
+                count, error = try_call(
+                    load_sample_emails,
+                    session,
+                    settings,
+                    sample_agent or InProcessEmailAgent(),
+                    get_llm("mock"),
+                )
+            if error:
+                return _go("/sistem", notice=error)
+            msg = (
+                f"{count} yeni örnek e-posta işlendi."
+                if count
+                else "Örnek e-postalar zaten yüklü; bir şey eklenmedi."
+            )
+            return _go("/sistem", notice=f"{msg} E-postalar sayfasından bakabilirsiniz.")
         count, error = try_call(send_sample_emails, settings)
         if error:
             return _go("/sistem", notice=error)

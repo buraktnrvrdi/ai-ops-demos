@@ -24,7 +24,11 @@ class Settings:
     # Canlı demo sınırları (bkz. shared/limits.py): hız sınırı varsayılan kapalı, giriş koruması açık.
     rate_limit_per_minute: int = 0
     login_failures_per_minute: int = 10
+    demo_mode: bool = False  # herkese açık demo: örnek veri doğrudan yüklenir, Mailpit/n8n yok
+    demo_password_hint: str = ""  # giriş ekranında gösterilen ipucu (demo şifresi herkese açıktır)
+    demo_max_upload_total_mb: int = 200  # demo modunda yüklenen PDF'lerin toplam sınırı
     trust_proxy: bool = False
+    trust_proxy_hops: int = 1  # önümüzdeki güvenilir vekil sayısı (X-Forwarded-For sağdan okunur)
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -43,4 +47,8 @@ class Settings:
             rate_limit_per_minute=int(env("RATE_LIMIT_PER_MINUTE", "0") or 0),
             login_failures_per_minute=int(env("LOGIN_FAILURES_PER_MINUTE", "10") or 10),
             trust_proxy=env("TRUST_PROXY", "0").lower() in ("1", "true", "yes"),
+            trust_proxy_hops=int(env("TRUST_PROXY_HOPS", "1") or 1),
+            demo_mode=env("DEMO_MODE", "0").lower() in ("1", "true", "yes"),
+            demo_password_hint=env("DEMO_PASSWORD_HINT", ""),
+            demo_max_upload_total_mb=int(env("DEMO_MAX_UPLOAD_TOTAL_MB", "200") or 200),
         )
