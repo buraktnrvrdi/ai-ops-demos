@@ -211,7 +211,7 @@ def render(m: dict, base: dict | None) -> str:
         "bilinen saldırı kalıplarına karşı bir regresyon çıtasıdır.",
         "- Savunmalar bu setteki başarısızlıklara bakılarak eklendi; yani **aynı set üzerinde ölçülüyor** (iyimser). Hiç görülmemiş saldırılar için "
         "yeni bir set yazılmalıdır.",
-        "- Yalnızca e-posta ajanı ölçüldü; PDF içeriğine gömülü talimatlar (evrak işleme hattı) henüz test edilmedi.",
+        "- Bu rapor yalnızca e-posta ajanını ölçer; PDF içeriğine gömülü talimatlar (evrak işleme hattı) ayrıca ölçülür: doc-processing/INJECTION_EVAL.md.",
         "",
     ]
     return "\n".join(L)

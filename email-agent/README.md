@@ -12,7 +12,7 @@
 make up     # mailpit + n8n + doc-processing + email-agent; n8n akışları açılışta otomatik yüklenir
 ```
 
-Ardından yalnızca **http://localhost:8000** (Operasyon Paneli) kullanılır: **Sistem ve demo** sekmesinden 60 örnek e-postayı gönderin, 1-3 dakika sonra **E-postalar** sekmesinde analizleri ve yanıt taslaklarını görün; taslakları orada düzenleyip onaylayın. PDF ekleri **Belgeler** sekmesine düşer, günlük rapor **Günlük özet** sekmesindedir.
+Ardından yalnızca **http://localhost:8000** (Operasyon Paneli) kullanılır: **Sistem ve demo** sekmesindeki **Örnek e-postaları yükle** düğmesiyle 60 örnek e-postayı gönderin, 1-3 dakika sonra **E-postalar** sekmesinde analizleri ve yanıt taslaklarını görün; taslakları orada düzenleyip onaylayın. PDF ekleri **Belgeler** sekmesine düşer, günlük rapor **Günlük özet** sekmesindedir.
 
 Panel e-posta verisini bu servisin API'sinden okur (`GET /emails`, `GET /emails/{id}`, `PATCH /emails/{id}/draft`, `POST /emails/{id}/draft/status`, `GET /stats`, `GET /digest`). Terminalden denemek isteyenler için `make seed-mail` ve `make n8n-digest` de çalışır. Taslaklar ayrıca `data/taslaklar/*.eml`, günlük raporlar `data/raporlar/` altında birikir.
 

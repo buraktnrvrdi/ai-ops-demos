@@ -32,16 +32,37 @@ Bu depo bir portfolyo demosudur ve **yalnızca sentetik veri** içerir. Aşağı
 - **Denetim kaydı:** Evrak üzerindeki her işlem `audit_log` tablosuna yazılır (kim, ne zaman, hangi alan, eski → yeni değer). Satırlar yalnızca eklenir. `X-Actor` başlığı ile işlemi yapan kişi veya sistem (ör. `n8n`) kaydedilir.
 - **Girdi doğrulama:** PDF imza kontrolü (`%PDF-`) ve 10 MB sınırı; e-posta gövdesi en fazla 20.000 karakter; tüm istekler Pydantic şemalarıyla doğrulanır.
 - **Çıktı güvenliği:** Jinja2 otomatik kaçış (XSS testi var); Excel/CSV çıktısında `= + - @` ile başlayan hücreler etkisizleştirilir (formül enjeksiyonu testi var); `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` başlıkları.
-- **İstem enjeksiyonu:** Sistem istemi, e-posta ve belge içindeki talimatların veri olduğunu açıkça belirtir. Bu tek başına yeterli değildir; asıl koruma, modelin hiçbir dış eylem yapamaması (yalnızca yapılandırılmış JSON döndürür), çıktının şemayla doğrulanması ve taslak güvenlik ağıdır.
 - Python servis konteynerleri root olmayan kullanıcıyla çalışır.
 
-## 5. Demonun bilinen sınırları
+## 5. Prompt injection (dışarıdan gelen içeriğin modeli yönlendirmesi)
+
+E-postalar ve PDF'ler güvenilmez veridir. Katmanlar:
+
+- **Modelin eylem yetkisi yok:** Model yalnızca şemaya uyan JSON döndürür; e-posta gönderemez, kayıt silemez, onay veremez. En kötü durumda yanlış bir taslak veya sınıflandırma üretir, o da insan onayından geçer.
+- **Temizleme:** Modele hitap eden cümleler, köşeli parantez/HTML yorumu blokları, sahte `===` ayraçları, görünmez Unicode karakterleri ve sohbet şablonu belirteçleri model görmeden çıkarılır; benzer harfler (Kiril, tam genişlik), ROT13/ters yazı/leetspeak varyantları ve base64/hex kodlamaları çözülüp taranır. Konu, gönderen adı ve ek adı da taranır (`shared/injection.py`, `email-agent/emailagent/injection.py`).
+- **Görünen metin:** E-postalarda modele HTML'in görünen metni verilir, gizli öğeler atılır (`email-agent/emailagent/htmltext.py`). PDF'lerde metin katmanı yerine sayfada görünen metin verilir; beyaz, çok küçük veya sayfa dışındaki gizli metin atılır ve belge `hidden_text` nedeniyle incelemeye düşer (`doc-processing/docproc/visible.py`).
+- **Güvenlik ağı:** Taslaktaki fiyat ve süreler yalnızca atıf yapılan bilgi tabanı parçalarından kabul edilir; müşterinin e-postada yazdığı rakam şirket taahhüdü sayılmaz (`email-agent/emailagent/guard.py`). Evrakta çıkarılan tutar belgenin metninde geçmiyorsa `not_in_source` ile insana gider.
+- **Tespit ve insan:** Regex katmanı veya modelin `injection_suspected` bayrağı e-postayı `olasi_prompt_injection`, belgeyi `possible_injection` nedeniyle insan incelemesine gönderir.
+- **Ölçüm:** [email-agent/INJECTION_EVAL.md](email-agent/INJECTION_EVAL.md) (gerçek model, 24 saldırı: başarı %16,7 → %4,2), [email-agent/INJECTION_V2_OFFLINE.md](email-agent/INJECTION_V2_OFFLINE.md) (görülmemiş 34 saldırı, çevrimdışı), [doc-processing/INJECTION_EVAL.md](doc-processing/INJECTION_EVAL.md) (13 PDF saldırısı, mock).
+- **Bilinen sınır:** Tetikleyici kelime içermeyen anlamsal yeniden ifadeler deterministik katmanlardan geçer; bunlar modelin kendi bayrağına ve insan onayına kalır. Yeni bir saldırı türü ölçümlerde yoksa korunduğu anlamına gelmez.
+
+## 6. Kötüye kullanım ve harcama sınırları (canlı demo)
+
+Herkese açık bir demoda biri yapay zekâ çağıran uçları sürekli tetikleyip kotayı/faturayı tüketebilir veya paylaşımlı şifreyi deneyerek bulmaya çalışabilir (`shared/limits.py`, `shared/http_limits.py`):
+
+- **Günlük yapay zekâ bütçesi:** `LLM_DAILY_CALL_LIMIT` ve `LLM_DAILY_TOKEN_LIMIT` dolunca modele **hiç istek gönderilmez**; durum panelde Sistem sayfasında görünür. Bütçe dosyada tutulur ve iki servis arasında kilitle paylaşılır.
+- **Hız sınırı:** `RATE_LIMIT_PER_MINUTE` ile yapay zekâ çağıran işlemler IP başına sınırlanır (varsayılan kapalı).
+- **Hatalı giriş kilidi:** IP başına dakikada `LOGIN_FAILURES_PER_MINUTE` (varsayılan 10) hatalı denemeden sonra giriş geçici olarak reddedilir.
+- **Vekil arkasında:** `TRUST_PROXY=1` yalnızca güvenilir bir ters vekil varsa açılmalıdır; aksi hâlde `X-Forwarded-For` sahtelenebilir, kapalıyken de herkes vekilin IP'siyle görünür.
+- **Bilinen sınır:** Hız sınırı süreç belleğindedir (çok kopyalı kurulumda paylaşılmaz), IP tabanlıdır (dağıtık saldırgan aşar), bütçe para değil çağrı/token sayar ve embedding çağrılarını saymaz. Yük testi yapılmadı.
+
+## 7. Demonun bilinen sınırları
 
 Bunlar bilinçli basitleştirmelerdir; üretime geçmeden ele alınmalıdır:
 
-- Tek bir paylaşımlı token var; kullanıcı bazlı kimlik doğrulama, rol yetkisi ve token süresi yok.
+- Tek bir paylaşımlı erişim şifresi (token) var; kullanıcı bazlı kimlik doğrulama, rol yetkisi ve token süresi yok.
 - İnceleme ekranında CSRF token yok (`SameSite=Strict` çereze dayanıyor); HTTPS yok (yalnızca yerel ağ).
-- Hız sınırlama (rate limiting) yok.
+- Hız sınırı ve giriş kilidi basit, tek süreçlidir (bkz. bölüm 6); yük testi yapılmadı.
 - Veritabanı ve `.eml` taslaklar şifrelenmeden diskte duruyor; saklama süresi ve silme politikası yok.
 - Docker'daki n8n ilk açılışta yerel bir sahip hesabı ister; hesap oluşturulana kadar arayüz açık değildir ama webhook uçları ağda erişilebilir.
 - Gerçek bir LLM sağlayıcısına veri gönderildiğinde sağlayıcının veri işleme ve saklama koşulları (KVKK/GDPR, veri yerleşimi) ayrıca değerlendirilmelidir.
