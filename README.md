@@ -35,7 +35,7 @@ Bir tedarikçi e-postayla PDF fatura gönderir. Panel e-postayı sınıflandır�
 - 🧑‍💼 **İnsan onayı:** Sistem müşteriye **hiçbir e-posta göndermez**. Bilinmeyen fiyat/tarih uydurulmaz, `[ONAY GEREKLİ: fiyat]` olarak bırakılır.
 - 🔒 **Gizlilik:** IBAN, telefon, T.C. kimlik no ve e-posta adresleri yapay zekâya gitmeden maskelenir. Her belge değişikliği denetim kaydına yazılır.
 - 🖥️ **Tek panel:** Belgeler, e-postalar, yanıt taslakları, günlük rapor ve sistem durumu tek adreste: `http://localhost:8000`.
-- 🧪 **Ölçülebilir:** Sentetik ground truth ile `make eval`; hem mock hem **gerçek LLM** (Gemini) ile ölçülmüş sonuçlar; 476 test, GitHub Actions ile CI.
+- 🧪 **Ölçülebilir:** Sentetik ground truth ile `make eval`; hem mock hem **gerçek LLM** (Gemini) ile ölçülmüş sonuçlar; 477 test, GitHub Actions ile CI.
 
 ## Problem → Çözüm → Sonuç
 
@@ -183,14 +183,14 @@ Panelde **Sistem** sayfasında günlük bütçenin durumu ve aktif sınırlar g�
 <table>
 <tr>
 <td width="50%"><img src="docs/ekran-goruntuleri/07-epostalar.png" alt="E-postalar"><br><b>E-postalar</b> — her e-posta sınıflandırılmış ve özetlenmiş; acil ve insan gerekenler işaretli.</td>
-<td width="50%"><img src="docs/ekran-goruntuleri/08-eposta-ve-yanit-taslagi.png" alt="E-posta ve yanıt taslağı"><br><b>Yanıt taslağı</b> — analiz, bulunan bilgiler ve düzenlenebilir taslak; sistem göndermez.</td>
+<td width="50%"><img src="docs/ekran-goruntuleri/08-eposta-ve-yanit-taslagi.png" alt="E-posta ve yanıt taslağı"><br><b>Tedarikçi e-postası</b> — kategori, özet, önerilen aksiyon, LLM kullanımı ve düzenlenebilir yanıt taslağı; ekli faturaya tek tıkla geçilir, sistem göndermez.</td>
 </tr>
 <tr>
-<td><img src="docs/ekran-goruntuleri/02-inceleme-ekrani.png" alt="Belge inceleme"><br><b>Belge inceleme</b> — toplamı tutmayan fatura; hatalı alanlar kırmızı, düzelt → onayla.</td>
+<td><img src="docs/ekran-goruntuleri/02-inceleme-ekrani.png" alt="Belge inceleme"><br><b>Ekli fatura</b> — kalemlerin toplamı ara toplamı tutmuyor; hatalı alanlar kırmızı, düzelt → onayla, kaynak e-postaya geri dön.</td>
 <td><img src="docs/ekran-goruntuleri/06-gunluk-ozet-raporu.png" alt="Günlük özet"><br><b>Günlük özet</b> — kategori dağılımı, acil e-postalar, yanıt bekleyenler, önerilen aksiyonlar.</td>
 </tr>
 <tr>
-<td><img src="docs/ekran-goruntuleri/09-sistem-ve-demo.png" alt="Sistem ve demo"><br><b>Sistem ve demo</b> — servis durumları ve tek tıkla 60 örnek e-posta.</td>
+<td><img src="docs/ekran-goruntuleri/09-sistem-ve-demo.png" alt="Sistem ve demo"><br><b>Sistem ve demo</b> — servis durumları, tek faturalık demo, 60 örnek e-posta, LLM maliyeti ve kullanım sınırları.</td>
 <td><img src="docs/ekran-goruntuleri/00-genel-bakis.png" alt="Genel bakış"><br><b>Genel bakış</b> — önce bakılması gereken belgeler ve acil e-postalar.</td>
 </tr>
 </table>
