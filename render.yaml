@@ -1,0 +1,31 @@
+# Render Blueprint: projeyi Render'da tek tıkla canlı demo olarak yayınlar.
+# Adımlar: docs/CANLI_DEMO.md. Herkese açık demo olduğu için şifre (API_TOKEN) bilerek herkese açıktır;
+# korumalar: yalnızca sentetik veri, mock model, hız sınırı, depolama sınırı, hiçbir e-posta gönderilmez.
+services:
+  - type: web
+    name: operasyon-paneli-demo
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: API_TOKEN # giriş şifresi (herkese açık demo)
+        value: demo
+      - key: DEMO_MODE
+        value: "1"
+      - key: DEMO_AUTOSEED # açılışta 30 belge + 60 e-posta yükle (ücretsiz katmanda disk geçici)
+        value: "1"
+      - key: DEMO_PASSWORD_HINT
+        value: demo
+      - key: LLM_PROVIDER # gerçek model kotası harcanmaz
+        value: mock
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "30"
+      - key: LOGIN_FAILURES_PER_MINUTE
+        value: "10"
+      - key: TRUST_PROXY # Render'ın vekili arkasındayız
+        value: "1"
+      - key: TRUST_PROXY_HOPS # Sistem sayfasındaki "sizi şu adresle görüyor" satırı gerçek IP'nizi göstermiyorsa 2 yapın
+        value: "1"
+      - key: DEMO_MAX_UPLOAD_TOTAL_MB
+        value: "200"
