@@ -51,6 +51,7 @@ def install_http_limits(
     per_minute: int = 0,
     login_failures_per_minute: int = 10,
     trust_proxy: bool = False,
+    trust_proxy_hops: int = 1,
 ) -> dict[str, SlidingWindowLimiter]:
     """İstek başına IP ile:
 
@@ -64,7 +65,7 @@ def install_http_limits(
 
     @app.middleware("http")
     async def http_limits(request: Request, call_next):
-        ip = client_ip(request, trust_proxy)
+        ip = client_ip(request, trust_proxy, trust_proxy_hops)
         if failures.blocked(ip):
             return _too_many(request, failures.retry_after(ip), "Çok fazla hatalı giriş denemesi.")
         if per_minute and request.method in WRITE_METHODS and expensive(request.method, request.url.path):
