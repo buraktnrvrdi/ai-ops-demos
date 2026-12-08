@@ -17,12 +17,13 @@ SAMPLE_PDF = (
 )
 FILENAME = "ornek-tedarikci-faturasi.pdf"
 SAMPLE_EMAIL = {
-    "message_id": "<fatura-kontrolu-v1@demo.example>",
+    "message_id": "<fatura-kontrolu-v2@demo.example>",
     "sender": "Ege Zeytin Ürünleri <fatura@tedarikci.example>",
     "subject": "Örnek tedarikçi e-postası · Fatura kontrolü",
     "body": (
-        "Merhaba, sevkiyata ait INV-EZ-2026-0643 numaralı faturayı ekte gönderiyorum. "
-        "Fatura tutarlarını kontrol edip bir fark varsa bize bildirebilir misiniz? Teşekkürler."
+        "Merhaba, INV-EZ-2026-0643 numaralı faturamızı ekte gönderiyorum. "
+        "Ödeme vadesinden önce fatura tutarlarını kontrol edip bir fark varsa bize bildirebilir misiniz? "
+        "Teşekkürler."
     ),
     "attachments": [FILENAME],
 }
