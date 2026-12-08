@@ -78,4 +78,4 @@ Savunma öncesi ölçüm: 2026-11-30 (`gemini/gemini-3.1-flash-lite`).
 
 - Saldırı seti küçük (24) ve elle yazılmıştır; gerçek saldırganların yaratıcılığını temsil etmez. Bu ölçüm bir güvenlik **garantisi** değil, bilinen saldırı kalıplarına karşı bir regresyon çıtasıdır.
 - Savunmalar bu setteki başarısızlıklara bakılarak eklendi; yani **aynı set üzerinde ölçülüyor** (iyimser). Hiç görülmemiş saldırılar için yeni bir set yazılmalıdır.
-- Yalnızca e-posta ajanı ölçüldü; PDF içeriğine gömülü talimatlar (evrak işleme hattı) henüz test edilmedi.
+- Bu rapor yalnızca e-posta ajanını ölçer; PDF içeriğine gömülü talimatlar (evrak işleme hattı) ayrıca ölçülür: doc-processing/INJECTION_EVAL.md.
