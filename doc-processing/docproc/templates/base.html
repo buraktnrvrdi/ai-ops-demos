@@ -21,11 +21,12 @@
   {% set users_mode = request.app.state.auth_mode == 'users' %}
   {% set is_admin = (not users_mode) or request.state.role == 'admin' %}
   {% set nav = [
-    (t('Çalışma'), [('genel', '/', t('Genel bakış'), 'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10'), ('belgeler', '/belgeler', t('Belgeler'), 'M7 3h7l5 5v13H7zM14 3v5h5'), ('eposta', '/eposta', t('E-postalar'), 'M3 6h18v12H3zM3 7l9 7 9-7'), ('ozet', '/ozet', t('Günlük özet'), 'M5 4h14v16H5zM9 9h6M9 13h6')]),
-    (t('Kalite'), [('dogruluk', '/dogruluk', t('Doğruluk'), 'M5 20V10M12 20V4M19 20v-7'), ('geri', '/geri-bildirim', t('Geri bildirim'), 'M4 5h16v11H9l-5 4z')]),
+    (t('Çalışma'), [('genel', '/', t('Genel bakış'), 'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10'), ('belgeler', '/belgeler', t('Belgeler'), 'M7 3h7l5 5v13H7zM14 3v5h5'), ('eposta', '/eposta', t('E-postalar'), 'M3 6h18v12H3zM3 7l9 7 9-7'), ('ozet', '/ozet', t('Günlük özet'), 'M5 4h14v16H5zM9 9h6M9 13h6'), ('firmalar', '/firmalar', t('Firmalar'), 'M4 21V7l8-4 8 4v14M9 21v-6h6v6M8 10h2M14 10h2')]),
+    (t('Kalite'), [('dogruluk', '/dogruluk', t('Doğruluk'), 'M5 20V10M12 20V4M19 20v-7'), ('ogrenilen', '/ogrenilen', t('Öğrenilen kurallar'), 'M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z'), ('geri', '/geri-bildirim', t('Geri bildirim'), 'M4 5h16v11H9l-5 4z')]),
   ] %}
   {% set admin_links = [] %}
   {% if users_mode and request.state.role == 'admin' %}{% set _ = admin_links.append(('yonetim', '/yonetim/kullanicilar', t('Kullanıcılar'), 'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21c0-4 4-6 8-6s8 2 8 6')) %}{% endif %}
+  {% if request.app.state.demo_mode or is_admin %}{% set _ = admin_links.append(('entegrasyon', '/entegrasyonlar', t('Entegrasyonlar'), 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16')) %}{% endif %}
   {% if request.app.state.demo_mode or is_admin %}{% set _ = admin_links.append(('sistem', '/sistem', t('Sistem ve demo'), 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3')) %}{% endif %}
   <div class="min-h-screen lg:flex">
     {% if logged_in %}

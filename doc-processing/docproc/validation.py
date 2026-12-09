@@ -11,6 +11,7 @@ import unicodedata
 from collections.abc import Callable
 from datetime import date, timedelta
 
+from .doctypes import REGISTRY
 from .schemas import SCALAR_FIELDS, Extraction, Issue, NumField, StrField, ValidatedDocument
 
 REVIEW_THRESHOLD = 0.80
@@ -27,20 +28,6 @@ PLAUSIBLE_VAT_RATES = (0, 1, 8, 10, 18, 19, 20, 21, 22, 23)
 INCOTERMS = {"EXW", "FCA", "CPT", "CIP", "DAP", "DPU", "DDP", "FAS", "FOB", "CFR", "CIF"}
 HS_RE = re.compile(r"^\d{4}\.\d{2}(\.\d{2}(\.\d{2})?)?$|^\d{6,10}$")
 
-REQUIRED = {
-    "commercial_invoice": [
-        "document_number", "issue_date", "seller_name", "seller_tax_id", "buyer_name",
-        "currency", "incoterms", "subtotal", "total_amount", "payment_due_date",
-    ],
-    "proforma_invoice": [
-        "document_number", "issue_date", "seller_name", "seller_tax_id", "buyer_name",
-        "currency", "incoterms", "subtotal", "total_amount",
-    ],
-    "packing_list": [
-        "document_number", "issue_date", "seller_name", "buyer_name",
-        "gross_weight_kg", "net_weight_kg", "package_count",
-    ],
-}  # fmt: skip
 
 IsDuplicate = Callable[[str, str], bool]
 
@@ -109,6 +96,7 @@ def validate(
     source_text: str | None = None,
     hidden_chars: int = 0,
     injection_hits: int = 0,
+    extra_issues: list[Issue] | None = None,
 ) -> ValidatedDocument:
     ex = extraction.model_copy(deep=True)
     today = today or date.today()
@@ -119,14 +107,15 @@ def validate(
             issues.append(Issue(code=code, field=f, message=message))
 
     doc_type = ex.document_type.value
-    is_invoice = doc_type in ("commercial_invoice", "proforma_invoice")
+    type_def = REGISTRY.get(doc_type)
+    is_invoice = bool(type_def and type_def.totals_check)  # kalem, ara toplam ve KDV kontrolleri
 
     # -- belge türü --------------------------------------------------------------------
-    if doc_type not in REQUIRED:
+    if type_def is None:
         issue("invalid_document_type", ["document_type"], "Belge türü tanınmadı.")
 
     # -- zorunlu alanlar ------------------------------------------------------------------
-    for name in REQUIRED.get(doc_type or "", []):
+    for name in REGISTRY.required(doc_type):
         if getattr(ex, name).value is None:
             issue("missing_field", [name], f"Zorunlu alan bulunamadı: {name}.")
     if not ex.items:
@@ -272,6 +261,8 @@ def validate(
                     "Değer belgenin metninde bulunamadı; model değeri değiştirmiş olabilir.",
                 )
 
+    issues.extend(extra_issues or [])  # ör. kayıtlı firma/vergi no kontrolleri (companies.py)
+
     # -- cezaları uygula, inceleme listesini çıkar ---------------------------------------------
     for iss in issues:
         _cap_confidence(ex, iss.field)
@@ -296,7 +287,7 @@ def validate(
         extraction=ex,
         issues=issues,
         review_fields=review,
-        overall_confidence=_overall(ex, REQUIRED.get(doc_type or "", [])),
+        overall_confidence=_overall(ex, REGISTRY.required(doc_type)),
         needs_review=bool(review or issues),
     )
 

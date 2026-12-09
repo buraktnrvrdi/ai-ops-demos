@@ -88,7 +88,20 @@ def test_switch_endpoint_sets_cookie_and_only_redirects_to_local_paths(tmp_path)
     assert "dil=" not in c.get("/dil/xx", follow_redirects=False).headers.get("set-cookie", "")
 
 
-@pytest.mark.parametrize("path", ["/", "/belgeler", "/ara?q=test", "/sistem", "/dogruluk", "/geri-bildirim"])
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/",
+        "/belgeler",
+        "/ara?q=test",
+        "/sistem",
+        "/dogruluk",
+        "/geri-bildirim",
+        "/firmalar",
+        "/ogrenilen",
+        "/entegrasyonlar",
+    ],
+)
 def test_english_pages_have_no_leftover_turkish_ui_text(tmp_path, path):
     c = _client(tmp_path)
     c.cookies.set("dil", "en")

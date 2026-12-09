@@ -38,6 +38,24 @@ class Settings:
     cookie_secure: str = "auto"  # auto | 1 | 0
     retention_days: int = 0  # 0 = kapalı; python -m docproc.retention bu süreden eski kayıtları siler
     trust_proxy_hops: int = 1  # önümüzdeki güvenilir vekil sayısı (X-Forwarded-For sağdan okunur)
+    # -- gerçek kullanım özellikleri (hepsi varsayılan kapalı; bkz. docs/OZELLIKLER.md) --------------
+    doc_types_file: str = ""  # ek belge türleri (TOML); boşsa yalnızca yerleşik üç tür
+    watch_dir: str = ""  # bu klasöre bırakılan PDF/ZIP'ler arka planda işlenir
+    watch_interval_seconds: int = 30
+    export_webhook_url: str = ""  # onaylanan belgeler JSON olarak buraya POST edilir (muhasebe/ERP)
+    export_webhook_secret: str = ""  # imza: X-Docproc-Signature: sha256=HMAC(gövde)
+    telegram_bot_token: str = ""
+    telegram_chat_id: str = ""
+    slack_webhook_url: str = ""
+    notify_webhook_url: str = ""  # genel JSON bildirimi ({"text": ..., "event": ...})
+    notify_events: str = "inceleme,hata,vade,acil"
+    notify_daily_at: str = "08:30"  # vade özeti saati (Türkiye saati)
+    notify_due_days: int = 7
+    public_base_url: str = ""  # bildirimlerdeki bağlantılar için (ör. https://panel.firma.com)
+    learning_enabled: bool = True  # insan düzeltmelerinden firma bazlı kural öğrenme
+    learn_min_count: int = 2  # bir düzeltme kaç kez görülünce otomatik uygulanır
+    require_known_supplier: bool = False  # kayıtlı olmayan satıcıdan gelen belge incelemeye düşer
+    worker_enabled: bool = True  # arka plan işçisi (klasör, aktarım kuyruğu, bildirimler)
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -69,4 +87,21 @@ class Settings:
             demo_mode=env("DEMO_MODE", "0").lower() in ("1", "true", "yes"),
             demo_password_hint=env("DEMO_PASSWORD_HINT", ""),
             demo_max_upload_total_mb=int(env("DEMO_MAX_UPLOAD_TOTAL_MB", "200") or 200),
+            doc_types_file=env("DOC_TYPES_FILE", "") or "",
+            watch_dir=env("WATCH_DIR", "") or "",
+            watch_interval_seconds=max(5, int(env("WATCH_INTERVAL_SECONDS", "30") or 30)),
+            export_webhook_url=env("EXPORT_WEBHOOK_URL", "") or "",
+            export_webhook_secret=env("EXPORT_WEBHOOK_SECRET", "") or "",
+            telegram_bot_token=env("TELEGRAM_BOT_TOKEN", "") or "",
+            telegram_chat_id=env("TELEGRAM_CHAT_ID", "") or "",
+            slack_webhook_url=env("SLACK_WEBHOOK_URL", "") or "",
+            notify_webhook_url=env("NOTIFY_WEBHOOK_URL", "") or "",
+            notify_events=env("NOTIFY_EVENTS") or cls.notify_events,
+            notify_daily_at=env("NOTIFY_DAILY_AT", cls.notify_daily_at) or cls.notify_daily_at,
+            notify_due_days=int(env("NOTIFY_DUE_DAYS", "7") or 7),
+            public_base_url=(env("PUBLIC_BASE_URL", "") or "").rstrip("/"),
+            learning_enabled=(env("LEARNING_ENABLED") or "1").lower() in ("1", "true", "yes"),
+            learn_min_count=max(1, int(env("LEARN_MIN_COUNT", "2") or 2)),
+            require_known_supplier=env("REQUIRE_KNOWN_SUPPLIER", "0").lower() in ("1", "true", "yes"),
+            worker_enabled=(env("WORKER_ENABLED") or "1").lower() in ("1", "true", "yes"),
         )

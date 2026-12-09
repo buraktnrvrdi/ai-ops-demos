@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from shared.llm import LLMClient, LLMError
 from shared.masking import MaskingFilter
 
+from . import companies, learning, outbox
 from .db import (
     APPROVED,
     AUTO_APPROVED,
@@ -26,6 +27,7 @@ from .db import (
 )
 from .edits import apply_changes
 from .pipeline import process_document
+from .policy import POLICY
 from .schemas import Extraction, ValidatedDocument
 from .validation import validate
 
@@ -87,6 +89,8 @@ def _store_validation(
 ) -> ValidatedDocument:
     # source_text yalnızca ilk işlemede vardır; insan düzenlemesinden sonraki yeniden doğrulamada
     # kaynak-metin kontrolü atlanır (alanı zaten bir insan düzeltti), taranmış belge uyarısı kalır.
+    ex0 = raw
+    m = companies.match(session, ex0.seller_name.value, ex0.seller_tax_id.value)
     validated = validate(
         raw,
         is_duplicate=_duplicate_checker(session, doc.id),
@@ -94,7 +98,9 @@ def _store_validation(
         source_text=source_text,
         hidden_chars=hidden_chars,
         injection_hits=injection_hits,
+        extra_issues=companies.issues_for(m, ex0, POLICY.require_known_supplier),
     )
+    doc.company_id = m.company.id if m else None
     ex = validated.extraction
     doc.raw_json = raw.model_dump_json()
     doc.validated_json = validated.model_dump_json()
@@ -146,16 +152,22 @@ def ingest_pdf(
         # LLMError mesajlarını biz yazıyoruz (belge metni içermez); diğer hatalarda yalnızca tür
         doc.error = str(exc)[:200] if isinstance(exc, LLMError) else type(exc).__name__
         audit(session, actor, "ingested", doc.id, new=FAILED)
+        outbox.on_document_stored(session, doc)
         session.commit()
         log.warning("belge %s işlenemedi: %s", doc.id, type(exc).__name__)
         return doc
     doc.source, doc.provider = result.source, result.provider
     doc.processing_seconds = result.seconds
+    doc.learn_key = learning.learn_key(result.raw)
+    if POLICY.learning_enabled:  # insanın daha önce tekrar tekrar düzelttiği hatalar kendiliğinden düzelir
+        for field, old, new in learning.apply(session, doc.learn_key, result.raw, POLICY.learn_min_count):
+            audit(session, "ogrenilen-kural", "learned_correction", doc.id, field, old, new)
     validated = _store_validation(
         session, doc, result.raw, result.text, result.hidden_chars, result.injection_hits
     )
     doc.status = PENDING if validated.needs_review else AUTO_APPROVED
     audit(session, actor, "ingested", doc.id, new=doc.status)
+    outbox.on_document_stored(session, doc)  # otomatik onay: muhasebe aktarımı; inceleme: bildirim
     session.commit()
     log.info("belge %s alındı: durum=%s", doc.id, doc.status)
     return doc
@@ -170,6 +182,8 @@ def update_fields(
     applied = apply_changes(raw, changes)  # hiçbir şey değişmeden önce EditError fırlatır
     for field, old, new in applied:
         audit(session, actor, "field_edited", doc.id, field, old, new)
+        if POLICY.learning_enabled:
+            learning.record(session, doc.learn_key, field, old, new)
     if applied:
         _store_validation(session, doc, raw)
     session.commit()
@@ -182,6 +196,8 @@ def approve(session: Session, doc: Document, actor: str) -> Document:
     remaining = len(ValidatedDocument.model_validate_json(doc.validated_json).issues)
     doc.status = APPROVED
     audit(session, actor, "approved", doc.id, new=f"open_issues={remaining}")
+    companies.remember(session, doc)  # satıcı kayıtlı firmalara eklenir / yeni yazımı öğrenilir
+    outbox.enqueue_export(session, doc)  # muhasebe/ERP aktarımı (ayarlıysa)
     session.commit()
     return doc
 

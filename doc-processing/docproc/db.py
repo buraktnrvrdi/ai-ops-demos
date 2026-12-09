@@ -6,7 +6,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-from sqlalchemy import DateTime, ForeignKey, Text, create_engine
+from sqlalchemy import DateTime, ForeignKey, Text, create_engine, inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
@@ -50,6 +50,8 @@ class Document(Base):
     raw_json: Mapped[str | None] = mapped_column(Text)  # İnsan düzeltmeleri dahil Extraction
     validated_json: Mapped[str | None] = mapped_column(Text)  # ValidatedDocument (türetilmiş)
     error: Mapped[str | None] = mapped_column(Text)
+    company_id: Mapped[int | None] = mapped_column(index=True)  # eşleşen kayıtlı firma (satıcı)
+    learn_key: Mapped[str | None]  # öğrenilen düzeltmeler için satıcı anahtarı (ilk çıkarımdan)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
@@ -129,6 +131,77 @@ class UserSession(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class Company(Base):
+    """Kayıtlı firma (tedarikçi). Belgedeki satıcı adı/vergi no buna eşlenir."""
+
+    __tablename__ = "companies"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    tax_id: Mapped[str | None] = mapped_column(index=True)  # yalnızca rakam/harf, boşluksuz
+    aliases_json: Mapped[str] = mapped_column(Text, default="[]")  # belgede görülen diğer yazımlar
+    origin: Mapped[str] = mapped_column(default="manuel")  # manuel | ice_aktarma | onaydan
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class LearnedRule(Base):
+    """İnsan düzeltmesinden öğrenilen kural: bu satıcıda ``field`` alanı ``wrong`` gelirse ``right`` yap."""
+
+    __tablename__ = "learned_rules"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(index=True)  # satıcı anahtarı (bkz. companies.learn_key)
+    field: Mapped[str]  # skaler alan adı veya items.<alt alan>; tarih için kind=swap_dm
+    kind: Mapped[str] = mapped_column(default="value")  # value | swap_dm (gün/ay yer değiştirme)
+    wrong: Mapped[str] = mapped_column(Text, default="")
+    right: Mapped[str] = mapped_column(Text, default="")
+    seen: Mapped[int] = mapped_column(default=1)  # insanın bu düzeltmeyi kaç kez yaptığı
+    applied: Mapped[int] = mapped_column(default=0)  # otomatik uygulama sayısı
+    active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class OutboxJob(Base):
+    """Dışarıya gidecek bir mesaj (muhasebe aktarımı veya bildirim); yeniden denemeli kuyruk."""
+
+    __tablename__ = "outbox"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(index=True)  # export | notify
+    channel: Mapped[str]  # webhook | telegram | slack | notify_webhook
+    event: Mapped[str]  # document.approved | inceleme | hata | vade | acil | test
+    document_id: Mapped[int | None] = mapped_column(index=True)
+    dedupe_key: Mapped[str | None] = mapped_column(unique=True)  # aynı bildirim iki kez gitmesin
+    payload: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(default="pending", index=True)  # pending | sent | failed
+    attempts: Mapped[int] = mapped_column(default=0)
+    next_try_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# Sonradan eklenen sütunlar: eski veritabanlarına açılışta eklenir (create_all var olan tabloyu değiştirmez).
+_ADDED_COLUMNS = {"documents": {"company_id": "INTEGER", "learn_key": "VARCHAR"}}
+
+
+def _add_missing_columns(engine: Engine) -> None:
+    insp = inspect(engine)
+    for table, cols in _ADDED_COLUMNS.items():
+        if not insp.has_table(table):
+            continue
+        have = {c["name"] for c in insp.get_columns(table)}
+        for name, sql_type in cols.items():
+            if name not in have:
+                with engine.begin() as conn:
+                    try:
+                        conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {sql_type}"))
+                    except OperationalError as exc:  # iki süreç aynı anda eklemeye çalıştıysa
+                        if "duplicate" not in str(exc).lower():
+                            raise
+
+
 def _create_tables(engine: Engine) -> None:
     """Aynı anda başlayan iki süreç (panel ve örnek veri yükleyici) boş veritabanında yarışabilir:
     biri tabloyu yaratırken öteki "already exists" alır. Hatayı yutup bir kez daha denemek yeterlidir."""
@@ -148,4 +221,5 @@ def make_session_factory(database_url: str) -> tuple[Engine, sessionmaker]:
     kwargs = {"connect_args": {"check_same_thread": False}} if database_url.startswith("sqlite") else {}
     engine = create_engine(database_url, **kwargs)
     _create_tables(engine)
+    _add_missing_columns(engine)
     return engine, sessionmaker(engine, expire_on_commit=False)

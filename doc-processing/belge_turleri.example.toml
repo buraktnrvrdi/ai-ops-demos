@@ -1,0 +1,45 @@
+# Ek belge türleri. Etkinleştirmek için: DOC_TYPES_FILE=./doc-processing/belge_turleri.example.toml
+# Her [[tur]] bir belge türüdür. Kod yazmaya gerek yoktur; panel yeniden başlatılınca geçerli olur.
+#
+# kod               : küçük harf, rakam, alt çizgi (veritabanında ve dışa aktarmada bu yazılır)
+# ad / ad_en        : panelde görünen ad (Türkçe / İngilizce)
+# aciklama          : modele verilen kısa tanım; türü doğru seçmesine yardım eder
+# zorunlu           : boş gelirse belgeyi incelemeye düşüren alanlar. Geçerli alanlar:
+#                     document_type, document_number, issue_date, seller_name, seller_tax_id,
+#                     buyer_name, buyer_tax_id, currency, incoterms, gross_weight_kg, net_weight_kg,
+#                     package_count, subtotal, vat_amount, total_amount, payment_due_date,
+#                     shipping_from, shipping_to
+# toplam_kontrolu   : true ise kalem × birim fiyat, ara toplam ve KDV kontrolleri yapılır
+# vade_takibi       : true ise ödeme vadesi "Yaklaşan ödeme vadeleri" ve bildirimlere girer
+# anahtar_kelimeler : belgede bu ifadelerden biri geçerse deneme (mock) modeli türü buna ayarlar
+#
+# Yerleşik bir türün kodunu (commercial_invoice, proforma_invoice, packing_list) yazarsanız
+# o türün ayarlarını değiştirirsiniz; ör. ticari faturada Incoterms'i zorunlu olmaktan çıkarmak için.
+
+[[tur]]
+kod = "purchase_order"
+ad = "Sipariş formu"
+ad_en = "Purchase order"
+aciklama = "alıcının satıcıya verdiği satın alma siparişi; ürün, miktar ve fiyatlar"
+zorunlu = ["document_number", "issue_date", "seller_name", "buyer_name", "currency", "total_amount"]
+toplam_kontrolu = true
+vade_takibi = false
+anahtar_kelimeler = ["PURCHASE ORDER", "SATIN ALMA SİPARİŞİ", "SİPARİŞ FORMU"]
+
+[[tur]]
+kod = "delivery_note"
+ad = "İrsaliye"
+ad_en = "Delivery note"
+aciklama = "malın teslimine eşlik eden sevk irsaliyesi; fiyat içermeyebilir"
+zorunlu = ["document_number", "issue_date", "seller_name", "buyer_name", "shipping_to"]
+toplam_kontrolu = false
+anahtar_kelimeler = ["SEVK İRSALİYESİ", "İRSALİYE", "DELIVERY NOTE"]
+
+[[tur]]
+kod = "customs_declaration"
+ad = "Gümrük beyannamesi"
+ad_en = "Customs declaration"
+aciklama = "ithalat/ihracat gümrük beyannamesi; beyanname no belge numarasıdır, GTİP kalemlerde"
+zorunlu = ["document_number", "issue_date", "seller_name", "buyer_name", "currency", "total_amount", "gross_weight_kg"]
+toplam_kontrolu = false
+anahtar_kelimeler = ["GÜMRÜK BEYANNAMESİ", "CUSTOMS DECLARATION", "SINGLE ADMINISTRATIVE DOCUMENT"]

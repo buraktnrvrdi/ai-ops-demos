@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import secrets
+from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlencode, urlparse
 
@@ -19,19 +20,22 @@ from sqlalchemy.orm import Session
 from shared.http_limits import budget_reason, install_http_limits, require_budget
 from shared.llm import LLMClient, get_llm
 
-from . import accounts, service
+from . import accounts, folderwatch, outbox, policy, service
 from .admin import add_admin_routes
 from .db import AUTO_APPROVED, FAILED, PENDING, AuditLog, Document, make_session_factory
+from .doctypes import REGISTRY
 from .edits import FIELD_LABELS, ITEM_LABELS, EditError, format_value
 from .exports import build_csv, build_xlsx
 from .extract import render_pages
-from .i18n import add_language_support
+from .features import add_feature_routes
+from .i18n import add_language_support, current_lang
 from .integrations import EmailAgentClient
-from .labels import DOC_TYPE_LABELS, doc_type_label
+from .labels import doc_type_labels, tur_filter
 from .panel import add_panel_routes
 from .quality import add_quality_routes
 from .schemas import ValidatedDocument
 from .settings import MAX_UPLOAD_BYTES, Settings
+from .worker import Worker
 
 TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
 STATUS_LABELS = {
@@ -73,9 +77,30 @@ def create_app(
     settings = settings or Settings.from_env()
     if not settings.api_token:
         raise RuntimeError("API_TOKEN tanımlı olmalı (bkz. .env.example).")
+    REGISTRY.load(settings.doc_types_file or None)  # hatalı dosyada açılışta açık bir hata verir
     _, SessionLocal = make_session_factory(settings.database_url)
-    TEMPLATES.env.filters["tur"] = doc_type_label
-    app = FastAPI(title="Marmara Gıda — Operasyon Paneli", version="0.6.0")
+    TEMPLATES.env.filters["tur"] = tur_filter
+    policy.configure(settings)
+    outbox.configure(settings)
+    worker_ref: dict[str, Worker] = {}
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        w = Worker(
+            settings,
+            SessionLocal,
+            llm_client,
+            email_client or EmailAgentClient(settings.email_agent_url, settings.api_token),
+        )
+        worker_ref["w"] = w
+        w.start()  # ayarlı bir özellik yoksa başlamaz
+        try:
+            yield
+        finally:
+            w.stop()
+
+    app = FastAPI(title="Marmara Gıda — Operasyon Paneli", version="0.7.0", lifespan=lifespan)
+    app.state.worker_ref = worker_ref
     add_language_support(app, TEMPLATES, settings.default_lang)
     llm_client = llm or get_llm()
     app.state.demo_mode = settings.demo_mode
@@ -505,7 +530,7 @@ def create_app(
             "q": q or "", "tur": tur or "", "bas": bas or "", "son": son or "",
             "filtered": bool(keep or status),
             "limit_hit": len(docs) >= 300,
-            "doc_types": DOC_TYPE_LABELS,
+            "doc_types": doc_type_labels(current_lang(request)),
             "labels": STATUS_LABELS,
             "error": error,
             "notice": notice,
@@ -513,7 +538,48 @@ def create_app(
         }  # fmt: skip
         return TEMPLATES.TemplateResponse(request, "index.html", ctx)
 
-    MAX_FILES_PER_UPLOAD = 20
+    MAX_FILES_PER_UPLOAD = 20 if settings.demo_mode else 100  # herkese açık demoda düşük (LLM bütçesi)
+
+    def expand_uploads(uploads: list[UploadFile]) -> tuple[list[tuple[str, bytes]], list[str]]:
+        """Yüklenen dosyaları (PDF veya ZIP) (ad, bayt) listesine açar; atlananların nedenlerini döndürür."""
+        out: list[tuple[str, bytes]] = []
+        problems: list[str] = []
+        for f in uploads:
+            label = f.filename or "dosya"
+            try:
+                if (f.filename or "").lower().endswith(".zip"):
+                    if service.uploads_full(settings):
+                        raise HTTPException(507, "Demo depolama sınırı doldu.")
+                    blob = f.file.read(folderwatch.ZIP_MAX_TOTAL_BYTES + 1)
+                    if len(blob) > folderwatch.ZIP_MAX_TOTAL_BYTES:
+                        raise HTTPException(413, "ZIP dosyası çok büyük.")
+                    try:
+                        files, skipped = folderwatch.pdfs_from_zip(blob)
+                    except folderwatch.ZipError as exc:
+                        raise HTTPException(415, str(exc)) from exc
+                    out.extend(files)
+                    problems.extend(skipped)
+                else:
+                    out.append((label, read_pdf(f)))
+            except HTTPException as exc:
+                problems.append(f"{label}: {exc.detail}")
+        return out, problems
+
+    @app.post("/documents/batch", status_code=201, dependencies=[Depends(require_budget)])
+    def upload_batch(
+        file: list[UploadFile] = File(...),
+        actor: str = Depends(api_write),
+        session: Session = Depends(get_session),
+    ):
+        """Birden çok PDF ve/veya ZIP yükler; her PDF ayrı belge olarak işlenir (en fazla 100, demoda 20)."""
+        pdfs, problems = expand_uploads(file)
+        if len(pdfs) > MAX_FILES_PER_UPLOAD:
+            problems.append(f"Tek seferde en fazla {MAX_FILES_PER_UPLOAD} belge işlenir; fazlası atlandı.")
+        docs = [
+            service.ingest_pdf(session, settings.upload_dir, data, name, llm_client, actor)
+            for name, data in pdfs[:MAX_FILES_PER_UPLOAD]
+        ]
+        return {"documents": [summary(d) for d in docs], "skipped": problems}
 
     @app.post("/ui/upload")
     def ui_upload(
@@ -523,21 +589,15 @@ def create_app(
     ):
         if reason := budget_reason():
             return _redirect("/belgeler", error=reason)
-        files = file[:MAX_FILES_PER_UPLOAD]
-        docs: list[Document] = []
-        problems: list[str] = []
-        for f in files:
-            try:
-                data = read_pdf(f)
-            except HTTPException as exc:
-                problems.append(f"{f.filename or 'dosya'}: {exc.detail}")
-                continue
-            docs.append(
-                service.ingest_pdf(session, settings.upload_dir, data, f.filename or "", llm_client, actor)
-            )
-        if len(file) > MAX_FILES_PER_UPLOAD:
+        pdfs, problems = expand_uploads(file)
+        if len(pdfs) > MAX_FILES_PER_UPLOAD:
             problems.append(f"Tek seferde en fazla {MAX_FILES_PER_UPLOAD} dosya işlenir; fazlası atlandı.")
-        if len(files) == 1 and len(docs) == 1:
+        files = pdfs[:MAX_FILES_PER_UPLOAD]
+        docs: list[Document] = [
+            service.ingest_pdf(session, settings.upload_dir, data, name, llm_client, actor)
+            for name, data in files
+        ]
+        if len(file) == 1 and len(docs) == 1 and not problems:
             return _redirect(f"/ui/documents/{docs[0].id}")
         if not docs:
             return _redirect("/belgeler", error=" ".join(problems) or "Dosya seçilmedi.")
@@ -662,6 +722,16 @@ def create_app(
         ui_auth=ui_auth,
         ui_write=ui_write,
         ui_admin=ui_admin,
+    )
+    add_feature_routes(
+        app,
+        templates=TEMPLATES,
+        get_session=get_session,
+        api_auth=api_auth,
+        ui_auth=ui_auth,
+        ui_write=ui_write,
+        ui_admin=ui_admin,
+        settings=settings,
     )
     add_admin_routes(
         app,

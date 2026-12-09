@@ -44,8 +44,9 @@ Measured on synthetic data with a real LLM (Gemini): **99.9% field accuracy**, *
 - 🚦 **Live demo protection:** a daily LLM call/token budget (once it is exhausted, the LLM is never called), a per-IP rate limit on endpoints that call the LLM, and a lockout against wrong-password attempts. Harmless by default; enabled via `.env`.
 - 🧑‍💼 **Human approval:** the system **never sends any e-mail** to a customer. Unknown prices/dates are not invented; they are left as `[ONAY GEREKLİ: fiyat]` ("APPROVAL REQUIRED: price").
 - 🔒 **Privacy:** IBANs, phone numbers, Turkish national ID numbers and e-mail addresses are masked before they reach the AI. Every document change is written to an audit log.
+- 🏭 **Built for real use:** bulk/ZIP upload and a **watched folder**, **supplier matching** (`Ege Zeytin Ürünleri San. Ltd. Şti.` = `EGE ZEYTİN`, checked against the tax number), **accounting/ERP export** by signed webhook with retries, **Telegram/Slack/webhook notifications** (review queue, failures, due dates, urgent e-mails), **learned corrections** (fix the same mistake twice and it is fixed automatically, with an audit trail) and **new document types from a config file**. All off by default: **[docs/OZELLIKLER.md](docs/OZELLIKLER.md)**.
 - 🖥️ **One panel:** documents, e-mails, reply drafts, the daily report and system status in one place: `http://localhost:8000`.
-- 🧪 **Measurable:** `make eval` against synthetic ground truth; results measured with both the mock and a **real LLM** (Gemini); 477 tests, CI with GitHub Actions.
+- 🧪 **Measurable:** `make eval` against synthetic ground truth; results measured with both the mock and a **real LLM** (Gemini); 640+ tests, CI with GitHub Actions.
 
 ## Problem → Solution → Result
 

@@ -24,8 +24,8 @@
 
 <section class="mt-6 rounded-lg bg-white p-4 shadow-sm">
   <form method="post" action="/ui/upload" enctype="multipart/form-data" class="flex flex-wrap items-center gap-3">
-    <label class="text-sm font-medium">{{ t('Yeni belge yükle (PDF, en fazla 10 MB; birden fazla seçebilirsiniz)') }}</label>{% if request.app.state.demo_mode %}<span class="basis-full text-xs text-amber-800">{{ t('Demo: yüklediğiniz dosya herkese görünür. Yalnızca sentetik/örnek belge yükleyin.') }}</span>{% endif %}
-    <input type="file" name="file" accept="application/pdf" multiple required class="text-sm">
+    <label class="text-sm font-medium">{{ t('Yeni belge yükle (PDF veya ZIP; PDF başına en fazla 10 MB; birden fazla seçebilirsiniz)') }}</label>{% if request.app.state.demo_mode %}<span class="basis-full text-xs text-amber-800">{{ t('Demo: yüklediğiniz dosya herkese görünür. Yalnızca sentetik/örnek belge yükleyin.') }}</span>{% endif %}
+    <input type="file" name="file" accept="application/pdf,.zip,application/zip" multiple required class="text-sm">
     <button class="rounded bg-slate-900 px-4 py-1.5 text-sm text-white hover:bg-slate-700">{{ t('Yükle ve işle') }}</button>
   </form>
 </section>
