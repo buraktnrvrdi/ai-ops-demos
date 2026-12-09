@@ -24,7 +24,7 @@ Depodaki [render.yaml](../render.yaml) hazırdır.
 2. **New → Blueprint** deyin, bu depoyu (`ai-ops-demos`) seçin; Render `render.yaml`'ı okur.
 3. Planın **Free** olduğunu görüp **Apply** deyin. İlk derleme birkaç dakika sürer.
 4. Bittiğinde `https://operasyon-paneli-demo-xxxx.onrender.com` gibi bir adres verir. Açın, giriş ekranındaki ipucundaki şifreyle (`demo`) girin.
-5. Giriş sonrası **Sistem ve demo** sayfasında "Sınırlayıcı sizi şu adresle görüyor" satırına bakın: sizin gerçek IP'niz görünmüyorsa Render'da `TRUST_PROXY_HOPS` değerini `2` yapın (bkz. aşağıdaki not).
+5. Giriş sonrası **Sistem ve demo** sayfasında "Sınırlayıcı sizi şu adresle görüyor" satırına bakın: sizin gerçek IP'niz görünmüyorsa Render'da `TRUST_PROXY_HOPS` değerini artırın (Render'da denenen doğru değer `3`; `2` iken satırda bir Cloudflare adresi görünüyordu).
 
 Ücretsiz katman notları: servis 15 dakika boşta kalınca uyur, ilk istek ~30-60 sn sürer; disk geçicidir, her uyanışta örnek veri yeniden yüklenir (3-4 sn). Bu demo için istenen davranış budur: yüklenen her şey kendiliğinden silinir.
 
@@ -54,8 +54,8 @@ Bir ters vekil arkasındaysanız (neredeyse tüm platformlar) ayrıca `TRUST_PRO
 
 ## Dürüst sınırlar
 
-- **Doğrulanmayan:** `render.yaml` bu depoda yazıldı ama gerçek bir Render hesabında **denenmedi**. Aynı imaj Docker'da, platform gibi `PORT` verilerek çalıştırıldı ve test edildi (açılış, örnek veri, hız sınırı, giriş kilidi, yeniden başlatma); Render'a özgü alan adları ve davranışlar (ör. `TRUST_PROXY_HOPS`, ilk dağıtım süresi) ilk dağıtımda kontrol edilmelidir.
-- **Gerçek IP:** Hız sınırı, vekilin `X-Forwarded-For` listesine eklediği IP'yi **sağdan** okur (sahte soldaki değerler işe yaramaz). Platformun önünde birden fazla vekil varsa (ör. CDN + platform) `TRUST_PROXY_HOPS=2` gerekir; yanlışsa herkes tek IP'yle görünür ve hız sınırı herkesi birlikte sınırlar. Sistem sayfasındaki "sizi şu adresle görüyor" satırı bunu doğrulamak içindir.
+- **Doğrulanmayan:** `render.yaml` (Blueprint) Render'da **denenmedi**; canlı demo elle oluşturulan bir Web Service ile çalışıyor. Aynı imaj Docker'da, platform gibi `PORT` verilerek çalıştırıldı ve test edildi (açılış, örnek veri, hız sınırı, giriş kilidi, yeniden başlatma); Render'a özgü alan adları ve davranışlar (ör. `TRUST_PROXY_HOPS`, ilk dağıtım süresi) ilk dağıtımda kontrol edilmelidir.
+- **Gerçek IP:** Hız sınırı, vekilin `X-Forwarded-For` listesine eklediği IP'yi **sağdan** okur (sahte soldaki değerler işe yaramaz). Platformun önünde birden fazla vekil varsa (ör. CDN + platform) değer artırılmalıdır: Render ücretsiz katmanında `TRUST_PROXY_HOPS=3` ile gerçek IP görüldü (1 ve 2'de proxy adresi görünüyor); yanlışsa herkes tek IP'yle görünür ve hız sınırı herkesi birlikte sınırlar. Sistem sayfasındaki "sizi şu adresle görüyor" satırı bunu doğrulamak içindir.
 - **Tek süreç, tek kopya:** hız sınırı bellektedir; birden fazla kopya veya `--workers` ile paylaşılmaz.
 - **Kimlik doğrulama yok:** herkes aynı şifreyle aynı veriyi görür ve değiştirir (belge onaylama, taslak düzenleme). Bu bir demodur, çok kullanıcılı ürün değildir.
 - **Yük testi yapılmadı.** Ücretsiz katmanın CPU/bellek sınırları ve eşzamanlı çok sayıda ziyaretçi altındaki davranış bilinmiyor.
