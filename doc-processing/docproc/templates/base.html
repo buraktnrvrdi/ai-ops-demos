@@ -3,21 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Operasyon Paneli{% endblock %} · Marmara Gıda İthalat A.Ş.</title>
+  <title>{% block title %}Operasyon Paneli{% endblock %} · {{ request.app.state.company_name or 'Operasyon' }}</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-50 text-slate-800">
   {% set p = page | default('') %}
   <header class="bg-slate-900 text-white">
     <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-      <a href="/" class="font-semibold">Operasyon Paneli <span class="font-normal text-slate-400">· Marmara Gıda · demo (sentetik veri)</span></a>
-      {% if request.cookies.get('api_token') %}
-      <form method="post" action="/logout"><button class="text-sm text-slate-300 hover:text-white">Çıkış</button></form>
+      <a href="/" class="font-semibold">Operasyon Paneli <span class="font-normal text-slate-400">· {{ request.app.state.company_name }}{% if request.app.state.brand_note %} · {{ request.app.state.brand_note }}{% endif %}</span></a>
+      {% if request.cookies.get('api_token') or request.cookies.get('oturum') %}
+      <div class="flex items-center gap-4 text-sm text-slate-300">
+        {% if request.app.state.auth_mode == 'users' and request.state.username %}
+        <a href="/hesabim" class="hover:text-white">{{ request.state.username }}{% if request.state.role == 'viewer' %} (izleyici){% endif %}</a>
+        {% endif %}
+        <form method="post" action="/logout"><button class="hover:text-white">Çıkış</button></form>
+      </div>
       {% endif %}
     </div>
-    {% if request.cookies.get('api_token') %}
+    {% if request.cookies.get('api_token') or request.cookies.get('oturum') %}
     <nav class="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 text-sm">
-      {% for key, href, label in [('genel', '/', 'Genel bakış'), ('belgeler', '/belgeler', 'Belgeler'), ('eposta', '/eposta', 'E-postalar'), ('ozet', '/ozet', 'Günlük özet'), ('sistem', '/sistem', 'Sistem ve demo')] %}
+      {% for key, href, label in [('genel', '/', 'Genel bakış'), ('belgeler', '/belgeler', 'Belgeler'), ('eposta', '/eposta', 'E-postalar'), ('ozet', '/ozet', 'Günlük özet'), ('dogruluk', '/dogruluk', 'Doğruluk'), ('geri', '/geri-bildirim', 'Geri bildirim'), ('sistem', '/sistem', 'Sistem ve demo')] + ([('yonetim', '/yonetim/kullanicilar', 'Kullanıcılar')] if request.app.state.auth_mode == 'users' and request.state.role == 'admin' else []) %}
       <a href="{{ href }}" class="whitespace-nowrap rounded-t-md px-4 py-2 {{ 'bg-slate-50 font-medium text-slate-900' if p == key else 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">{{ label }}</a>
       {% endfor %}
     </nav>
@@ -28,6 +33,14 @@
     <p class="mx-auto max-w-7xl px-4 py-2 text-xs">
       <b>Herkese açık demo.</b> Yalnızca sentetik veri vardır; <b>gerçek belge veya kişisel veri yüklemeyin</b>.
       Yüklenen dosyalar bu panelde herkese görünür ve sunucu yeniden başlayınca silinir. Hiçbir e-posta gönderilmez.
+    </p>
+  </div>
+  {% endif %}
+  {% if request.app.state.llm_name and request.app.state.llm_name not in ('mock', 'ollama') %}
+  <div class="border-b border-sky-200 bg-sky-50 text-sky-900">
+    <p class="mx-auto max-w-7xl px-4 py-2 text-xs">
+      <b>Veri bildirimi:</b> Yüklenen belge ve e-posta içerikleri analiz için harici yapay zekâ sağlayıcısına (<b>{{ request.app.state.llm_name }}</b>) gönderilir.
+      E-postalardaki kişisel veriler gönderilmeden önce maskelenir; <b>PDF belge içeriği (fatura vb.) maskelenmez</b>. Gizli belgeleri yüklemeden önce sağlayıcının veri politikasını kontrol edin.
     </p>
   </div>
   {% endif %}

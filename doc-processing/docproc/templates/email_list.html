@@ -19,11 +19,13 @@
   {% endif %}
 </div>
 
+{% if notice %}<p class="mb-4 rounded bg-green-50 p-3 text-sm text-green-800">{{ notice }}</p>{% endif %}
 {% if error %}
 <p class="mb-4 rounded bg-amber-50 p-3 text-sm text-amber-800">E-posta servisine ulaşılamadı ({{ error }}). <a href="/sistem" class="underline">Sistem ve demo</a> sayfasını kontrol edin.</p>
 {% endif %}
 
 <form method="get" class="mb-4 flex flex-wrap items-center gap-2 rounded-lg bg-white p-3 text-sm shadow-sm">
+  <input type="search" name="ara" value="{{ ara }}" maxlength="100" placeholder="Konu veya gönderen ara" class="rounded border border-slate-300 px-2 py-1">
   <select name="kategori" class="rounded border border-slate-300 px-2 py-1">
     <option value="">Tüm kategoriler</option>
     {% for k, v in categories.items() %}<option value="{{ k }}" {{ 'selected' if kategori == k }}>{{ v }}</option>{% endfor %}
@@ -38,6 +40,7 @@
     <option value="0" {{ 'selected' if insan == '0' }}>Otomatik işlenebilenler</option>
   </select>
   <button class="rounded bg-slate-900 px-3 py-1 text-white">Filtrele</button>
+  {% if request.state.role != 'viewer' %}<a href="/eposta/ice-aktar" class="ml-auto rounded border border-slate-300 px-3 py-1 text-slate-700 hover:bg-slate-100">+ E-posta içe aktar</a>{% endif %}
   {% if kategori or oncelik or insan %}<a href="/eposta" class="text-blue-700 underline">Temizle</a>{% endif %}
 </form>
 

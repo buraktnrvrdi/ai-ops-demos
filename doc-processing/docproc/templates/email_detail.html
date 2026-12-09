@@ -120,5 +120,11 @@
     {% endif %}
   </section>
 </div>
+  {% if can_delete %}
+  <form method="post" action="/eposta/{{ e.id }}/sil" class="mt-6 text-right"
+        onsubmit="return confirm('Bu e-posta kaydı, yanıt taslağı ve .eml dosyası KALICI olarak silinecek. Geri alınamaz. Devam edilsin mi?')">
+    <button class="text-sm text-red-700 underline">E-posta kaydını kalıcı olarak sil</button>
+  </form>
+  {% endif %}
 {% endif %}
 {% endblock %}

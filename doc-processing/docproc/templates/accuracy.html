@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Doğruluk raporu{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="text-xl font-semibold">Doğruluk raporu</h1>
+    <p class="text-sm text-slate-500">Yapay zekânın çıkardığı alanlardan insanın düzeltmek zorunda kaldıkları. Düzeltme ne kadar azsa model o kadar güvenilirdir.</p>
+  </div>
+  <a href="/dogruluk.csv" class="rounded border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100">CSV indir</a>
+</div>
+{% if not r.yeterli_veri %}
+<p class="mb-4 rounded bg-amber-50 p-3 text-sm text-amber-800">Karara bağlanan belge sayısı az ({{ r.karara_baglanan }}). Yüzdeler en az 30 belgeden sonra anlamlı olur; bugünkü rakamları kesin doğruluk sayılmayın.</p>
+{% endif %}
+<section class="grid grid-cols-2 gap-4 md:grid-cols-5">
+  {% for label, value in [
+    ('Karara bağlanan belge', r.karara_baglanan),
+    ('Otomatik onaylanan', r.otomatik_onay),
+    ('İncelenip onaylanan', r.incelenip_onaylanan),
+    ('Reddedilen', r.reddedilen),
+    ('Düzeltme gereken belge', r.duzeltilen_belge ~ ' (%' ~ (r.duzeltilen_oran * 100) | round(0) | int ~ ')')] %}
+  <div class="rounded-lg bg-white p-4 shadow-sm">
+    <div class="text-xs uppercase tracking-wide text-slate-500">{{ label }}</div>
+    <div class="mt-1 text-2xl font-semibold">{{ value }}</div>
+  </div>
+  {% endfor %}
+</section>
+{% if r.otomatik_onay_sonradan_duzeltilen %}
+<p class="mt-4 rounded bg-red-50 p-3 text-sm text-red-700">Dikkat: otomatik onaylanan {{ r.otomatik_onay_sonradan_duzeltilen }} belge sonradan elle düzeltildi. Otomatik onay eşiğini gözden geçirin.</p>
+{% endif %}
+<section class="mt-6 overflow-hidden rounded-lg bg-white shadow-sm">
+  <table class="w-full text-left text-sm">
+    <thead class="bg-slate-100 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Alan</th><th class="px-3 py-2 text-right">Düzeltme sayısı</th><th class="px-3 py-2 text-right">Belgeye oranı</th></tr></thead>
+    <tbody>
+      {% for a in r.alanlar %}
+      <tr class="border-t"><td class="px-3 py-2">{{ a.etiket }}</td><td class="px-3 py-2 text-right">{{ a.duzeltme }}</td><td class="px-3 py-2 text-right">%{{ (a.oran * 100) | round(1) }}</td></tr>
+      {% else %}
+      <tr><td colspan="3" class="px-3 py-8 text-center text-slate-500">Henüz düzeltilen alan yok.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

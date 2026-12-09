@@ -7,25 +7,27 @@ from __future__ import annotations
 
 import secrets
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
-from sqlalchemy import case, select
+from sqlalchemy import case, or_, select
 from sqlalchemy.orm import Session
 
 from shared.http_limits import budget_reason, install_http_limits, require_budget
 from shared.llm import LLMClient, get_llm
 
-from . import service
-from .db import PENDING, AuditLog, Document, make_session_factory
+from . import accounts, service
+from .admin import add_admin_routes
+from .db import AUTO_APPROVED, FAILED, PENDING, AuditLog, Document, make_session_factory
 from .edits import FIELD_LABELS, ITEM_LABELS, EditError, format_value
 from .exports import build_csv, build_xlsx
 from .extract import render_pages
 from .integrations import EmailAgentClient
 from .panel import add_panel_routes
+from .quality import add_quality_routes
 from .schemas import ValidatedDocument
 from .settings import MAX_UPLOAD_BYTES, Settings
 
@@ -36,6 +38,11 @@ STATUS_LABELS = {
     "approved": "Onaylandı",
     "rejected": "Reddedildi",
     "failed": "İşlenemedi",
+}
+DOC_TYPE_LABELS = {
+    "commercial_invoice": "Ticari fatura",
+    "proforma_invoice": "Proforma fatura",
+    "packing_list": "Packing list",
 }
 GROUPS = [
     ("Belge", ["document_type", "document_number", "issue_date", "payment_due_date", "incoterms", "currency"]),
@@ -73,6 +80,7 @@ def create_app(
     app = FastAPI(title="Marmara Gıda — Operasyon Paneli", version="0.6.0")
     llm_client = llm or get_llm()
     app.state.demo_mode = settings.demo_mode
+    app.state.llm_name = getattr(llm_client, "name", "")
     # Giriş ekranı ipucu: demo şifresi herkese açıktır; varsayılan şifre de yerel kurulum içindir.
     app.state.login_hint = settings.demo_password_hint or (
         "change-me" if settings.api_token == "change-me" else ""
@@ -83,32 +91,123 @@ def create_app(
         with SessionLocal() as session:
             yield session
 
-    def _supplied_token(request: Request) -> str | None:
+    SESSION_COOKIE = "oturum"
+    users_mode = settings.auth_mode == "users"
+    app.state.auth_mode = "users" if users_mode else "token"
+    app.state.company_name = settings.company_name
+    # Gerçek kullanımda (kullanıcı hesapları) "demo / sentetik veri" etiketi gösterilmez.
+    app.state.brand_note = (
+        settings.brand_note
+        if settings.brand_note is not None
+        else ("" if users_mode else "demo (sentetik veri)")
+    )
+
+    def _cookie_secure(request: Request) -> bool:
+        """Çerez yalnızca HTTPS üzerinden gitsin: doğrudan HTTPS'te veya güvenilir vekil HTTPS bildiriyorsa."""
+        if settings.cookie_secure in ("1", "true", "yes"):
+            return True
+        if settings.cookie_secure in ("0", "false", "no"):
+            return False
+        proto = (
+            request.headers.get("x-forwarded-proto", "").split(",")[-1].strip()
+            if settings.trust_proxy
+            else ""
+        )
+        return request.url.scheme == "https" or proto == "https"
+
+    def _identify(request: Request, session: Session) -> tuple[str, str] | None:
+        """(kullanıcı/aktör adı, rol) veya None. Servisler Bearer token ile gelir (rol: admin)."""
         header = request.headers.get("authorization", "")
         if header.lower().startswith("bearer "):
-            return header[7:].strip()
-        return request.cookies.get("api_token")
+            token = header[7:].strip()
+            if token and secrets.compare_digest(token, settings.api_token):
+                return request.headers.get("x-actor", "api")[:60], "admin"
+            return None
+        if users_mode:
+            user = accounts.user_for_session(session, request.cookies.get(SESSION_COOKIE))
+            return (user.username, user.role) if user else None
+        token = request.cookies.get("api_token")
+        if token and secrets.compare_digest(token, settings.api_token):
+            return request.headers.get("x-actor", "api")[:60], "admin"
+        return None
 
-    def _authorized(request: Request) -> bool:
-        token = _supplied_token(request)
-        return bool(token) and secrets.compare_digest(token, settings.api_token)
+    def api_auth(request: Request, session: Session = Depends(get_session)) -> str:
+        who = _identify(request, session)
+        if who is None:
+            raise HTTPException(
+                401, "Geçersiz veya eksik kimlik bilgisi", headers={"WWW-Authenticate": "Bearer"}
+            )
+        request.state.username, request.state.role = who
+        return who[0]
 
-    def api_auth(request: Request) -> str:
-        if not _authorized(request):
-            raise HTTPException(401, "Geçersiz veya eksik token", headers={"WWW-Authenticate": "Bearer"})
-        return request.headers.get("x-actor", "api")[:60]
+    def api_write(request: Request, actor: str = Depends(api_auth)) -> str:
+        if request.state.role == "viewer":
+            raise HTTPException(403, "Bu işlem için yetkiniz yok (salt okunur hesap).")
+        return actor
 
-    def ui_auth(request: Request) -> str:
-        if not _authorized(request):
+    def api_admin(request: Request, actor: str = Depends(api_auth)) -> str:
+        if request.state.role != "admin":
+            raise HTTPException(403, "Bu işlem yalnızca yöneticiler içindir.")
+        return actor
+
+    def ui_auth(request: Request, session: Session = Depends(get_session)) -> str:
+        who = _identify(request, session)
+        if who is None or request.headers.get("authorization"):
             raise HTTPException(303, headers={"Location": "/login"})
-        return "reviewer"
+        request.state.username, request.state.role = who
+        return "reviewer" if not users_mode else who[0]
+
+    def ui_write(request: Request, actor: str = Depends(ui_auth)) -> str:
+        if request.state.role == "viewer":
+            raise HTTPException(403, "Bu işlem için yetkiniz yok (salt okunur hesap).")
+        return actor
+
+    def ui_admin(request: Request, actor: str = Depends(ui_auth)) -> str:
+        if request.state.role != "admin":
+            raise HTTPException(403, "Bu sayfa yalnızca yöneticiler içindir.")
+        return actor
+
+    if users_mode:  # ilk açılışta hiç kullanıcı yoksa yönetici oluştur
+        with SessionLocal() as boot:
+            created = accounts.ensure_admin(boot, settings.admin_username, settings.admin_password or None)
+            if created and created[1]:
+                print(
+                    f"\n=== İLK YÖNETİCİ ===\nKullanıcı adı: {created[0].username}\nŞifre: {created[1]}\n"
+                    "Bu şifre yalnızca bir kez yazdırılır; giriş yaptıktan sonra değiştirin.\n====================\n",
+                    flush=True,
+                )
+
+    @app.middleware("http")
+    async def same_origin(request: Request, call_next):
+        """Tarayıcıdan gelen yazma isteklerinde Origin/Referer aynı siteyi göstermeli (CSRF koruması).
+
+        Çerez zaten ``SameSite=Strict``; bu, eski tarayıcılar ve yanlış yapılandırmalar için ikinci kattır.
+        Bearer token'lı servis istekleri etkilenmez.
+        """
+        if request.method not in ("GET", "HEAD", "OPTIONS") and "authorization" not in request.headers:
+            origin = request.headers.get("origin") or request.headers.get("referer")
+            if origin:
+                host = urlparse(origin).netloc
+                allowed = {request.headers.get("host", "")}
+                if settings.trust_proxy and request.headers.get("x-forwarded-host"):
+                    allowed.add(request.headers["x-forwarded-host"].split(",")[-1].strip())
+                if host not in allowed:
+                    detail = (
+                        "Başka bir siteden gelen istek reddedildi. "
+                        f"(İstek kaynağı: {host or 'bilinmiyor'}; sunucu adresi: {request.headers.get('host', '?')}. "
+                        "Vekil arkasındaysanız TRUST_PROXY=1 ayarlayın ve vekilin Host başlığını koruduğundan emin olun.)"
+                    )
+                    return JSONResponse({"detail": detail}, status_code=403)
+        return await call_next(request)
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "SAMEORIGIN"
-        response.headers["Referrer-Policy"] = "no-referrer"
+        # same-origin: Origin/Referer yalnızca aynı siteye gider (no-referrer, tarayıcıda form POST için "Origin: null" gönderir
+        # ve CSRF kontrolünü kırar); başka sitelere yine hiçbir şey sızmaz.
+        response.headers["Referrer-Policy"] = "same-origin"
         return response
 
     # Canlı demo sınırları: LLM çağıran yükleme uçları için IP başına hız sınırı (varsayılan kapalı) ve
@@ -129,15 +228,8 @@ def create_app(
             raise HTTPException(404, "Belge bulunamadı")
         return doc
 
-    def uploads_full() -> bool:
-        """Demo modunda sunucu diskini doldurmaya karşı yüklenen PDF'lerin toplam boyut sınırı."""
-        if not settings.demo_mode or not settings.upload_dir.exists():
-            return False
-        total = sum(f.stat().st_size for f in settings.upload_dir.glob("*.pdf"))
-        return total >= settings.demo_max_upload_total_mb * 1024 * 1024
-
     def read_pdf(file: UploadFile) -> bytes:
-        if uploads_full():
+        if service.uploads_full(settings):
             raise HTTPException(
                 507,
                 f"Demo depolama sınırı ({settings.demo_max_upload_total_mb} MB) doldu. "
@@ -188,7 +280,7 @@ def create_app(
     @app.post("/documents", status_code=201, dependencies=[Depends(require_budget)])
     def upload_document(
         file: UploadFile = File(...),
-        actor: str = Depends(api_auth),
+        actor: str = Depends(api_write),
         session: Session = Depends(get_session),
     ):
         doc = service.ingest_pdf(
@@ -200,7 +292,7 @@ def create_app(
     def webhook_document(
         file: UploadFile = File(...),
         source_ref: str | None = Form(None),
-        actor: str = Depends(api_auth),
+        actor: str = Depends(api_write),
         session: Session = Depends(get_session),
     ):
         """n8n için giriş noktası: bir PDF eki ve geldiği e-postanın kimliği."""
@@ -253,7 +345,7 @@ def create_app(
     def patch_fields(
         doc_id: int,
         body: FieldChanges,
-        actor: str = Depends(api_auth),
+        actor: str = Depends(api_write),
         session: Session = Depends(get_session),
     ):
         doc = get_doc(session, doc_id)
@@ -262,7 +354,7 @@ def create_app(
 
     @app.post("/documents/{doc_id}/approve")
     def approve_document(
-        doc_id: int, actor: str = Depends(api_auth), session: Session = Depends(get_session)
+        doc_id: int, actor: str = Depends(api_write), session: Session = Depends(get_session)
     ):
         return detail(run(service.approve, session, get_doc(session, doc_id), actor))
 
@@ -270,10 +362,20 @@ def create_app(
     def reject_document(
         doc_id: int,
         reason: str | None = None,
-        actor: str = Depends(api_auth),
+        actor: str = Depends(api_write),
         session: Session = Depends(get_session),
     ):
         return detail(run(service.reject, session, get_doc(session, doc_id), actor, reason))
+
+    @app.delete("/documents/{doc_id}")
+    def delete_document(
+        doc_id: int, actor: str = Depends(api_admin), session: Session = Depends(get_session)
+    ):
+        """Kalıcı silme (yalnızca yönetici). Herkese açık demoda kapalıdır."""
+        if settings.demo_mode:
+            raise HTTPException(403, "Herkese açık demoda silme kapalıdır.")
+        service.delete_document(session, settings.upload_dir, get_doc(session, doc_id), actor)
+        return {"silindi": doc_id}
 
     @app.get("/stats")
     def get_stats(_: str = Depends(api_auth), session: Session = Depends(get_session)):
@@ -296,17 +398,36 @@ def create_app(
         )
 
     # ---- inceleme arayüzü -------------------------------------------------------------
-    def _queue(session: Session, status: str | None) -> list[Document]:
+    def _queue(
+        session: Session,
+        status: str | None,
+        q: str | None = None,
+        tur: str | None = None,
+        bas: str | None = None,
+        son: str | None = None,
+    ) -> list[Document]:
         stmt = select(Document)
         if status:
             stmt = stmt.where(Document.status == status)
+        if q and q.strip():
+            term = q.strip()[:100]
+            stmt = stmt.where(
+                or_(
+                    Document.filename.icontains(term, autoescape=True),
+                    Document.document_number.icontains(term, autoescape=True),
+                    Document.seller_name.icontains(term, autoescape=True),
+                )
+            )
+        if tur:
+            stmt = stmt.where(Document.doc_type == tur)
+        if bas:  # belge tarihi (ISO metin olarak sıralanır)
+            stmt = stmt.where(Document.issue_date >= bas)
+        if son:
+            stmt = stmt.where(Document.issue_date <= son)
         # önce inceleme bekleyenler, en düşük güvenliler başta (insana en çok onlar gerekir)
         pending_first = case((Document.status == PENDING, 0), else_=1)
-        return list(
-            session.scalars(
-                stmt.order_by(pending_first, Document.overall_confidence.asc(), Document.id.desc())
-            )
-        )
+        stmt = stmt.order_by(pending_first, Document.overall_confidence.asc(), Document.id.desc())
+        return list(session.scalars(stmt.limit(300)))
 
     def _audit_for(session: Session, doc_id: int) -> list[AuditLog]:
         stmt = select(AuditLog).where(AuditLog.document_id == doc_id).order_by(AuditLog.id.desc())
@@ -323,53 +444,110 @@ def create_app(
         return TEMPLATES.TemplateResponse(request, "login.html", {"error": None})
 
     @app.post("/login")
-    def login(request: Request, token: str = Form(...)):
+    def login(
+        request: Request,
+        token: str = Form(""),
+        username: str = Form(""),
+        password: str = Form(""),
+        session: Session = Depends(get_session),
+    ):
+        secure = _cookie_secure(request)
+        if users_mode:
+            user = accounts.authenticate(session, username, password)
+            if user is None:
+                return TEMPLATES.TemplateResponse(
+                    request, "login.html", {"error": "Kullanıcı adı veya şifre hatalı."}, status_code=401
+                )
+            raw = accounts.start_session(session, user, settings.session_hours)
+            resp = RedirectResponse("/", status_code=303)
+            resp.set_cookie(SESSION_COOKIE, raw, httponly=True, samesite="strict", secure=secure,
+                            max_age=settings.session_hours * 3600)  # fmt: skip
+            return resp
         if not secrets.compare_digest(token, settings.api_token):
             return TEMPLATES.TemplateResponse(
                 request, "login.html", {"error": "Şifre hatalı."}, status_code=401
             )
         resp = RedirectResponse("/", status_code=303)
-        resp.set_cookie("api_token", token, httponly=True, samesite="strict", max_age=8 * 3600)
+        resp.set_cookie("api_token", token, httponly=True, samesite="strict", secure=secure, max_age=8 * 3600)
         return resp
 
     @app.post("/logout")
-    def logout():
+    def logout(request: Request, session: Session = Depends(get_session)):
+        accounts.end_session(session, request.cookies.get(SESSION_COOKIE))
         resp = RedirectResponse("/login", status_code=303)
         resp.delete_cookie("api_token")
+        resp.delete_cookie(SESSION_COOKIE)
         return resp
 
     @app.get("/belgeler")
     def dashboard(
         request: Request,
         status: str | None = None,
+        q: str | None = None,
+        tur: str | None = None,
+        bas: str | None = None,
+        son: str | None = None,
         error: str | None = None,
+        notice: str | None = None,
         _: str = Depends(ui_auth),
         session: Session = Depends(get_session),
     ):
+        keep = {k: v for k, v in {"q": q, "tur": tur, "bas": bas, "son": son}.items() if v}
+        chips = [
+            (label, "/belgeler" + (f"?{urlencode({**keep, **({'status': key} if key else {})})}" if (keep or key) else ""), (status or "") == key)
+            for key, label in [("", "Tümü"), *STATUS_LABELS.items()]
+        ]  # fmt: skip
+        docs = _queue(session, status, q, tur, bas, son)
         ctx = {
             "stats": service.stats(session),
-            "docs": _queue(session, status),
+            "docs": docs,
             "status": status,
+            "chips": chips,
+            "q": q or "", "tur": tur or "", "bas": bas or "", "son": son or "",
+            "filtered": bool(keep or status),
+            "limit_hit": len(docs) >= 300,
+            "doc_types": DOC_TYPE_LABELS,
             "labels": STATUS_LABELS,
             "error": error,
+            "notice": notice,
             "page": "belgeler",
-        }
+        }  # fmt: skip
         return TEMPLATES.TemplateResponse(request, "index.html", ctx)
+
+    MAX_FILES_PER_UPLOAD = 20
 
     @app.post("/ui/upload")
     def ui_upload(
-        file: UploadFile = File(...),
-        actor: str = Depends(ui_auth),
+        file: list[UploadFile] = File(...),
+        actor: str = Depends(ui_write),
         session: Session = Depends(get_session),
     ):
         if reason := budget_reason():
             return _redirect("/belgeler", error=reason)
-        try:
-            data = read_pdf(file)
-        except HTTPException as exc:
-            return _redirect("/belgeler", error=exc.detail)
-        doc = service.ingest_pdf(session, settings.upload_dir, data, file.filename or "", llm_client, actor)
-        return _redirect(f"/ui/documents/{doc.id}")
+        files = file[:MAX_FILES_PER_UPLOAD]
+        docs: list[Document] = []
+        problems: list[str] = []
+        for f in files:
+            try:
+                data = read_pdf(f)
+            except HTTPException as exc:
+                problems.append(f"{f.filename or 'dosya'}: {exc.detail}")
+                continue
+            docs.append(
+                service.ingest_pdf(session, settings.upload_dir, data, f.filename or "", llm_client, actor)
+            )
+        if len(file) > MAX_FILES_PER_UPLOAD:
+            problems.append(f"Tek seferde en fazla {MAX_FILES_PER_UPLOAD} dosya işlenir; fazlası atlandı.")
+        if len(files) == 1 and len(docs) == 1:
+            return _redirect(f"/ui/documents/{docs[0].id}")
+        if not docs:
+            return _redirect("/belgeler", error=" ".join(problems) or "Dosya seçilmedi.")
+        auto = sum(d.status == AUTO_APPROVED for d in docs)
+        failed = sum(d.status == FAILED for d in docs)
+        waiting = len(docs) - auto - failed
+        msg = f"{len(docs)} belge işlendi: {auto} otomatik onaylı, {waiting} inceleme bekliyor"
+        msg += f", {failed} işlenemedi." if failed else "."
+        return _redirect("/belgeler", notice=msg, error=" ".join(problems) or None)
 
     @app.get("/ui/documents/{doc_id}")
     def review_page(
@@ -409,7 +587,8 @@ def create_app(
         ctx = {
             "doc": doc, "status_label": STATUS_LABELS.get(doc.status, doc.status),
             "groups": groups, "item_rows": item_rows, "item_labels": list(ITEM_LABELS.values()),
-            "issues": list(dict.fromkeys(i.message for i in v.issues)) if v else [], "editable": doc.status == PENDING,
+            "issues": list(dict.fromkeys(i.message for i in v.issues)) if v else [], "editable": doc.status == PENDING and request.state.role != "viewer",
+            "can_delete": request.state.role == "admin" and not settings.demo_mode,
             "audit": _audit_for(session, doc_id), "notice": notice, "page": "belgeler",
             "email_id": doc.source_ref.removeprefix("email:") if (doc.source_ref or "").startswith("email:") else None,
         }  # fmt: skip
@@ -425,7 +604,7 @@ def create_app(
     async def ui_save(
         request: Request,
         doc_id: int,
-        actor: str = Depends(ui_auth),
+        actor: str = Depends(ui_write),
         session: Session = Depends(get_session),
     ):
         doc = get_doc(session, doc_id)
@@ -439,7 +618,7 @@ def create_app(
     async def ui_approve(
         request: Request,
         doc_id: int,
-        actor: str = Depends(ui_auth),
+        actor: str = Depends(ui_write),
         session: Session = Depends(get_session),
     ):
         doc = get_doc(session, doc_id)
@@ -451,12 +630,19 @@ def create_app(
         return RedirectResponse("/belgeler", status_code=303)
 
     @app.post("/ui/documents/{doc_id}/reject")
-    def ui_reject(doc_id: int, actor: str = Depends(ui_auth), session: Session = Depends(get_session)):
+    def ui_reject(doc_id: int, actor: str = Depends(ui_write), session: Session = Depends(get_session)):
         try:
             service.reject(session, get_doc(session, doc_id), actor)
         except service.StateError as exc:
             return _redirect(f"/ui/documents/{doc_id}", notice=str(exc))
         return RedirectResponse("/belgeler", status_code=303)
+
+    @app.post("/ui/documents/{doc_id}/sil")
+    def ui_delete(doc_id: int, actor: str = Depends(ui_admin), session: Session = Depends(get_session)):
+        if settings.demo_mode:
+            return _redirect(f"/ui/documents/{doc_id}", notice="Herkese açık demoda silme kapalıdır.")
+        service.delete_document(session, settings.upload_dir, get_doc(session, doc_id), actor)
+        return _redirect("/belgeler", error="Belge kalıcı olarak silindi.")
 
     add_panel_routes(
         app,
@@ -467,5 +653,24 @@ def create_app(
         email_client=email_client or EmailAgentClient(settings.email_agent_url, settings.api_token),
         llm=llm_client,
         sample_agent=sample_agent,
+        ui_write=ui_write,
+        ui_admin=ui_admin,
+    )
+    add_quality_routes(
+        app,
+        templates=TEMPLATES,
+        get_session=get_session,
+        ui_auth=ui_auth,
+        ui_write=ui_write,
+        ui_admin=ui_admin,
+    )
+    add_admin_routes(
+        app,
+        templates=TEMPLATES,
+        get_session=get_session,
+        ui_auth=ui_auth,
+        ui_admin=ui_admin,
+        users_mode=users_mode,
+        settings=settings,
     )
     return app

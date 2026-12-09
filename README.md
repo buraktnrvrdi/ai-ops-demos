@@ -229,6 +229,10 @@ make eval       # iki projenin değerlendirmesi -> EVAL.md dosyaları
 
 </details>
 
+### Gerçek kullanıma hazırlama
+
+Kullanıcı hesapları ve roller, belge/e-posta silme, saklama süresi, yedek, çoklu PDF ve `.eml` içe aktarma, doğruluk raporu ve geri bildirim ekranı eklendi. Kurulum ve bilinen eksikler: **[docs/GERCEK_KULLANIM.md](docs/GERCEK_KULLANIM.md)**; test edecek kişiye verilecek rehber: **[docs/TEST_REHBERI.md](docs/TEST_REHBERI.md)**.
+
 ### İnternette yayınlama (canlı demo)
 
 Docker kurmadan tıklanıp denenebilen herkese açık bir demo için panel ve e-posta servisi **tek konteynerde** çalışır (Mailpit ve n8n olmadan; örnek veri açılışta doğrudan yüklenir, mock model, hız ve depolama sınırı). `render.yaml` ile Render'da tek tıkla yayınlanır; adımlar, korumalar ve doğrulanmayanlar: **[docs/CANLI_DEMO.md](docs/CANLI_DEMO.md)**. Yerelde denemek için:
@@ -309,7 +313,8 @@ Bilinen sınırlar:
 - Taranmış belgelerin serbest metin alanları bilinçli olarak her zaman insana gider; bu otomatik geçiş oranını düşürür.
 - Veri setleri küçük ve sentetiktir (30 belge, 60 e-posta).
 - Demo gelen kutusu Mailpit'tir; gerçek ortamda n8n'in ilk düğümü IMAP/Gmail/Outlook tetikleyicisiyle değiştirilir.
-- Tek paylaşımlı erişim şifresi vardır; kullanıcı hesapları ve roller yoktur. Canlı demo için hız/bütçe sınırları ve hatalı giriş kilidi vardır (yukarıda), ama yük testi yapılmadı.
+- Varsayılan (demo) modda tek paylaşımlı şifre vardır. `AUTH_MODE=users` ile kullanıcı hesapları ve roller açılır (testlerle doğrulandı; gerçek bir ekiple denenmedi). Canlı demo için hız/bütçe sınırları ve hatalı giriş kilidi vardır (yukarıda), ama yük testi yapılmadı.
+- Yurt içi e-Fatura, sipariş ↔ fatura eşleştirme ve gerçek posta kutusu (IMAP/Gmail) bağlantısı yoktur; gerçek kullanıma hazırlık durumu ve eksikler: [docs/GERCEK_KULLANIM.md](docs/GERCEK_KULLANIM.md).
 
 ## Lisans
 

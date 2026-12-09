@@ -12,7 +12,7 @@ from threading import Lock
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
-from fastapi import Depends, FastAPI, Form, Request
+from fastapi import Depends, FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
@@ -21,8 +21,8 @@ from sqlalchemy.orm import Session
 from shared.limits import client_ip, get_budget
 from shared.llm import get_llm
 
-from . import service, walkthrough
-from .db import PENDING, Document
+from . import mailimport, service, walkthrough
+from .db import FAILED, PENDING, Document
 from .integrations import EmailAgentClient, ServiceUnavailable, mailpit_info, n8n_ok, send_sample_emails
 from .localagent import InProcessEmailAgent
 from .sampleload import load_sample_emails
@@ -57,7 +57,11 @@ def add_panel_routes(
     email_client: EmailAgentClient,
     llm,
     sample_agent=None,
+    ui_write: Callable | None = None,
+    ui_admin: Callable | None = None,
 ) -> None:
+    ui_write = ui_write or ui_auth
+    ui_admin = ui_admin or ui_auth
     demo_lock = Lock()
 
     def render(request: Request, name: str, **ctx):
@@ -101,6 +105,8 @@ def add_panel_routes(
         kategori: str | None = None,
         oncelik: str | None = None,
         insan: str | None = None,
+        ara: str | None = None,
+        notice: str | None = None,
         _: str = Depends(ui_auth),
     ):
         flt = {
@@ -110,11 +116,86 @@ def add_panel_routes(
         }
         emails, error = try_call(email_client.emails, **flt)
         stats, _err = try_call(email_client.stats)
+        term = (ara or "").strip().lower()[:100]
+        rows = emails or []
+        if term:
+            rows = [r for r in rows if term in f"{r.get('konu', '')} {r.get('gonderen', '')}".lower()]
         return render(
-            request, "email_list.html", page="eposta", emails=emails or [], stats=stats, error=error,
+            request, "email_list.html", page="eposta", emails=rows, stats=stats, error=error,
+            ara=ara or "", notice=notice,
             kategori=kategori or "", oncelik=oncelik or "", insan=insan or "",
             categories=CATEGORIES, priorities=PRIORITIES,
         )  # fmt: skip
+
+    @app.get("/eposta/ice-aktar")
+    def email_import_form(request: Request, error: str | None = None, _: str = Depends(ui_write)):
+        return render(request, "email_import.html", page="eposta", error=error)
+
+    @app.post("/eposta/ice-aktar")
+    def email_import(
+        eml: list[UploadFile] = File(default=[]),
+        konu: str = Form(""),
+        gonderen: str = Form(""),
+        metin: str = Form(""),
+        actor: str = Depends(ui_write),
+        session: Session = Depends(get_session),
+    ):
+        files = [f for f in eml if f.filename][:20]
+        mails: list[mailimport.ParsedMail] = []
+        problems: list[str] = []
+        try:
+            if files:
+                for f in files:
+                    try:
+                        mails.append(mailimport.parse_eml(f.file.read(mailimport.MAX_EML_BYTES + 1)))
+                    except ValueError as exc:
+                        problems.append(f"{f.filename}: {exc}")
+            else:
+                mails.append(mailimport.from_paste(konu, gonderen, metin))
+        except ValueError as exc:
+            return _go("/eposta/ice-aktar", error=str(exc))
+        if not mails:
+            return _go("/eposta/ice-aktar", error=" ".join(problems))
+        added = dup = docs = 0
+        last_id = None
+        for m in mails:
+            result, error = try_call(email_client.process_email, m.payload())
+            if error:
+                return _go("/eposta/ice-aktar", error=f"E-posta servisine ulaşılamadı: {error}")
+            last_id = result["email_id"]
+            if result["duplicate"]:
+                dup += 1
+                continue
+            added += 1
+            for name, data in m.pdfs:
+                try:
+                    doc = service.ingest_pdf(
+                        session, settings.upload_dir, data, name, llm, actor, f"email:{result['email_id']}"
+                    )
+                except Exception as exc:  # bozuk ek tüm içe aktarmayı düşürmesin
+                    problems.append(f"{name}: işlenemedi ({type(exc).__name__})")
+                    continue
+                if doc.status == FAILED:
+                    continue
+                docs += 1
+                email_client.link_attachment(
+                    result["email_id"],
+                    {
+                        "filename": name,
+                        "document_id": doc.id,
+                        "document_status": doc.status,
+                        "needs_review": doc.needs_review,
+                    },
+                )
+            problems += [f"{n}: PDF olmadığı için işlenmedi" for n in m.other_attachments]
+        msg = f"{added} e-posta içe aktarıldı"
+        msg += f", {dup} tanesi zaten kayıtlıydı" if dup else ""
+        msg += f"; {docs} PDF eki belge olarak işlendi." if docs else "."
+        if problems:
+            msg += " Uyarılar: " + " ".join(problems)
+        if len(mails) == 1 and last_id and added:
+            return _go(f"/eposta/{last_id}", notice=msg)
+        return _go("/eposta", notice=msg)
 
     @app.get("/eposta/{email_id}")
     def email_detail(
@@ -140,16 +221,17 @@ def add_panel_routes(
         return render(
             request, "email_detail.html", page="eposta", e=email, error=error, notice=notice,
             invoice_ids=invoice_ids,
+            can_delete=getattr(request.state, "role", "") == "admin" and not settings.demo_mode,
         )  # fmt: skip
 
     @app.post("/eposta/{email_id}/taslak")
-    def save_draft(email_id: int, metin: str = Form(...), _: str = Depends(ui_auth)):
+    def save_draft(email_id: int, metin: str = Form(...), _: str = Depends(ui_write)):
         _res, error = try_call(email_client.update_draft, email_id, metin)
         return _go(f"/eposta/{email_id}", notice=error or "Taslak kaydedildi.")
 
     @app.post("/eposta/{email_id}/durum")
     def draft_status(
-        email_id: int, durum: str = Form(...), metin: str | None = Form(None), _: str = Depends(ui_auth)
+        email_id: int, durum: str = Form(...), metin: str | None = Form(None), _: str = Depends(ui_write)
     ):
         if durum not in ("taslak", "onaylandi"):
             return _go(f"/eposta/{email_id}", notice="Geçersiz durum.")
@@ -161,6 +243,19 @@ def add_panel_routes(
         ok = "Taslak onaylandı: gönderime hazır. Sistem göndermez; e-posta programınızdan gönderin."
         return _go(
             f"/eposta/{email_id}", notice=error or (ok if durum == "onaylandi" else "Taslak geri alındı.")
+        )
+
+    @app.post("/eposta/{email_id}/sil")
+    def delete_email(email_id: int, _: str = Depends(ui_admin)):
+        """Kalıcı silme (yalnızca yönetici). Herkese açık demoda kapalıdır."""
+        if settings.demo_mode:
+            return _go(f"/eposta/{email_id}", notice="Herkese açık demoda silme kapalıdır.")
+        _res, error = try_call(email_client.delete_email, email_id)
+        if error:
+            return _go(f"/eposta/{email_id}", notice=error)
+        return _go(
+            "/eposta",
+            notice="E-posta kaydı ve taslağı kalıcı olarak silindi. Bağlı belgeler Belgeler sayfasında kalır.",
         )
 
     @app.get("/ozet")
@@ -210,7 +305,7 @@ def add_panel_routes(
         )  # fmt: skip
 
     @app.post("/demo/fatura")
-    def invoice_demo(_: str = Depends(ui_auth), session: Session = Depends(get_session)):
+    def invoice_demo(_: str = Depends(ui_write), session: Session = Depends(get_session)):
         with demo_lock:
             try:
                 email_id = walkthrough.open_invoice_demo(session, settings, email_client)
@@ -222,7 +317,7 @@ def add_panel_routes(
         )
 
     @app.post("/sistem/ornek-epostalar")
-    def seed(_: str = Depends(ui_auth), session: Session = Depends(get_session)):
+    def seed(_: str = Depends(ui_write), session: Session = Depends(get_session)):
         if settings.demo_mode:  # Mailpit yok: örnekler doğrudan işlenir (tekrarlanabilir)
             with demo_lock:
                 count, error = try_call(

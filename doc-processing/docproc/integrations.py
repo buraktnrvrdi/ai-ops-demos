@@ -79,6 +79,9 @@ class EmailAgentClient:
     def set_draft_status(self, email_id: int, status: str) -> dict:
         return self._json("POST", f"/emails/{email_id}/draft/status", {"status": status})
 
+    def delete_email(self, email_id: int) -> dict:
+        return self._json("DELETE", f"/emails/{email_id}")
+
     def digest(self, tarih: str | None = None) -> dict:
         return self._json("GET", "/digest", tarih=tarih)
 
