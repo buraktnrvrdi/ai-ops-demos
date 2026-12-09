@@ -28,6 +28,9 @@
         </a>
         <form method="post" action="/logout" class="lg:hidden"><button class="text-sm hover:text-white">Çıkış</button></form>
       </div>
+      <form method="get" action="/ara" class="px-3 pb-2 lg:pb-0">
+        <input type="search" name="q" maxlength="100" placeholder="Ara: firma, belge, e-posta…" aria-label="Genel arama" class="w-full rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm text-white placeholder-slate-400 focus:border-slate-500 focus:outline-none">
+      </form>
       <nav class="flex gap-1 overflow-x-auto px-2 pb-2 text-sm lg:flex-1 lg:flex-col lg:gap-0 lg:overflow-y-auto lg:pb-4">
         {% for group, links in nav + ([('Yönetim', admin_links)] if admin_links else []) %}
         <div class="hidden px-3 pb-1 pt-4 text-[11px] font-medium uppercase tracking-wider text-slate-500 lg:block">{{ group }}</div>

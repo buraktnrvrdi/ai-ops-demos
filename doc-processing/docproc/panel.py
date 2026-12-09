@@ -16,14 +16,14 @@ from zoneinfo import ZoneInfo
 from fastapi import Depends, FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from shared.limits import client_ip, get_budget
 from shared.llm import get_llm
 
 from . import mailimport, service, walkthrough
-from .db import APPROVED, AUTO_APPROVED, FAILED, PENDING, Document
+from .db import APPROVED, AUTO_APPROVED, FAILED, PENDING, Document, LineItemRow
 from .integrations import EmailAgentClient, ServiceUnavailable, mailpit_info, n8n_ok, send_sample_emails
 from .localagent import InProcessEmailAgent
 from .sampleload import load_sample_emails
@@ -150,6 +150,61 @@ def add_panel_routes(
             urgent=[e for e in (urgent or []) if e["kategori_kodu"] != "spam"],
             human=human or [],
         )
+
+    @app.get("/ara")
+    def search(
+        request: Request,
+        q: str = "",
+        _: str = Depends(ui_auth),
+        session: Session = Depends(get_session),
+    ):
+        term = q.strip()[:100]
+        docs, items, companies, emails, error = [], [], [], [], None
+        if len(term) >= 2:
+            like = lambda col: col.icontains(term, autoescape=True)  # noqa: E731
+            docs = list(
+                session.scalars(
+                    select(Document)
+                    .where(
+                        or_(
+                            like(Document.filename),
+                            like(Document.document_number),
+                            like(Document.seller_name),
+                        )
+                    )
+                    .order_by(Document.id.desc())
+                    .limit(30)
+                )
+            )
+            items = list(
+                session.execute(
+                    select(Document, LineItemRow.description)
+                    .join(LineItemRow, LineItemRow.document_id == Document.id)
+                    .where(like(LineItemRow.description))
+                    .order_by(Document.id.desc())
+                    .limit(30)
+                )
+            )
+            companies = list(
+                session.execute(
+                    select(Document.seller_name, func.count(Document.id), func.max(Document.issue_date))
+                    .where(like(Document.seller_name))
+                    .group_by(Document.seller_name)
+                    .order_by(func.count(Document.id).desc())
+                    .limit(10)
+                )
+            )
+            rows, error = try_call(email_client.emails)
+            low = term.lower()
+            emails = [
+                r
+                for r in (rows or [])
+                if low in f"{r.get('konu', '')} {r.get('gonderen', '')} {r.get('ozet', '')}".lower()
+            ][:30]
+        return render(
+            request, "search.html", page="ara", q=q.strip()[:100], short=0 < len(q.strip()) < 2,
+            docs=docs, items=items, companies=companies, emails=emails, email_error=error,
+        )  # fmt: skip
 
     @app.get("/eposta")
     def email_list(
