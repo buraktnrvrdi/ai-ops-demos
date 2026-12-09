@@ -25,7 +25,7 @@
 {% endif %}
 
 <form method="get" class="mb-4 flex flex-wrap items-center gap-2 rounded-lg bg-white p-3 text-sm shadow-sm">
-  <input type="search" name="ara" value="{{ ara }}" maxlength="100" placeholder="Konu veya gönderen ara" class="rounded border border-slate-300 px-2 py-1">
+  <input type="search" name="ara" value="{{ ara }}" maxlength="100" placeholder="Konu, gönderen veya adres ara" class="rounded border border-slate-300 px-2 py-1">
   <select name="kategori" class="rounded border border-slate-300 px-2 py-1">
     <option value="">Tüm kategoriler</option>
     {% for k, v in categories.items() %}<option value="{{ k }}" {{ 'selected' if kategori == k }}>{{ v }}</option>{% endfor %}

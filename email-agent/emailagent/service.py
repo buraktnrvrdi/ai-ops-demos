@@ -212,6 +212,7 @@ def email_row(e: EmailLog) -> dict:
     return {
         "id": e.id,
         "gonderen": e.sender_name,
+        "gonderen_adres": e.sender_address,
         "konu": e.subject,
         "kategori": CATEGORY_LABELS.get(e.category, e.category),
         "kategori_kodu": e.category,

@@ -3,7 +3,7 @@
 {% block content %}
 <h1 class="mb-3 text-xl font-semibold">Arama</h1>
 <form method="get" action="/ara" class="mb-6 flex gap-2">
-  <input type="search" name="q" value="{{ q }}" autofocus maxlength="100" placeholder="Firma, belge no, ürün, e-posta konusu veya gönderen…" class="w-full max-w-xl rounded border border-slate-300 px-3 py-2 text-sm">
+  <input type="search" name="q" value="{{ q }}" autofocus maxlength="100" placeholder="Firma, belge no, ürün, e-posta konusu, gönderen adı veya adresi…" class="w-full max-w-xl rounded border border-slate-300 px-3 py-2 text-sm">
   <button class="rounded bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-700">Ara</button>
 </form>
 {% if not q %}
@@ -68,7 +68,7 @@
   <h2 class="mb-2 text-sm font-medium text-slate-600">E-postalar ({{ emails | length }})</h2>
   <ul class="divide-y rounded-lg bg-white text-sm shadow-sm">
     {% for e in emails %}
-    <li class="px-3 py-2"><a class="text-blue-700 underline" href="/eposta/{{ e.id }}">{{ e.konu }}</a> <span class="text-slate-500">· {{ e.gonderen }} · {{ e.kategori }} · {{ e.tarih }}</span></li>
+    <li class="px-3 py-2"><a class="text-blue-700 underline" href="/eposta/{{ e.id }}">{{ e.konu }}</a> <span class="text-slate-500">· {{ e.gonderen }}{% if e.gonderen_adres %} &lt;{{ e.gonderen_adres }}&gt;{% endif %} · {{ e.kategori }} · {{ e.tarih }}</span></li>
     {% endfor %}
   </ul>
 </section>
