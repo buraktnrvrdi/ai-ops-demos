@@ -1,25 +1,27 @@
-# Test rehberi (satın alma / operasyon kullanıcısı için)
+# Test guide (for a purchasing / operations user)
 
-Amaç: paneli kendi gerçek işinizle deneyip **neyin işe yaradığını ve neyin yanlış okunduğunu** söylemeniz. Mükemmel çıkması beklenmiyor; hatalar bizim için en değerli geri bildirim.
+Goal: try the panel with your own real work and tell us **what works and what is read wrong**. It is not expected to be perfect; mistakes are the most valuable feedback for us.
 
-## Başlamadan önce
+> The panel UI is in Turkish; tab and button names are quoted in Turkish below with an English gloss.
 
-- Size bir **kullanıcı adı ve şifre** verilecek. Giriş yapınca üstteki sekmeleri göreceksiniz.
-- Gizli ya da müşteri kişisel verisi içeren belgeleri **yüklemeden önce** bize sorun: yüklenen belgeler yapay zekâ sağlayıcısına gönderilir (sayfada mavi bir uyarı bandı çıkar). Kişisel veriler e-postalarda maskelenir, PDF içinde maskelenmez.
-- Hiçbir e-posta otomatik gönderilmez.
+## Before you start
 
-## Denenecekler
+- You will be given a **username and password**. After logging in you will see the tabs at the top.
+- Ask us **before uploading** confidential documents or ones containing customers' personal data: uploaded documents are sent to the AI provider (a blue warning banner appears on the page). Personal data is masked in e-mails, not inside PDFs.
+- No e-mail is sent automatically.
 
-1. **Belgeler → PDF yükle:** birkaç faturayı/proformayı/packing list'i aynı anda seçip yükleyin.
-2. Her belgenin içine girip **alanları gerçek belgeyle karşılaştırın.** Yanlış olanı düzeltin, sonra **Onayla**. (Düzeltmeleriniz doğruluk raporunu besler.)
-3. **E-postalar → E-posta içe aktar:** gerçek bir tedarikçi yazışmasını `.eml` olarak kaydedip yükleyin ya da metni yapıştırın. Özeti, kategoriyi ve yanıt taslağını inceleyin.
-4. Belgeler ve e-postalarda **arama/filtre** kullanın (satıcı, belge no, tarih aralığı).
-5. **Doğruluk** sekmesine bakın: hangi alanlar en çok düzeltildi?
-6. **Geri bildirim** sekmesinden bulduğunuz her sorunu yazın: yanlış okunan alan, eksik özellik, kafa karıştıran ekran.
+## Things to try
 
-## Özellikle bakmamızı istediğimiz sorular
+1. **Belgeler → PDF yükle** (Documents → upload PDF): select several invoices/proformas/packing lists at once and upload them.
+2. Open each document and **compare the fields with the real document.** Correct the wrong ones, then press **Onayla** ("Approve"). (Your corrections feed the accuracy report.)
+3. **E-postalar → E-posta içe aktar** (E-mails → Import e-mail): save a real supplier correspondence as `.eml` and upload it, or paste the text. Review the summary, the category and the reply draft.
+4. Use **search/filter** on documents and e-mails (seller, document no., date range).
+5. Look at the **Doğruluk** ("Accuracy") tab: which fields were corrected most?
+6. On the **Geri bildirim** ("Feedback") tab write down every problem you find: a wrongly read field, a missing feature, a confusing screen.
 
-- Sizin belgeleriniz (Türkçe e-Fatura, irsaliye, sipariş formu) okunuyor mu?
-- Hangi alan ya da rapor olmazsa panel işinize yaramaz?
-- Günde kaç belge/e-posta işliyorsunuz ve hangi adım en çok vakit alıyor?
-- Yanıt taslakları kendi üslubunuza ne kadar yakın?
+## Questions we especially want answered
+
+- Are your documents (Turkish e-Fatura, delivery note, order form) being read?
+- Which field or report, if missing, would make the panel useless for your work?
+- How many documents/e-mails do you process per day, and which step takes the most time?
+- How close are the reply drafts to your own style?

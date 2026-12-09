@@ -1,38 +1,38 @@
-# Gerçek kullanıma hazırlık
+# Readiness for real use
 
-Bu belge, paneli sentetik demo yerine gerçek bir ekibin kullanımına açmak için nelerin hazır olduğunu, nasıl kurulacağını ve **hâlâ eksik olanları** dürüstçe listeler.
+This document honestly lists what is ready for opening the panel to a real team instead of the synthetic demo, how to set it up, and **what is still missing**.
 
-## Hazır olanlar
+## What is ready
 
-| Konu | Durum |
+| Topic | Status |
 |---|---|
-| Kullanıcı hesapları ve roller (yönetici / inceleyici / izleyici) | Hazır, testli |
-| Belge ve e-posta kalıcı silme, saklama süresi, yedek | Hazır, testli |
-| Birden fazla PDF'i aynı anda yükleme (en fazla 20) | Hazır |
-| `.eml` dosyası veya yapıştırılan metinle e-posta içe aktarma (PDF ekler belge olur) | Hazır |
-| Belge ve e-posta arama / filtre | Hazır |
-| Doğruluk raporu (insan düzeltmelerinden) ve CSV | Hazır; 30 belgeden azında yüzdeler güvenilmez |
-| Panel içi geri bildirim formu, yönetici listesi | Hazır |
-| Yapay zekâ sağlayıcısına veri gidiyor uyarısı | Hazır |
+| User accounts and roles (admin / reviewer / viewer) | Ready, tested |
+| Permanent deletion of documents and e-mails, retention period, backup | Ready, tested |
+| Uploading several PDFs at once (up to 20) | Ready |
+| E-mail import from an `.eml` file or pasted text (PDF attachments become documents) | Ready |
+| Document and e-mail search / filter | Ready |
+| Accuracy report (from human corrections) and CSV | Ready; percentages are unreliable below 30 documents |
+| In-panel feedback form, admin list | Ready |
+| Warning that data goes to the AI provider | Ready |
 
-## Kurulum (kendi sunucunuz)
+## Setup (your own server)
 
-1. `.env` içinde `AUTH_MODE=users`, güçlü bir `API_TOKEN`, `LLM_PROVIDER` ve anahtarını girin. `ADMIN_PASSWORD` boş bırakılırsa ilk açılışta konsola bir kez yazılan rastgele şifre kullanılır (`=== İLK YÖNETİCİ ===`).
-2. HTTPS arkasında yayınlayın (çerezler otomatik `Secure` olur). Ters vekil varsa `TRUST_PROXY=1` ve doğru `TRUST_PROXY_HOPS` verin.
-3. `make up` (Docker) ile başlatın, yöneticiyle girip **Kullanıcılar** sekmesinden ekibi ekleyin.
-4. Yedek: `make backup` (günlük cron önerilir). Saklama süresi: `RETENTION_DAYS=365` verip `make retention` (önce yalnızca sayar; silmek için `python -m docproc.retention --uygula`).
+1. In `.env`, set `AUTH_MODE=users`, a strong `API_TOKEN`, `LLM_PROVIDER` and its key. If `ADMIN_PASSWORD` is left empty, a random password printed once to the console at first startup is used (`=== İLK YÖNETİCİ ===`, "FIRST ADMIN").
+2. Publish behind HTTPS (cookies automatically become `Secure`). If there is a reverse proxy, set `TRUST_PROXY=1` and the correct `TRUST_PROXY_HOPS`.
+3. Start with `make up` (Docker), log in as the admin and add the team from the **Kullanıcılar** ("Users") tab.
+4. Backup: `make backup` (a daily cron is recommended). Retention period: set `RETENTION_DAYS=365` and run `make retention` (it only counts first; to delete, use `python -m docproc.retention --uygula`, where `--uygula` means "apply").
 
-## Gerçek veriyle ilk denemede bilinmesi gerekenler
+## What to know for the first trial with real data
 
-- **Mock model gerçek belge okuyamaz.** Gerçek fatura/e-posta denemesi için `LLM_PROVIDER` gerçek bir sağlayıcı olmalıdır; aksi halde sonuçlar anlamsız çıkar.
-- **Veri gizliliği:** PDF içeriği sağlayıcıya maskelenmeden gider (e-postalarda kişisel veri maskelenir). Gizli belgeler için yerel model veya sağlayıcı sözleşmesi gerekir.
-- Hiçbir e-posta otomatik gönderilmez; yanıtlar taslak olarak insan onayı bekler.
+- **The mock model cannot read real documents.** For a trial with real invoices/e-mails, `LLM_PROVIDER` must be a real provider; otherwise the results are meaningless.
+- **Data privacy:** PDF content goes to the provider unmasked (personal data is masked in e-mails). For confidential documents, a local model or a provider contract is needed.
+- No e-mail is sent automatically; replies wait for human approval as drafts.
 
-## Hâlâ eksik (gerçek kullanıcı geri bildirimiyle öncelik verilecek)
+## Still missing (to be prioritized with real user feedback)
 
-- Yurt içi e-Fatura (Türkçe, KDV/stopaj kalemleri) için eğitilmiş/ölçülmüş destek yok; mevcut veri seti yabancı ticari fatura / proforma / packing list.
-- Sipariş ↔ fatura ↔ packing list eşleştirme, anlaşılan fiyattan sapma uyarısı, vade takvimi, tedarikçi kartı, teklif karşılaştırma yok.
-- Gerçek posta kutusuna (IMAP/Gmail/Outlook) otomatik bağlantı yok; e-postalar `.eml`/yapıştırma ile elle alınır.
-- 2FA ve şifre sıfırlama e-postası yok.
-- Gerçek bir ekiple, gerçek veriyle ve gerçek modelle ölçülmüş doğruluk yok; mevcut rakamlar sentetik veri üzerindedir.
-- Yük testi yapılmadı.
+- There is no trained/measured support for domestic Turkish e-Fatura (Turkish, VAT/withholding line items); the current dataset is foreign commercial invoices / proformas / packing lists.
+- There is no purchase order ↔ invoice ↔ packing list matching, no alert for deviation from the agreed price, no due-date calendar, no supplier card, no quote comparison.
+- There is no automatic connection to a real mailbox (IMAP/Gmail/Outlook); e-mails are taken in manually via `.eml`/paste.
+- There is no 2FA and no password-reset e-mail.
+- There is no accuracy measured with a real team, real data and a real model; the current numbers are on synthetic data.
+- No load test was done.

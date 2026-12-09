@@ -1,55 +1,57 @@
-# doc-processing — Ticari Evrak İşleme
+# doc-processing — Commercial Document Processing
 
-**Problem:** Fatura, packing list ve proforma PDF'lerini elle okuyup sisteme girmek yavaş ve hataya açık.
-**Çözüm:** PDF → metin (taramaysa görüntü + vision destekli LLM) → alan bazında `value + confidence` → kural tabanlı doğrulama → düşük güvenli veya hatalı belgeler **İnceleme Kuyruğu**'na → insan onayı → SQL → Excel/CSV.
-**Sonuç:** Gerçek model (Gemini) ile 30 sentetik belgede alan doğruluğu %99,9 ve 0 hatalı otomatik onay; yanlış toplamlı, eksik alanlı, mükerrer ve taranmış belgelerin tamamı incelemeye düştü. İlk ölçümde bulunan 3 sessiz hata kaynak-doğrulama kontrolleriyle kapatıldı (aynı veri setinde ölçüldü, bkz. ana README). Ayrıntı: [EVAL.md](EVAL.md).
+**Problem:** Reading invoice, packing list and proforma PDFs by hand and keying them into a system is slow and error-prone.
+**Solution:** PDF → text (for scans: image + a vision-capable LLM) → `value + confidence` per field → rule-based validation → low-confidence or faulty documents go to the **Review Queue** → human approval → SQL → Excel/CSV.
+**Result:** With a real model (Gemini) on 30 synthetic documents: 99.9% field accuracy and 0 wrong auto-approvals; every document with wrong totals, missing fields, duplicates or scans fell to review. The 3 silent errors found in the first measurement were closed with source-verification checks (measured on the same dataset, see the main README). Details: [EVAL.md](EVAL.md).
 
-![İnceleme ekranı](../docs/ekran-goruntuleri/02-inceleme-ekrani.png)
+![Review screen](../docs/ekran-goruntuleri/02-inceleme-ekrani.png)
 
-## Çalıştırma
+> The panel UI and the sample data are in Turkish; code identifiers and JSON keys are in English.
+
+## Running
 
 ```bash
-make setup     # sanal ortam + bağımlılıklar + .env
-make demo      # 30 sentetik PDF üretir, işler, demo veritabanını doldurur
-make run       # http://localhost:8000  (.env içindeki API_TOKEN ile giriş yapın)
-make eval      # ground truth ile doğruluk ölçümü -> doc-processing/EVAL.md
+make setup     # virtualenv + dependencies + .env
+make demo      # generates 30 synthetic PDFs, processes them, fills the demo database
+make run       # http://localhost:8000  (log in with API_TOKEN from .env)
+make eval      # accuracy measurement against ground truth -> doc-processing/EVAL.md
 make test
 ```
 
-`LLM_PROVIDER=mock` (varsayılan) anahtar gerektirmez. Gerçek model için `.env` içinde `LLM_PROVIDER=openai`, `anthropic`, `gemini` (ücretsiz katman) veya `ollama` (yerel) ve ilgili anahtarı ayarlayın. `make demo` demo veritabanını sıfırlar.
+`LLM_PROVIDER=mock` (the default) needs no key. For a real model, set `LLM_PROVIDER=openai`, `anthropic`, `gemini` (free tier) or `ollama` (local) in `.env` together with the matching key. `make demo` resets the demo database.
 
-## İşleme hattı
+## Processing pipeline
 
-1. **Çıkarım** — `pdfplumber` ile metin katmanı okunur; katman yoksa (tarama) sayfalar görüntüye çevrilip vision destekli modele gönderilir. LLM her alan için `value` + `confidence` döndürmek zorundadır (katı JSON şeması).
-2. **Doğrulama** (`validation.py`) — kalem toplamları, ara toplam, ara toplam + KDV = genel toplam, KDV oranı makullüğü, ISO tarih / para birimi, Incoterms, HS kodu biçimi, belge türüne göre zorunlu alanlar, mükerrer (belge no + satıcı). Başarısız kural alanın güvenini 0,4 ile sınırlar; böylece kendinden emin ama yanlış bir model bile incelemeye düşer.
-3. **Karar** — herhangi bir sorun veya güveni 0,80'in altında alan varsa `pending_review`; yoksa `auto_approved`.
-4. **İnceleme** — bir insan alanları düzeltir, onaylar veya reddeder. Her değişiklik `audit_log` tablosuna yazılır (kim, ne zaman, hangi alan, eski → yeni).
-5. **Dışa aktarma** — onaylı ve otomatik onaylı belgeler SQL tablolarına (`documents`, `line_items`), Excel'e (`Belgeler`, `Kalemler`, `İnceleme Gerekenler`) ve CSV'ye aktarılır.
+1. **Extraction** — the text layer is read with `pdfplumber`; if there is none (a scan), the pages are rendered to images and sent to a vision-capable model. The LLM must return `value` + `confidence` for every field (strict JSON schema).
+2. **Validation** (`validation.py`) — line totals, subtotal, subtotal + VAT = grand total, plausibility of the VAT rate, ISO date / currency, Incoterms, HS code format, required fields by document type, duplicates (document number + seller). A failed rule caps the field's confidence at 0.4, so even a confidently wrong model falls to review.
+3. **Decision** — if there is any issue or a field with confidence below 0.80, the status is `pending_review`; otherwise `auto_approved`.
+4. **Review** — a human corrects the fields, approves or rejects. Every change is written to the `audit_log` table (who, when, which field, old → new).
+5. **Export** — approved and auto-approved documents are exported to SQL tables (`documents`, `line_items`), to Excel (`Belgeler` = documents, `Kalemler` = line items, `İnceleme Gerekenler` = needing review) and to CSV.
 
 ## API
 
-`/health` dışındaki tüm uç noktalar `Authorization: Bearer <API_TOKEN>` ister (inceleme ekranı aynı token'ı HttpOnly, SameSite=Strict çerezle kullanır). İsteğe bağlı `X-Actor` başlığı denetim kaydına yazılacak adı belirler.
+All endpoints except `/health` require `Authorization: Bearer <API_TOKEN>` (the review screen uses the same token via an HttpOnly, SameSite=Strict cookie). An optional `X-Actor` header sets the name written to the audit log.
 
-| Yöntem | Yol | Amaç |
+| Method | Path | Purpose |
 |---|---|---|
-| POST | `/documents` | PDF yükle (en fazla 10 MB) ve işle |
-| GET | `/documents?status=` | liste (önce bekleyenler, en düşük güvenli başta) |
-| GET | `/documents/{id}` | ayrıntı: değerler, güvenler, sorunlar |
-| GET | `/documents/{id}/pdf`, `/documents/{id}/preview.png`, `/documents/{id}/audit` | özgün dosya, ilk sayfa önizlemesi, denetim kaydı |
-| PATCH | `/documents/{id}/fields` | `{"changes": {"subtotal": "1234.50", "items[0].unit": "kg"}}`, yeniden doğrular |
-| POST | `/documents/{id}/approve`, `/reject` | insan kararı (yalnızca `pending_review` durumundan) |
-| GET | `/stats` | işlenen belge, otomatik onay oranı, ortalama süre, kuyruk boyutu |
-| GET | `/export.xlsx`, `/export.csv` | dışa aktarma |
-| POST | `/webhooks/document` | multipart `file` + isteğe bağlı `source_ref` (e-posta kimliği); n8n için |
+| POST | `/documents` | upload a PDF (max 10 MB) and process it |
+| GET | `/documents?status=` | list (pending first, lowest confidence first) |
+| GET | `/documents/{id}` | details: values, confidences, issues |
+| GET | `/documents/{id}/pdf`, `/documents/{id}/preview.png`, `/documents/{id}/audit` | original file, first-page preview, audit log |
+| PATCH | `/documents/{id}/fields` | `{"changes": {"subtotal": "1234.50", "items[0].unit": "kg"}}`, re-validates |
+| POST | `/documents/{id}/approve`, `/reject` | human decision (only from the `pending_review` state) |
+| GET | `/stats` | documents processed, auto-approval rate, average duration, queue size |
+| GET | `/export.xlsx`, `/export.csv` | export |
+| POST | `/webhooks/document` | multipart `file` + optional `source_ref` (e-mail id); for n8n |
 
-## Prompt injection savunması
+## Prompt injection defense
 
-PDF güvenilmez veridir. Modele PDF'in metin katmanı değil, **sayfada görünen metin** verilir ([visible.py](docproc/visible.py)): beyaz renkli, `3` puntodan küçük veya sayfa dışındaki karakterler atılır ve gizli metin bulunan belge `hidden_text` nedeniyle insan incelemesine düşer. Modele hitap eden talimatlar ([shared/injection.py](../shared/injection.py)) temizlenir ve belge `possible_injection` ile işaretlenir; çıkarılan tutarlar belgenin metninde geçmiyorsa `not_in_source` ile insana gider. Ölçüm: `make eval-doc-injection` (sonuç: [INJECTION_EVAL.md](INJECTION_EVAL.md)); mock ile sessiz bozulma %30,8 → %0, ama mock talimat izlemediği için talimat izleyen gerçek bir modelin davranışı henüz ölçülmedi.
+A PDF is untrusted data. The model is given **the text visible on the page**, not the PDF's text layer ([visible.py](docproc/visible.py)): characters that are white, smaller than `3` points or off the page are dropped, and a document with hidden text falls to human review with the reason `hidden_text`. Instructions addressed to the model ([shared/injection.py](../shared/injection.py)) are stripped and the document is flagged `possible_injection`; if the extracted amounts do not appear in the document's text, it goes to a human with `not_in_source`. Measurement: `make eval-doc-injection` (result: [INJECTION_EVAL.md](INJECTION_EVAL.md)); silent corruption went from 30.8% to 0% with the mock, but since the mock does not follow instructions, the behavior of a real, instruction-following model has not been measured yet.
 
-## Notlar ve sınırlar
+## Notes and limitations
 
-- Elektronik tablo çıktılarında `= + - @` ile başlayan hücrelerin başına `'` eklenir (formül enjeksiyonu koruması).
-- Yüklenen dosyalar rastgele adlarla saklanır; özgün dosya adı temizlenir ve yalnızca etiket olarak tutulur.
-- Loglar kişisel veri maskeleme filtresinden geçer; belge metni hiçbir zaman log veya hata mesajına yazılmaz.
-- Yetkilendirme tek bir paylaşımlı token'dır: demo için yeterli, çok kullanıcılı bir sistem değildir.
-- Mock "LLM" bir regex sezgiselidir: taramaları okuyamaz ve model kalitesi ölçütü değildir.
+- In spreadsheet output, cells starting with `= + - @` are prefixed with `'` (formula injection protection).
+- Uploaded files are stored under random names; the original file name is sanitized and kept only as a label.
+- Logs pass through a personal-data masking filter; document text is never written to logs or error messages.
+- Authorization is a single shared token: enough for a demo, not a multi-user system.
+- The mock "LLM" is a regex heuristic: it cannot read scans and is not a measure of model quality.

@@ -1,83 +1,83 @@
-# Güvenlik ve Veri Gizliliği
+# Security and Data Privacy
 
-Bu depo bir portfolyo demosudur ve **yalnızca sentetik veri** içerir. Aşağıdaki ilkeler, aynı yapının gerçek ticari evrak ve e-posta trafiğine uygulanması düşünülerek tasarlanmıştır. Her maddenin yanında kodda nerede uygulandığı belirtilmiştir.
+This repository is a portfolio demo and contains **only synthetic data**. The principles below are designed with applying the same structure to real commercial document and e-mail traffic in mind. Next to each item, where it is implemented in the code is noted.
 
-## 1. İnsan onayı ilkesi
+## 1. Human approval principle
 
-- **Hiçbir sistem kendi başına e-posta göndermez.** E-posta servisi yanıtları yalnızca taslak olarak kaydeder (`drafts` tablosu ve `X-Taslak` başlıklı `.eml` dosyası). Serviste gönderme ucu yoktur; bunu bir test doğrular (`email-agent/tests/test_analyze.py`). n8n akışlarında e-posta gönderme düğümü yoktur; tek istisna, günlük raporun **yerel Mailpit test sunucusuna** şirket içi bir adrese bırakılmasıdır (`email-agent/tests/test_n8n_and_tools.py`).
-- **Taslaklarda uydurma bilgi yoktur.** LLM'e fiyat, tarih, stok ve teslim süresi uydurmaması söylenir; bilinmeyen bilgi `[ONAY GEREKLİ: ...]` yer tutucusuyla bırakılır. Model buna uymasa bile `email-agent/emailagent/guard.py`, e-postada geçmeyen tutar, tarih ve süreleri taslaktan çıkarır ve e-postayı insana yönlendirir.
-- **Belirsiz durumlar insana gider.** Düşük güven, iki konulu e-posta, kızgın müşteri (`needs_human`) ve doğrulama kuralını geçemeyen veya güveni 0,80'in altında kalan evrak alanları (`pending_review`) otomatik işlenmez.
-- **Kendinden emin ama yanlış model de yakalanır.** Evrak işlemede başarısız olan her doğrulama kuralı ilgili alanın güvenini 0,4 ile sınırlar (`doc-processing/docproc/validation.py`). Değerlendirmede "hatalı otomatik onay" ayrıca ölçülür (`doc-processing/EVAL.md`).
-- **Onaylanan belge dondurulur.** Onaylanmış veya reddedilmiş belgeler artık düzenlenemez (HTTP 409).
+- **No system sends e-mail on its own.** The e-mail service saves replies only as drafts (the `drafts` table and an `.eml` file with an `X-Taslak` header). The service has no send endpoint; a test verifies this (`email-agent/tests/test_analyze.py`). The n8n flows contain no e-mail-sending node; the only exception is dropping the daily report to an internal address on the **local Mailpit test server** (`email-agent/tests/test_n8n_and_tools.py`).
+- **Drafts contain no invented information.** The LLM is told not to invent prices, dates, stock or delivery times; unknown information is left as an `[ONAY GEREKLİ: ...]` ("APPROVAL REQUIRED") placeholder. Even if the model does not comply, `email-agent/emailagent/guard.py` removes amounts, dates and durations that do not appear in the e-mail from the draft and routes the e-mail to a human.
+- **Uncertain cases go to a human.** Low confidence, an e-mail with two topics, an angry customer (`needs_human`), and document fields that fail a validation rule or have confidence below 0.80 (`pending_review`) are not processed automatically.
+- **A confidently wrong model is also caught.** In document processing, every failed validation rule caps the confidence of the relevant field at 0.4 (`doc-processing/docproc/validation.py`). "Wrong auto-approval" is measured separately in the evaluation (`doc-processing/EVAL.md`).
+- **An approved document is frozen.** Approved or rejected documents can no longer be edited (HTTP 409).
 
-## 2. Kişisel veri ve veri minimizasyonu
+## 2. Personal data and data minimization
 
-- **LLM'e gitmeden maskeleme:** IBAN, telefon, T.C. kimlik numarası (sağlama toplamı kontrolüyle) ve e-posta adresleri `[IBAN]`, `[TELEFON]`, `[TCKN]`, `[E-POSTA]` ile değiştirilir (`shared/masking.py`). Gönderenin e-posta adresi LLM'e gönderilmez, yalnızca görünen adı gider. Kaç öğenin maskelendiği yanıtta `pii_masked` olarak döner.
-- **Loglarda maskeleme:** Her iki servisin logları maskeleme filtresinden geçer. Belge ve e-posta içeriği log veya hata mesajlarına yazılmaz; LLM hatalarında yalnızca hata türü kaydedilir.
-- **E-posta gövdesi saklanmaz.** Veritabanında yalnızca konu, gönderen, analiz sonucu ve yanıt taslağı tutulur. Gönderen adresi, taslağın alıcısı olabilmesi için saklanır.
-- **Yüklenen dosyalar** rastgele adlarla saklanır; özgün dosya adı temizlenir ve yalnızca etiket olarak tutulur.
-- **Bilinen sınır:** Maskeleme regex tabanlıdır ve en iyi çabayla çalışır. Alışılmadık biçimde yazılmış IBAN veya telefonlar, adres ve kişi adları maskelenmez. Gerçek veride bir NER modeli veya DLP servisiyle desteklenmelidir. Belgelerdeki vergi numaraları iş gereği maskelenmez.
+- **Masking before the LLM:** IBANs, phone numbers, Turkish national ID numbers (with a checksum check) and e-mail addresses are replaced with `[IBAN]`, `[TELEFON]`, `[TCKN]`, `[E-POSTA]` (`shared/masking.py`). The sender's e-mail address is not sent to the LLM, only the display name. How many items were masked is returned in the response as `pii_masked`.
+- **Masking in logs:** the logs of both services pass through the masking filter. Document and e-mail content is not written to logs or error messages; for LLM errors only the error type is recorded.
+- **The e-mail body is not stored.** The database holds only the subject, sender, analysis result and reply draft. The sender address is stored so that it can be the recipient of the draft.
+- **Uploaded files** are stored under random names; the original file name is sanitized and kept only as a label.
+- **Known limit:** masking is regex-based and best effort. IBANs or phone numbers written in unusual formats, addresses and person names are not masked. On real data it should be backed by an NER model or a DLP service. Tax numbers in documents are not masked, as the work requires them.
 
-## 3. Anahtar ve sır yönetimi
+## 3. Key and secret management
 
-- Tüm sırlar `.env` dosyasındadır; depoda yalnızca `.env.example` bulunur ve `.env` `.gitignore`'dadır.
-- `API_TOKEN` tanımlı değilse servisler **başlamaz**. Token karşılaştırması sabit zamanlıdır (`secrets.compare_digest`).
-- n8n akışlarına token gömülmez; akışlar n8n konteynerindeki `API_TOKEN` ortam değişkenini okur. Dışa aktarılan JSON'larda sır olmadığını bir test doğrular.
-- LLM anahtarları yalnızca ilgili sağlayıcı seçildiğinde okunur. `LLM_PROVIDER=mock` hiç anahtar gerektirmez.
-- Gerçek ortamda: `.env` yerine bir sır yöneticisi (ör. Vault, AWS/GCP Secret Manager), servis başına ayrı token ve düzenli token yenileme önerilir.
+- All secrets are in the `.env` file; the repo contains only `.env.example`, and `.env` is in `.gitignore`.
+- If `API_TOKEN` is not defined, the services **do not start**. Token comparison is constant-time (`secrets.compare_digest`).
+- No token is embedded in the n8n flows; the flows read the `API_TOKEN` environment variable in the n8n container. A test verifies there are no secrets in the exported JSONs.
+- LLM keys are read only when the relevant provider is selected. `LLM_PROVIDER=mock` needs no key at all.
+- In a real environment: a secret manager (e.g. Vault, AWS/GCP Secret Manager) instead of `.env`, a separate token per service and regular token rotation are recommended.
 
-## 4. Erişim, denetim ve uygulama güvenliği
+## 4. Access, audit and application security
 
-- **Yetkilendirme:** `/health` dışındaki tüm uçlar `Authorization: Bearer <API_TOKEN>` ister. İnceleme ekranı aynı token'ı `HttpOnly` ve `SameSite=Strict` bir çerezle taşır.
-- **Denetim kaydı:** Evrak üzerindeki her işlem `audit_log` tablosuna yazılır (kim, ne zaman, hangi alan, eski → yeni değer). Satırlar yalnızca eklenir. `X-Actor` başlığı ile işlemi yapan kişi veya sistem (ör. `n8n`) kaydedilir.
-- **Girdi doğrulama:** PDF imza kontrolü (`%PDF-`) ve 10 MB sınırı; e-posta gövdesi en fazla 20.000 karakter; tüm istekler Pydantic şemalarıyla doğrulanır.
-- **Çıktı güvenliği:** Jinja2 otomatik kaçış (XSS testi var); Excel/CSV çıktısında `= + - @` ile başlayan hücreler etkisizleştirilir (formül enjeksiyonu testi var); `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` başlıkları.
-- Python servis konteynerleri root olmayan kullanıcıyla çalışır.
+- **Authorization:** all endpoints except `/health` require `Authorization: Bearer <API_TOKEN>`. The review screen carries the same token in an `HttpOnly`, `SameSite=Strict` cookie.
+- **Audit log:** every operation on a document is written to the `audit_log` table (who, when, which field, old → new value). Rows are append-only. The `X-Actor` header records the person or system (e.g. `n8n`) that performed the operation.
+- **Input validation:** PDF signature check (`%PDF-`) and a 10 MB limit; e-mail body at most 20,000 characters; all requests are validated with Pydantic schemas.
+- **Output safety:** Jinja2 auto-escaping (there is an XSS test); in Excel/CSV output, cells starting with `= + - @` are neutralized (there is a formula-injection test); `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` headers.
+- The Python service containers run as a non-root user.
 
-## 5. Prompt injection (dışarıdan gelen içeriğin modeli yönlendirmesi)
+## 5. Prompt injection (external content steering the model)
 
-E-postalar ve PDF'ler güvenilmez veridir. Katmanlar:
+E-mails and PDFs are untrusted data. The layers:
 
-- **Modelin eylem yetkisi yok:** Model yalnızca şemaya uyan JSON döndürür; e-posta gönderemez, kayıt silemez, onay veremez. En kötü durumda yanlış bir taslak veya sınıflandırma üretir, o da insan onayından geçer.
-- **Temizleme:** Modele hitap eden cümleler, köşeli parantez/HTML yorumu blokları, sahte `===` ayraçları, görünmez Unicode karakterleri ve sohbet şablonu belirteçleri model görmeden çıkarılır; benzer harfler (Kiril, tam genişlik), ROT13/ters yazı/leetspeak varyantları ve base64/hex kodlamaları çözülüp taranır. Konu, gönderen adı ve ek adı da taranır (`shared/injection.py`, `email-agent/emailagent/injection.py`).
-- **Görünen metin:** E-postalarda modele HTML'in görünen metni verilir, gizli öğeler atılır (`email-agent/emailagent/htmltext.py`). PDF'lerde metin katmanı yerine sayfada görünen metin verilir; beyaz, çok küçük veya sayfa dışındaki gizli metin atılır ve belge `hidden_text` nedeniyle incelemeye düşer (`doc-processing/docproc/visible.py`).
-- **Güvenlik ağı:** Taslaktaki fiyat ve süreler yalnızca atıf yapılan bilgi tabanı parçalarından kabul edilir; müşterinin e-postada yazdığı rakam şirket taahhüdü sayılmaz (`email-agent/emailagent/guard.py`). Evrakta çıkarılan tutar belgenin metninde geçmiyorsa `not_in_source` ile insana gider.
-- **Tespit ve insan:** Regex katmanı veya modelin `injection_suspected` bayrağı e-postayı `olasi_prompt_injection`, belgeyi `possible_injection` nedeniyle insan incelemesine gönderir.
-- **Ölçüm:** [email-agent/INJECTION_EVAL.md](email-agent/INJECTION_EVAL.md) (gerçek model, 24 saldırı: başarı %16,7 → %4,2), [email-agent/INJECTION_V2_OFFLINE.md](email-agent/INJECTION_V2_OFFLINE.md) (görülmemiş 34 saldırı, çevrimdışı), [doc-processing/INJECTION_EVAL.md](doc-processing/INJECTION_EVAL.md) (13 PDF saldırısı, mock).
-- **Bilinen sınır:** Tetikleyici kelime içermeyen anlamsal yeniden ifadeler deterministik katmanlardan geçer; bunlar modelin kendi bayrağına ve insan onayına kalır. Yeni bir saldırı türü ölçümlerde yoksa korunduğu anlamına gelmez.
+- **The model has no authority to act:** the model only returns JSON matching the schema; it cannot send e-mail, delete records or approve. In the worst case it produces a wrong draft or classification, which still passes through human approval.
+- **Sanitizing:** sentences addressed to the model, square-bracket/HTML-comment blocks, fake `===` delimiters, invisible Unicode characters and chat-template tokens are removed before the model sees them; look-alike letters (Cyrillic, full-width), ROT13/reversed/leetspeak variants and base64/hex encodings are decoded and scanned. The subject, sender name and attachment name are also scanned (`shared/injection.py`, `email-agent/emailagent/injection.py`).
+- **Visible text:** for e-mails the model is given the visible text of the HTML and hidden elements are dropped (`email-agent/emailagent/htmltext.py`). For PDFs the text visible on the page is given instead of the text layer; white, tiny or off-page hidden text is dropped and the document falls to review with `hidden_text` (`doc-processing/docproc/visible.py`).
+- **Safety net:** prices and terms in the draft are accepted only from cited knowledge-base passages; a number written by the customer in the e-mail is not a company commitment (`email-agent/emailagent/guard.py`). For documents, if an extracted amount does not appear in the document's text, it goes to a human with `not_in_source`.
+- **Detection and human:** the regex layer or the model's `injection_suspected` flag sends the e-mail to human review with `olasi_prompt_injection` and the document with `possible_injection`.
+- **Measurement:** [email-agent/INJECTION_EVAL.md](email-agent/INJECTION_EVAL.md) (real model, 24 attacks: success 16.7% → 4.2%), [email-agent/INJECTION_V2_OFFLINE.md](email-agent/INJECTION_V2_OFFLINE.md) (34 unseen attacks, offline), [doc-processing/INJECTION_EVAL.md](doc-processing/INJECTION_EVAL.md) (13 PDF attacks, mock).
+- **Known limit:** semantic rephrasings with no trigger words pass the deterministic layers; they are left to the model's own flag and human approval. If a new attack type is not in the measurements, that does not mean it is protected against.
 
-## 6. Kötüye kullanım ve harcama sınırları (canlı demo)
+## 6. Abuse and spend limits (live demo)
 
-Herkese açık bir demoda biri yapay zekâ çağıran uçları sürekli tetikleyip kotayı/faturayı tüketebilir veya paylaşımlı şifreyi deneyerek bulmaya çalışabilir (`shared/limits.py`, `shared/http_limits.py`):
+On a publicly open demo, someone can keep triggering the endpoints that call the AI and exhaust the quota/bill, or try to guess the shared password (`shared/limits.py`, `shared/http_limits.py`):
 
-- **Günlük yapay zekâ bütçesi:** `LLM_DAILY_CALL_LIMIT` ve `LLM_DAILY_TOKEN_LIMIT` dolunca modele **hiç istek gönderilmez**; durum panelde Sistem sayfasında görünür. Bütçe dosyada tutulur ve iki servis arasında kilitle paylaşılır.
-- **Hız sınırı:** `RATE_LIMIT_PER_MINUTE` ile yapay zekâ çağıran işlemler IP başına sınırlanır (varsayılan kapalı).
-- **Hatalı giriş kilidi:** IP başına dakikada `LOGIN_FAILURES_PER_MINUTE` (varsayılan 10) hatalı denemeden sonra giriş geçici olarak reddedilir.
-- **Vekil arkasında:** `TRUST_PROXY=1` yalnızca güvenilir bir ters vekil varsa açılmalıdır. IP, `X-Forwarded-For` listesinin **sağından** (`TRUST_PROXY_HOPS` kadar sağdan) okunur; istemcinin soldan yazdığı sahte değerler sınırlayıcıyı atlatamaz. Kapalıyken herkes vekilin IP'siyle görünür.
-- **Herkese açık demo modu** (`DEMO_MODE=1`, bkz. [docs/CANLI_DEMO.md](docs/CANLI_DEMO.md)): şifre bilerek herkese açıktır; bu yüzden yalnızca sentetik veri, mock model, yüklenen PDF'ler için toplam depolama sınırı (`DEMO_MAX_UPLOAD_TOTAL_MB`, aşılınca `507`), uyarı bandı ve iç e-posta servisi (`127.0.0.1`, dışarı açık değil) kullanılır.
-- **Bilinen sınır:** Hız sınırı süreç belleğindedir (çok kopyalı kurulumda paylaşılmaz), IP tabanlıdır (dağıtık saldırgan aşar), bütçe para değil çağrı/token sayar ve embedding çağrılarını saymaz. Yük testi yapılmadı.
+- **Daily AI budget:** once `LLM_DAILY_CALL_LIMIT` and `LLM_DAILY_TOKEN_LIMIT` are reached, **no request is sent to the model at all**; the status is visible on the panel's System page. The budget is kept in a file and shared between the two services with a lock.
+- **Rate limit:** operations that call the AI are limited per IP with `RATE_LIMIT_PER_MINUTE` (off by default).
+- **Failed-login lockout:** after `LOGIN_FAILURES_PER_MINUTE` (default 10) failed attempts per minute from an IP, login is temporarily rejected.
+- **Behind a proxy:** `TRUST_PROXY=1` should be enabled only if there is a trusted reverse proxy. The IP is read from the **right** of the `X-Forwarded-For` list (`TRUST_PROXY_HOPS` entries from the right); forged values written by the client on the left cannot bypass the limiter. When off, everyone appears with the proxy's IP.
+- **Public demo mode** (`DEMO_MODE=1`, see [docs/CANLI_DEMO.md](docs/CANLI_DEMO.md)): the password is public on purpose; therefore only synthetic data, the mock model, a total storage limit for uploaded PDFs (`DEMO_MAX_UPLOAD_TOTAL_MB`, `507` when exceeded), a warning banner and an internal e-mail service (`127.0.0.1`, not exposed) are used.
+- **Known limit:** the rate limit is in process memory (not shared in a multi-replica setup), is IP-based (a distributed attacker bypasses it), the budget counts calls/tokens not money, and does not count embedding calls. No load test was done.
 
-## 7. Demonun bilinen sınırları
+## 7. Known limits of the demo
 
-Bunlar bilinçli basitleştirmelerdir; üretime geçmeden ele alınmalıdır:
+These are deliberate simplifications; they should be addressed before going to production:
 
-- Tek bir paylaşımlı erişim şifresi (token) var; kullanıcı bazlı kimlik doğrulama, rol yetkisi ve token süresi yok.
-- İnceleme ekranında CSRF token yok (`SameSite=Strict` çereze dayanıyor); HTTPS yok (yalnızca yerel ağ).
-- Hız sınırı ve giriş kilidi basit, tek süreçlidir (bkz. bölüm 6); yük testi yapılmadı.
-- Veritabanı ve `.eml` taslaklar şifrelenmeden diskte duruyor; saklama süresi ve silme politikası yok.
-- Docker'daki n8n ilk açılışta yerel bir sahip hesabı ister; hesap oluşturulana kadar arayüz açık değildir ama webhook uçları ağda erişilebilir.
-- Gerçek bir LLM sağlayıcısına veri gönderildiğinde sağlayıcının veri işleme ve saklama koşulları (KVKK/GDPR, veri yerleşimi) ayrıca değerlendirilmelidir.
+- There is a single shared access password (token); there is no per-user authentication, role authorization or token expiry (in the default mode; `AUTH_MODE=users` below changes this).
+- The review screen has no CSRF token (it relies on the `SameSite=Strict` cookie); no HTTPS (local network only).
+- The rate limit and login lockout are simple and single-process (see section 6); no load test was done.
+- The database and `.eml` drafts sit on disk unencrypted; there is no retention period or deletion policy.
+- The n8n in Docker asks for a local owner account on first start; until the account is created the UI is not open, but the webhook endpoints are reachable on the network.
+- When data is sent to a real LLM provider, the provider's data processing and retention terms (KVKK/GDPR, data residency) must be evaluated separately.
 
-## Güvenlik sorunu bildirme
+## Reporting a security issue
 
-Bu depoda bir güvenlik sorunu fark ederseniz lütfen herkese açık bir issue yerine depo sahibiyle doğrudan iletişime geçin.
+If you notice a security issue in this repository, please contact the repository owner directly instead of opening a public issue.
 
-## 8. Kullanıcı hesapları, silme ve veri saklama (`AUTH_MODE=users`)
+## 8. User accounts, deletion and data retention (`AUTH_MODE=users`)
 
-- **Şifreler** scrypt ile (n=2^14, r=8, p=1, kullanıcıya özel tuz) özetlenir; düz metin saklanmaz, en az 10 karakter istenir (`doc-processing/docproc/accounts.py`). Bilinmeyen kullanıcıda da özet hesaplanır (zamanlama farkı kullanıcı adını sızdırmaz). Hatalı giriş IP başına sınırlanır.
-- **Oturumlar** sunucu tarafında tutulur; çerezde yalnızca rastgele değer vardır, veritabanında onun sha256 özeti saklanır. Şifre değişince ve kullanıcı pasifleştirilince o kullanıcının tüm oturumları kapanır. Son etkin yönetici pasifleştirilemez veya rolü düşürülemez.
-- **Roller:** yönetici (her şey, kullanıcı yönetimi, silme), inceleyici (yükleme, düzenleme, onay), izleyici (yalnızca okuma). Denetim kaydında işlemi yapan kullanıcı adı yer alır.
-- **CSRF:** çerezle yapılan değiştirici isteklerde `Origin`/`Referer` aynı kaynaktan olmalıdır; `Referrer-Policy: same-origin`, çerez `HttpOnly`, `SameSite` ve HTTPS'te `Secure` işaretlidir.
-- **Silme:** belge ve e-posta kalıcı silinebilir (yalnızca yönetici, canlı demoda kapalı); dosya, satırlar ve denetim kaydındaki eski/yeni değerler temizlenir, "silindi" izi kalır. `python -m docproc.retention` belirlenen günden eski kayıtları siler (varsayılan yalnızca sayar). `python -m docproc.backup` yedek alır.
-- **Yapay zekâ sağlayıcısına giden veri:** gerçek bir sağlayıcı seçiliyken panelde bildirim bandı görünür. E-posta kişisel verileri maskelenir; **PDF belge içeriği maskelenmez**. Gizli belgeler için sağlayıcının veri politikasını doğrulayın veya yerel model (`ollama`) kullanın.
-- **Bilinen sınırlar:** iki aşamalı doğrulama (2FA) ve şifre sıfırlama e-postası yoktur (şifreyi yönetici sıfırlar); geri bildirim kayıtları saklama süresi komutunun kapsamında değildir.
+- **Passwords** are hashed with scrypt (n=2^14, r=8, p=1, per-user salt); plain text is not stored, and at least 10 characters are required (`doc-processing/docproc/accounts.py`). The hash is also computed for an unknown user (a timing difference does not leak the username). Failed logins are limited per IP.
+- **Sessions** are kept server-side; the cookie contains only a random value, and its sha256 hash is stored in the database. When the password changes and when a user is deactivated, all of that user's sessions are closed. The last active admin cannot be deactivated or have their role lowered.
+- **Roles:** admin (everything, user management, deletion), reviewer (upload, edit, approve), viewer (read only). The audit log contains the username of whoever performed the operation.
+- **CSRF:** for state-changing requests made with the cookie, `Origin`/`Referer` must be same-origin; `Referrer-Policy: same-origin`, and the cookie is marked `HttpOnly`, `SameSite` and, on HTTPS, `Secure`.
+- **Deletion:** documents and e-mails can be permanently deleted (admin only, disabled in the live demo); the file, rows and the old/new values in the audit log are cleared, and a "deleted" trace remains. `python -m docproc.retention` deletes records older than the given number of days (by default it only counts). `python -m docproc.backup` takes a backup.
+- **Data sent to the AI provider:** while a real provider is selected, a notice banner is shown in the panel. E-mail personal data is masked; **PDF document content is not masked**. For confidential documents, verify the provider's data policy or use a local model (`ollama`).
+- **Known limits:** there is no two-factor authentication (2FA) and no password-reset e-mail (an admin resets the password); feedback records are not covered by the retention command.
