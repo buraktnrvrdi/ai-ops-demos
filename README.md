@@ -16,13 +16,13 @@ It shows which invoices passed the rules, which are waiting for a check, and whi
 
 </div>
 
-> **Note on language:** the panel UI, the sample data and the knowledge base are in Turkish (the demo company is a Turkish importer). UI labels are quoted in Turkish below with an English gloss in parentheses. Documentation, code identifiers and JSON keys are in English. The generated `EVAL.md` reports are still in Turkish.
+> **Note on language:** the panel UI is available in **English and Turkish** (a `TR | EN` switch in the sidebar; it follows your browser language by default, or set `DEFAULT_LANG=en`). The sample data and the knowledge base stay in Turkish, because the demo company is a Turkish importer. Documentation, code identifiers and JSON keys are in English. The generated `EVAL.md` reports are still in Turkish.
 
 ## A sample working day
 
 A supplier sends a PDF invoice by e-mail. The panel classifies the e-mail and extracts fields such as number, date and amount from the attached invoice. If the invoice passes the checks, it is approved automatically. If, for example, the line amounts do not add up to the grand total, the document goes to review. The team checks the draft prepared for the e-mail and sends it themselves.
 
-**To see this flow in the demo,** [run the panel locally](#quick-start) and press the **Örnek faturayı incele** ("Review sample invoice") button on the home screen. In the supplier e-mail, follow the **Ekli faturayı aç** ("Open attached invoice") link to see the total mismatch. Use **Kaynak e-postayı aç** ("Open source e-mail") to go back and look at the **Yanıt taslağı** ("Reply draft") section. The single-invoice demo needs neither Mailpit nor n8n.
+**To see this flow in the demo,** [run the panel locally](#quick-start) and press the **Review sample invoice** button on the home screen. In the supplier e-mail, follow the **Open attached invoice** link to see the total mismatch. Use **Open source e-mail** to go back and look at the **Reply draft** section. The single-invoice demo needs neither Mailpit nor n8n.
 
 ![Overview](docs/ekran-goruntuleri/00-genel-bakis.png)
 
@@ -93,7 +93,7 @@ Previously the agent left `[ONAY GEREKLİ]` for everything it did not know, whic
 
 **Note:** the RAG results were measured **before** the prompt injection defense (below) was added. After the defense, the e-mail eval was re-run (category 100%, same; priority 83.3%), but the RAG eval hit Gemini's free-tier limit of 500 requests per day and could not finish; once it resets, it will be re-measured and this table updated. The defense's sanitizing layer does not touch any of the 34 RAG questions (checked).
 
-Details and failed questions: [email-agent/RAG_EVAL.md](email-agent/RAG_EVAL.md). To run: `make eval-rag`. Sources appear in the panel as the "Taslağın dayandığı kaynaklar" ("Sources the draft relied on") card in the e-mail detail and as a 📚 badge in the list.
+Details and failed questions: [email-agent/RAG_EVAL.md](email-agent/RAG_EVAL.md). To run: `make eval-rag`. Sources appear in the panel as the "Sources the draft relied on" card in the e-mail detail and as a 📚 badge in the list.
 
 ### Prompt injection: can attack e-mails hijack the agent?
 
@@ -216,11 +216,11 @@ make up
 
 Then open **http://localhost:8000** and log in with the `API_TOKEN` in `.env` (default: `change-me`).
 
-1. On the home screen, press **Örnek faturayı incele** ("Review sample invoice").
-2. In the e-mail, click the **Ekli faturayı aç** ("Open attached invoice") link. In the **Doğrulama sorunları** ("Validation issues") section, compare the sum of the lines with the subtotal on the invoice.
-3. Use the **Kaynak e-postayı aç** ("Open source e-mail") link to go back and review the reply draft.
+1. On the home screen, press **Review sample invoice**.
+2. In the e-mail, click the **Open attached invoice** link. In the **Validation issues** section, compare the sum of the lines with the subtotal on the invoice.
+3. Use the **Open source e-mail** link to go back and review the reply draft.
 
-You can reach the 60-e-mail bulk flow from the **Sistem ve demo** ("System and demo") page.
+You can reach the 60-e-mail bulk flow from the **System and demo** page.
 
 To shut down: `make down`. For a real AI model, set `LLM_PROVIDER` and the corresponding key in `.env`: `openai` (`OPENAI_API_KEY`), `anthropic` (`ANTHROPIC_API_KEY`), `gemini` (`GEMINI_API_KEY`, has a free tier) or `ollama` (local, no key needed).
 

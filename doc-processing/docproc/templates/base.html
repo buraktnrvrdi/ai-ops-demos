@@ -1,38 +1,47 @@
 <!doctype html>
-<html lang="tr">
+<html lang="{{ request.state.lang or 'tr' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Operasyon Paneli{% endblock %} · {{ request.app.state.company_name or 'Operasyon' }}</title>
+  <title>{% block title %}{{ t('Operasyon Paneli') }}{% endblock %} · {{ request.app.state.company_name or 'Operasyon' }}</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-50 text-slate-800">
   {% set p = page | default('') %}
+  {% set lang = request.state.lang or 'tr' %}
+  {% set nxt = request.url.path ~ ('?' ~ request.url.query if request.url.query else '') %}
+  {% macro lang_switch(cls='') -%}
+  <span class="{{ cls }}" role="group" aria-label="Language">
+    <a href="/dil/tr?next={{ nxt | urlencode }}" class="{{ 'font-semibold text-white' if lang == 'tr' else 'text-slate-400 hover:text-white' }}">TR</a>
+    <span class="text-slate-600">|</span>
+    <a href="/dil/en?next={{ nxt | urlencode }}" class="{{ 'font-semibold text-white' if lang == 'en' else 'text-slate-400 hover:text-white' }}">EN</a>
+  </span>
+  {%- endmacro %}
   {% set logged_in = request.cookies.get('api_token') or request.cookies.get('oturum') %}
   {% set users_mode = request.app.state.auth_mode == 'users' %}
   {% set is_admin = (not users_mode) or request.state.role == 'admin' %}
   {% set nav = [
-    ('Çalışma', [('genel', '/', 'Genel bakış', 'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10'), ('belgeler', '/belgeler', 'Belgeler', 'M7 3h7l5 5v13H7zM14 3v5h5'), ('eposta', '/eposta', 'E-postalar', 'M3 6h18v12H3zM3 7l9 7 9-7'), ('ozet', '/ozet', 'Günlük özet', 'M5 4h14v16H5zM9 9h6M9 13h6')]),
-    ('Kalite', [('dogruluk', '/dogruluk', 'Doğruluk', 'M5 20V10M12 20V4M19 20v-7'), ('geri', '/geri-bildirim', 'Geri bildirim', 'M4 5h16v11H9l-5 4z')]),
+    (t('Çalışma'), [('genel', '/', t('Genel bakış'), 'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10'), ('belgeler', '/belgeler', t('Belgeler'), 'M7 3h7l5 5v13H7zM14 3v5h5'), ('eposta', '/eposta', t('E-postalar'), 'M3 6h18v12H3zM3 7l9 7 9-7'), ('ozet', '/ozet', t('Günlük özet'), 'M5 4h14v16H5zM9 9h6M9 13h6')]),
+    (t('Kalite'), [('dogruluk', '/dogruluk', t('Doğruluk'), 'M5 20V10M12 20V4M19 20v-7'), ('geri', '/geri-bildirim', t('Geri bildirim'), 'M4 5h16v11H9l-5 4z')]),
   ] %}
   {% set admin_links = [] %}
-  {% if users_mode and request.state.role == 'admin' %}{% set _ = admin_links.append(('yonetim', '/yonetim/kullanicilar', 'Kullanıcılar', 'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21c0-4 4-6 8-6s8 2 8 6')) %}{% endif %}
-  {% if request.app.state.demo_mode or is_admin %}{% set _ = admin_links.append(('sistem', '/sistem', 'Sistem ve demo', 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3')) %}{% endif %}
+  {% if users_mode and request.state.role == 'admin' %}{% set _ = admin_links.append(('yonetim', '/yonetim/kullanicilar', t('Kullanıcılar'), 'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21c0-4 4-6 8-6s8 2 8 6')) %}{% endif %}
+  {% if request.app.state.demo_mode or is_admin %}{% set _ = admin_links.append(('sistem', '/sistem', t('Sistem ve demo'), 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3')) %}{% endif %}
   <div class="min-h-screen lg:flex">
     {% if logged_in %}
     <aside class="bg-slate-900 text-slate-300 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col">
       <div class="flex items-center justify-between px-4 py-4 lg:block">
         <a href="/" class="block leading-tight">
-          <span class="block font-semibold text-white">Operasyon Paneli</span>
+          <span class="block font-semibold text-white">{{ t('Operasyon Paneli') }}</span>
           <span class="block text-xs text-slate-400">{{ request.app.state.company_name }}{% if request.app.state.brand_note %} · {{ request.app.state.brand_note }}{% endif %}</span>
         </a>
-        <form method="post" action="/logout" class="lg:hidden"><button class="text-sm hover:text-white">Çıkış</button></form>
+        <div class="flex items-center gap-3 lg:hidden">{{ lang_switch('text-sm') }}<form method="post" action="/logout"><button class="text-sm hover:text-white">{{ t('Çıkış') }}</button></form></div>
       </div>
       <form method="get" action="/ara" class="px-3 pb-2 lg:pb-0">
-        <input type="search" name="q" maxlength="100" placeholder="Ara: firma, belge, e-posta…" aria-label="Genel arama" class="w-full rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm text-white placeholder-slate-400 focus:border-slate-500 focus:outline-none">
+        <input type="search" name="q" maxlength="100" placeholder="{{ t('Ara: firma, belge, e-posta…') }}" aria-label="{{ t('Genel arama') }}" class="w-full rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm text-white placeholder-slate-400 focus:border-slate-500 focus:outline-none">
       </form>
       <nav class="flex gap-1 overflow-x-auto px-2 pb-2 text-sm lg:flex-1 lg:flex-col lg:gap-0 lg:overflow-y-auto lg:pb-4">
-        {% for group, links in nav + ([('Yönetim', admin_links)] if admin_links else []) %}
+        {% for group, links in nav + ([(t('Yönetim'), admin_links)] if admin_links else []) %}
         <div class="hidden px-3 pb-1 pt-4 text-[11px] font-medium uppercase tracking-wider text-slate-500 lg:block">{{ group }}</div>
         {% for key, href, label, icon in links %}
         <a href="{{ href }}" class="flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2 {{ 'bg-slate-700 font-medium text-white' if p == key else 'hover:bg-slate-800 hover:text-white' }}">
@@ -42,30 +51,29 @@
         {% endfor %}
       </nav>
       <div class="hidden border-t border-slate-800 px-4 py-3 text-sm lg:block">
+        {{ lang_switch('block pb-1 text-xs') }}
         {% if users_mode and request.state.username %}
-        <a href="/hesabim" class="block truncate hover:text-white">{{ request.state.username }}{% if request.state.role == 'viewer' %} (izleyici){% endif %}</a>
+        <a href="/hesabim" class="block truncate hover:text-white">{{ request.state.username }}{% if request.state.role == 'viewer' %} {{ t('(izleyici)') }}{% endif %}</a>
         {% endif %}
-        <form method="post" action="/logout"><button class="mt-1 text-slate-400 hover:text-white">Çıkış yap</button></form>
+        <form method="post" action="/logout"><button class="mt-1 text-slate-400 hover:text-white">{{ t('Çıkış yap') }}</button></form>
       </div>
     </aside>
     {% endif %}
     <div class="min-w-0 flex-1">
       {% if not logged_in %}
-      <header class="bg-slate-900 px-4 py-3 text-white"><a href="/" class="font-semibold">Operasyon Paneli <span class="font-normal text-slate-400">· {{ request.app.state.company_name }}</span></a></header>
+      <header class="bg-slate-900 px-4 py-3 text-white"><a href="/" class="font-semibold">{{ t('Operasyon Paneli') }} <span class="font-normal text-slate-400">· {{ request.app.state.company_name }}</span></a>{{ lang_switch('float-right text-sm') }}</header>
       {% endif %}
       {% if request.app.state.demo_mode %}
       <div class="border-b border-amber-300 bg-amber-50 text-amber-900">
         <p class="px-4 py-2 text-xs lg:px-8">
-          <b>Herkese açık demo.</b> Yalnızca sentetik veri vardır; <b>gerçek belge veya kişisel veri yüklemeyin</b>.
-          Yüklenen dosyalar bu panelde herkese görünür ve sunucu yeniden başlayınca silinir. Hiçbir e-posta gönderilmez.
+          <b>{{ t('Herkese açık demo.') }}</b> {{ t('Yalnızca sentetik veri vardır;') }} <b>{{ t('gerçek belge veya kişisel veri yüklemeyin') }}</b>{{ t('. Yüklenen dosyalar bu panelde herkese görünür ve sunucu yeniden başlayınca silinir. Hiçbir e-posta gönderilmez.') }}
         </p>
       </div>
       {% endif %}
       {% if request.app.state.llm_name and request.app.state.llm_name not in ('mock', 'ollama') %}
       <div class="border-b border-sky-200 bg-sky-50 text-sky-900">
         <p class="px-4 py-2 text-xs lg:px-8">
-          <b>Veri bildirimi:</b> Yüklenen belge ve e-posta içerikleri analiz için harici yapay zekâ sağlayıcısına (<b>{{ request.app.state.llm_name }}</b>) gönderilir.
-          E-postalardaki kişisel veriler gönderilmeden önce maskelenir; <b>PDF belge içeriği (fatura vb.) maskelenmez</b>. Gizli belgeleri yüklemeden önce sağlayıcının veri politikasını kontrol edin.
+          <b>{{ t('Veri bildirimi:') }}</b> {{ t('Yüklenen belge ve e-posta içerikleri analiz için harici yapay zekâ sağlayıcısına (') }}<b>{{ request.app.state.llm_name }}</b>{{ t(') gönderilir. E-postalardaki kişisel veriler gönderilmeden önce maskelenir;') }} <b>{{ t('PDF belge içeriği (fatura vb.) maskelenmez') }}</b>{{ t('. Gizli belgeleri yüklemeden önce sağlayıcının veri politikasını kontrol edin.') }}
         </p>
       </div>
       {% endif %}

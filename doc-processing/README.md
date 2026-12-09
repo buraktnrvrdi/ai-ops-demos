@@ -6,7 +6,7 @@
 
 ![Review screen](../docs/ekran-goruntuleri/02-inceleme-ekrani.png)
 
-> The panel UI and the sample data are in Turkish; code identifiers and JSON keys are in English.
+> The panel UI is available in English and Turkish (`TR | EN` switch); the sample data is in Turkish. Code identifiers and JSON keys are in English.
 
 ## Running
 

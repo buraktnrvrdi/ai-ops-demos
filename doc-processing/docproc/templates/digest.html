@@ -1,19 +1,19 @@
 {% extends "base.html" %}
-{% block title %}Günlük özet{% endblock %}
+{% block title %}{{ t('Günlük özet') }}{% endblock %}
 {% block content %}
 <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
   <div>
-    <h1 class="text-xl font-semibold">Günlük özet</h1>
-    <p class="text-sm text-slate-500">Her akşam 18:00'de otomatik hazırlanan rapor. Buradan istediğiniz günün raporunu anında görebilirsiniz.</p>
+    <h1 class="text-xl font-semibold">{{ t('Günlük özet') }}</h1>
+    <p class="text-sm text-slate-500">{{ t('Her akşam 18:00\'de otomatik hazırlanan rapor. Buradan istediğiniz günün raporunu anında görebilirsiniz.') }}</p>
   </div>
   <form method="get" class="flex items-center gap-2 text-sm">
     <input type="date" name="tarih" value="{{ tarih }}" class="rounded border border-slate-300 px-2 py-1">
-    <button class="rounded bg-slate-900 px-3 py-1 text-white">Göster</button>
+    <button class="rounded bg-slate-900 px-3 py-1 text-white">{{ t('Göster') }}</button>
   </form>
 </div>
 {% if error or not d %}
-<p class="rounded bg-amber-50 p-3 text-sm text-amber-800">Özet alınamadı: {{ error }}. <a href="/sistem" class="underline">Sistem ve demo</a> sayfasını kontrol edin.</p>
+<p class="rounded bg-amber-50 p-3 text-sm text-amber-800">{{ t('Özet alınamadı: {0}.', error) }} <a href="/sistem" class="underline">{{ t('Sistem ve demo') }}</a> {{ t('sayfasını kontrol edin.') }}</p>
 {% else %}
-<iframe title="Günlük özet raporu" sandbox srcdoc="{{ d.html }}" class="h-[80vh] w-full rounded-lg border border-slate-200 bg-white shadow-sm"></iframe>
+<iframe title="{{ t('Günlük özet raporu') }}" sandbox srcdoc="{{ d.html }}" class="h-[80vh] w-full rounded-lg border border-slate-200 bg-white shadow-sm"></iframe>
 {% endif %}
 {% endblock %}

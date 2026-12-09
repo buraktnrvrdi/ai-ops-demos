@@ -1,27 +1,27 @@
 {% extends "base.html" %}
-{% block title %}Geri bildirim{% endblock %}
+{% block title %}{{ t('Geri bildirim') }}{% endblock %}
 {% block content %}
-<h1 class="text-xl font-semibold">Geri bildirim</h1>
-<p class="mb-4 text-sm text-slate-500">Yanlış okunan bir belge, eksik bir özellik ya da aklınıza takılan bir şey varsa buraya yazın.</p>
+<h1 class="text-xl font-semibold">{{ t('Geri bildirim') }}</h1>
+<p class="mb-4 text-sm text-slate-500">{{ t('Yanlış okunan bir belge, eksik bir özellik ya da aklınıza takılan bir şey varsa buraya yazın.') }}</p>
 {% if notice %}<p class="mb-4 rounded bg-green-50 p-3 text-sm text-green-800">{{ notice }}</p>{% endif %}
 <form method="post" action="/geri-bildirim" class="mb-6 grid gap-2 rounded-lg bg-white p-4 text-sm shadow-sm">
   <select name="kind" class="w-48 rounded border px-2 py-1">{% for k, v in kinds.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
-  <input name="page" value="{{ sayfa }}" maxlength="200" placeholder="Hangi sayfa/belge? (isteğe bağlı)" class="rounded border px-2 py-1">
-  <textarea name="message" rows="5" maxlength="2000" required placeholder="Ne oldu, ne bekliyordunuz?" class="rounded border px-2 py-1"></textarea>
-  <div><button class="rounded bg-slate-900 px-4 py-1.5 text-white hover:bg-slate-700">Gönder</button></div>
+  <input name="page" value="{{ sayfa }}" maxlength="200" placeholder="{{ t('Hangi sayfa/belge? (isteğe bağlı)') }}" class="rounded border px-2 py-1">
+  <textarea name="message" rows="5" maxlength="2000" required placeholder="{{ t('Ne oldu, ne bekliyordunuz?') }}" class="rounded border px-2 py-1"></textarea>
+  <div><button class="rounded bg-slate-900 px-4 py-1.5 text-white hover:bg-slate-700">{{ t('Gönder') }}</button></div>
 </form>
 {% if request.state.role == 'admin' %}
 <section class="overflow-hidden rounded-lg bg-white shadow-sm">
   <table class="w-full text-left text-sm">
-    <thead class="bg-slate-100 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Tarih</th><th class="px-3 py-2">Kim</th><th class="px-3 py-2">Tür</th><th class="px-3 py-2">Sayfa</th><th class="px-3 py-2">Mesaj</th><th class="px-3 py-2"></th></tr></thead>
+    <thead class="bg-slate-100 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">{{ t('Tarih') }}</th><th class="px-3 py-2">{{ t('Kim') }}</th><th class="px-3 py-2">{{ t('Tür') }}</th><th class="px-3 py-2">{{ t('Sayfa') }}</th><th class="px-3 py-2">{{ t('Mesaj') }}</th><th class="px-3 py-2"></th></tr></thead>
     <tbody>
       {% for f in items %}
       <tr class="border-t align-top {{ 'text-slate-400' if f.done }}">
         <td class="px-3 py-2 whitespace-nowrap">{{ f.ts.strftime('%Y-%m-%d %H:%M') }}</td><td class="px-3 py-2">{{ f.actor }}</td><td class="px-3 py-2">{{ kinds.get(f.kind, f.kind) }}</td><td class="px-3 py-2">{{ f.page or '—' }}</td>
         <td class="px-3 py-2 whitespace-pre-wrap">{{ f.message }}</td>
-        <td class="px-3 py-2"><form method="post" action="/geri-bildirim/{{ f.id }}/tamam"><button class="text-blue-700 underline">{{ 'Geri aç' if f.done else 'Çözüldü' }}</button></form></td>
+        <td class="px-3 py-2"><form method="post" action="/geri-bildirim/{{ f.id }}/tamam"><button class="text-blue-700 underline">{{ t('Geri aç') if f.done else t('Çözüldü') }}</button></form></td>
       </tr>
-      {% else %}<tr><td colspan="6" class="px-3 py-6 text-center text-slate-500">Henüz geri bildirim yok.</td></tr>{% endfor %}
+      {% else %}<tr><td colspan="6" class="px-3 py-6 text-center text-slate-500">{{ t('Henüz geri bildirim yok.') }}</td></tr>{% endfor %}
     </tbody>
   </table>
 </section>

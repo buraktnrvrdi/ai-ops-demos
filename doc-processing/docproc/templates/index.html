@@ -1,20 +1,20 @@
 {% extends "base.html" %}
-{% from "_ui.html" import status_badge %}
-{% block title %}Belgeler{% endblock %}
+{% from "_ui.html" import status_badge with context %}
+{% block title %}{{ t('Belgeler') }}{% endblock %}
 {% block content %}
 <div class="mb-4">
-  <h1 class="text-xl font-semibold">Belgeler</h1>
-  <p class="text-sm text-slate-500">Yüklenen fatura, proforma ve packing list'ler. İnceleme bekleyenleri açıp alanları kontrol edin, sonra onaylayın.</p>
+  <h1 class="text-xl font-semibold">{{ t('Belgeler') }}</h1>
+  <p class="text-sm text-slate-500">{{ t('Yüklenen fatura, proforma ve packing list\'ler. İnceleme bekleyenleri açıp alanları kontrol edin, sonra onaylayın.') }}</p>
 </div>
 {% if error %}<p class="mb-4 rounded bg-red-50 p-3 text-sm text-red-700">{{ error }}</p>{% endif %}
 {% if notice %}<p class="mb-4 rounded bg-green-50 p-3 text-sm text-green-800">{{ notice }}</p>{% endif %}
 
 <section class="grid grid-cols-2 gap-4 md:grid-cols-4">
   {% for label, value in [
-    ('İşlenen belge', stats.processed),
-    ('Otomatik onay oranı', '%' ~ (stats.auto_approval_rate * 100) | round(0) | int),
-    ('İnceleme bekleyen', stats.pending_review),
-    ('İşlenemeyen', stats.failed)] %}
+    (t('İşlenen belge'), stats.processed),
+    (t('Otomatik onay oranı'), ((stats.auto_approval_rate * 100) | round(0) | int) | pct),
+    (t('İnceleme bekleyen'), stats.pending_review),
+    (t('İşlenemeyen'), stats.failed)] %}
   <div class="rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-100">
     <div class="text-xs uppercase tracking-wide text-slate-500">{{ label }}</div>
     <div class="mt-1 text-2xl font-semibold">{{ value }}</div>
@@ -24,39 +24,39 @@
 
 <section class="mt-6 rounded-lg bg-white p-4 shadow-sm">
   <form method="post" action="/ui/upload" enctype="multipart/form-data" class="flex flex-wrap items-center gap-3">
-    <label class="text-sm font-medium">Yeni belge yükle (PDF, en fazla 10 MB; birden fazla seçebilirsiniz)</label>{% if request.app.state.demo_mode %}<span class="basis-full text-xs text-amber-800">Demo: yüklediğiniz dosya herkese görünür. Yalnızca sentetik/örnek belge yükleyin.</span>{% endif %}
+    <label class="text-sm font-medium">{{ t('Yeni belge yükle (PDF, en fazla 10 MB; birden fazla seçebilirsiniz)') }}</label>{% if request.app.state.demo_mode %}<span class="basis-full text-xs text-amber-800">{{ t('Demo: yüklediğiniz dosya herkese görünür. Yalnızca sentetik/örnek belge yükleyin.') }}</span>{% endif %}
     <input type="file" name="file" accept="application/pdf" multiple required class="text-sm">
-    <button class="rounded bg-slate-900 px-4 py-1.5 text-sm text-white hover:bg-slate-700">Yükle ve işle</button>
+    <button class="rounded bg-slate-900 px-4 py-1.5 text-sm text-white hover:bg-slate-700">{{ t('Yükle ve işle') }}</button>
   </form>
 </section>
 
 <section class="mt-6">
   <form method="get" action="/belgeler" class="mb-3 flex flex-wrap items-end gap-2 text-sm">
     {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
-    <label class="flex flex-col text-xs text-slate-500">Ara (dosya, belge no, satıcı)
+    <label class="flex flex-col text-xs text-slate-500">{{ t('Ara (dosya, belge no, satıcı)') }}
       <input type="search" name="q" value="{{ q }}" maxlength="100" class="rounded border px-2 py-1 text-sm text-slate-900"></label>
-    <label class="flex flex-col text-xs text-slate-500">Tür
+    <label class="flex flex-col text-xs text-slate-500">{{ t('Tür') }}
       <select name="tur" class="rounded border px-2 py-1 text-sm text-slate-900">
-        <option value="">Tümü</option>
+        <option value="">{{ t('Tümü') }}</option>
         {% for k, v in doc_types.items() %}<option value="{{ k }}" {{ 'selected' if tur == k }}>{{ v }}</option>{% endfor %}
       </select></label>
-    <label class="flex flex-col text-xs text-slate-500">Belge tarihi (başlangıç)
+    <label class="flex flex-col text-xs text-slate-500">{{ t('Belge tarihi (başlangıç)') }}
       <input type="date" name="bas" value="{{ bas }}" class="rounded border px-2 py-1 text-sm text-slate-900"></label>
-    <label class="flex flex-col text-xs text-slate-500">Belge tarihi (bitiş)
+    <label class="flex flex-col text-xs text-slate-500">{{ t('Belge tarihi (bitiş)') }}
       <input type="date" name="son" value="{{ son }}" class="rounded border px-2 py-1 text-sm text-slate-900"></label>
-    <button class="rounded bg-slate-900 px-3 py-1.5 text-white hover:bg-slate-700">Filtrele</button>
-    {% if filtered %}<a href="/belgeler" class="px-2 py-1.5 text-slate-600 underline">Temizle</a>{% endif %}
+    <button class="rounded bg-slate-900 px-3 py-1.5 text-white hover:bg-slate-700">{{ t('Filtrele') }}</button>
+    {% if filtered %}<a href="/belgeler" class="px-2 py-1.5 text-slate-600 underline">{{ t('Temizle') }}</a>{% endif %}
   </form>
   <div class="mb-2 flex flex-wrap gap-2 text-sm">
     {% for label, href, active in chips %}
     <a href="{{ href }}" class="rounded-full px-3 py-1 {{ 'bg-slate-900 text-white' if active else 'bg-white text-slate-600 shadow-sm hover:bg-slate-100' }}">{{ label }}</a>
     {% endfor %}
   </div>
-  {% if limit_hit %}<p class="mb-2 text-xs text-amber-800">İlk 300 kayıt gösteriliyor; aramayı daraltın.</p>{% endif %}
+  {% if limit_hit %}<p class="mb-2 text-xs text-amber-800">{{ t('İlk 300 kayıt gösteriliyor; aramayı daraltın.') }}</p>{% endif %}
   <div class="overflow-hidden rounded-lg bg-white shadow-sm">
     <table class="w-full text-left text-sm">
       <thead class="bg-slate-100 text-xs uppercase text-slate-500">
-        <tr><th class="px-3 py-2">#</th><th class="px-3 py-2">Dosya</th><th class="px-3 py-2">Tür</th><th class="px-3 py-2">Belge no</th><th class="px-3 py-2">Satıcı</th><th class="px-3 py-2 text-right">Tutar</th><th class="px-3 py-2">Güven</th><th class="px-3 py-2">Durum</th></tr>
+        <tr><th class="px-3 py-2">#</th><th class="px-3 py-2">{{ t('Dosya') }}</th><th class="px-3 py-2">{{ t('Tür') }}</th><th class="px-3 py-2">{{ t('Belge no') }}</th><th class="px-3 py-2">{{ t('Satıcı') }}</th><th class="px-3 py-2 text-right">{{ t('Tutar') }}</th><th class="px-3 py-2">{{ t('Güven') }}</th><th class="px-3 py-2">{{ t('Durum') }}</th></tr>
       </thead>
       <tbody>
         {% for d in docs %}
@@ -71,7 +71,7 @@
           <td class="px-3 py-2">{{ status_badge(d.status, labels.get(d.status, d.status)) }}</td>
         </tr>
         {% else %}
-        <tr><td colspan="8" class="px-3 py-8 text-center text-slate-500">{% if filtered %}Bu filtreyle eşleşen belge yok.{% else %}Belge yok. Bir PDF yükleyin.{% endif %}</td></tr>
+        <tr><td colspan="8" class="px-3 py-8 text-center text-slate-500">{% if filtered %}{{ t('Bu filtreyle eşleşen belge yok.') }}{% else %}{{ t('Belge yok. Bir PDF yükleyin.') }}{% endif %}</td></tr>
         {% endfor %}
       </tbody>
     </table>

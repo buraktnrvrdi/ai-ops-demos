@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Kullanıcılar{% endblock %}
+{% block title %}{{ t('Kullanıcılar') }}{% endblock %}
 {% block content %}
-<h1 class="mb-1 text-xl font-semibold">Kullanıcılar</h1>
-<p class="mb-4 text-sm text-slate-500">Panele girebilecek kişiler. Yapılan her değişiklik denetim kaydına yazılır.</p>
+<h1 class="mb-1 text-xl font-semibold">{{ t('Kullanıcılar') }}</h1>
+<p class="mb-4 text-sm text-slate-500">{{ t('Panele girebilecek kişiler. Yapılan her değişiklik denetim kaydına yazılır.') }}</p>
 {% if notice %}<p class="mb-4 rounded bg-blue-50 p-3 text-sm text-blue-800">{{ notice }}</p>{% endif %}
 
 <div class="mb-6 overflow-x-auto rounded-lg bg-white shadow-sm">
   <table class="w-full text-left text-sm">
     <thead class="bg-slate-100 text-xs uppercase text-slate-500">
-      <tr><th class="px-3 py-2">Kullanıcı</th><th class="px-3 py-2">Rol</th><th class="px-3 py-2">Durum</th><th class="px-3 py-2">Son giriş</th><th class="px-3 py-2">İşlemler</th></tr>
+      <tr><th class="px-3 py-2">{{ t('Kullanıcı') }}</th><th class="px-3 py-2">{{ t('Rol') }}</th><th class="px-3 py-2">{{ t('Durum') }}</th><th class="px-3 py-2">{{ t('Son giriş') }}</th><th class="px-3 py-2">{{ t('İşlemler') }}</th></tr>
     </thead>
     <tbody>
       {% for u in users %}
@@ -20,17 +20,17 @@
             <select name="role" class="rounded border border-slate-300 px-1 py-0.5 text-xs">
               {% for k, v in roles.items() %}<option value="{{ k }}" {{ 'selected' if u.role == k }}>{{ v }}</option>{% endfor %}
             </select>
-            <button class="rounded border border-slate-300 px-2 text-xs hover:bg-slate-100">Kaydet</button>
+            <button class="rounded border border-slate-300 px-2 text-xs hover:bg-slate-100">{{ t('Kaydet') }}</button>
           </form>
         </td>
-        <td class="px-3 py-2">{{ 'Etkin' if u.active else 'Devre dışı' }}</td>
+        <td class="px-3 py-2">{{ t('Etkin') if u.active else t('Devre dışı') }}</td>
         <td class="px-3 py-2 text-slate-500">{{ u.last_login_at.strftime('%Y-%m-%d %H:%M') if u.last_login_at else '—' }}</td>
         <td class="space-y-1 px-3 py-2">
           <form method="post" action="/yonetim/kullanicilar/{{ u.id }}"><input type="hidden" name="action" value="{{ 'pasif' if u.active else 'etkin' }}">
-            <button class="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-100">{{ 'Devre dışı bırak' if u.active else 'Etkinleştir' }}</button></form>
+            <button class="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-100">{{ t('Devre dışı bırak') if u.active else t('Etkinleştir') }}</button></form>
           <form method="post" action="/yonetim/kullanicilar/{{ u.id }}" class="flex gap-1"><input type="hidden" name="action" value="sifre">
-            <input type="password" name="password" placeholder="Yeni şifre" minlength="{{ min_password }}" required autocomplete="new-password" class="w-36 rounded border border-slate-300 px-1 py-0.5 text-xs">
-            <button class="rounded border border-slate-300 px-2 text-xs hover:bg-slate-100">Şifreyi sıfırla</button></form>
+            <input type="password" name="password" placeholder="{{ t('Yeni şifre') }}" minlength="{{ min_password }}" required autocomplete="new-password" class="w-36 rounded border border-slate-300 px-1 py-0.5 text-xs">
+            <button class="rounded border border-slate-300 px-2 text-xs hover:bg-slate-100">{{ t('Şifreyi sıfırla') }}</button></form>
         </td>
       </tr>
       {% endfor %}
@@ -39,15 +39,15 @@
 </div>
 
 <section class="rounded-lg bg-white p-5 shadow-sm">
-  <h2 class="mb-3 font-semibold">Yeni kullanıcı</h2>
+  <h2 class="mb-3 font-semibold">{{ t('Yeni kullanıcı') }}</h2>
   <form method="post" action="/yonetim/kullanicilar" class="grid gap-3 sm:grid-cols-4">
-    <input name="username" placeholder="kullanıcı adı" required pattern="[a-z0-9][a-z0-9._-]{2,39}" class="rounded border border-slate-300 px-2 py-1.5 text-sm">
-    <input type="password" name="password" placeholder="şifre (en az {{ min_password }} karakter)" minlength="{{ min_password }}" required autocomplete="new-password" class="rounded border border-slate-300 px-2 py-1.5 text-sm">
+    <input name="username" placeholder="{{ t('kullanıcı adı') }}" required pattern="[a-z0-9][a-z0-9._-]{2,39}" class="rounded border border-slate-300 px-2 py-1.5 text-sm">
+    <input type="password" name="password" placeholder="{{ t('şifre (en az {0} karakter)', min_password) }}" minlength="{{ min_password }}" required autocomplete="new-password" class="rounded border border-slate-300 px-2 py-1.5 text-sm">
     <select name="role" class="rounded border border-slate-300 px-2 py-1.5 text-sm">
       {% for k, v in roles.items() %}<option value="{{ k }}" {{ 'selected' if k == 'reviewer' }}>{{ v }}</option>{% endfor %}
     </select>
-    <button class="rounded bg-slate-900 px-4 py-1.5 text-sm text-white hover:bg-slate-700">Ekle</button>
+    <button class="rounded bg-slate-900 px-4 py-1.5 text-sm text-white hover:bg-slate-700">{{ t('Ekle') }}</button>
   </form>
-  <p class="mt-2 text-xs text-slate-500">Kullanıcı adı: küçük harf, rakam, nokta, tire, alt çizgi (3-40 karakter). Son etkin yönetici devre dışı bırakılamaz.</p>
+  <p class="mt-2 text-xs text-slate-500">{{ t('Kullanıcı adı: küçük harf, rakam, nokta, tire, alt çizgi (3-40 karakter). Son etkin yönetici devre dışı bırakılamaz.') }}</p>
 </section>
 {% endblock %}

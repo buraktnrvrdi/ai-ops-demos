@@ -1,22 +1,22 @@
 {% extends "base.html" %}
-{% block title %}E-posta içe aktar{% endblock %}
+{% block title %}{{ t('E-posta içe aktar') }}{% endblock %}
 {% block content %}
-<h1 class="text-xl font-semibold">E-posta içe aktar</h1>
-<p class="mb-4 text-sm text-slate-500">Kendi e-postanızı analiz ettirin: Gmail/Outlook'tan <b>.eml</b> olarak kaydedin ya da metni yapıştırın. PDF ekler belge olarak işlenir. Hiçbir yanıt otomatik gönderilmez.</p>
+<h1 class="text-xl font-semibold">{{ t('E-posta içe aktar') }}</h1>
+<p class="mb-4 text-sm text-slate-500">{{ t('Kendi e-postanızı analiz ettirin: Gmail/Outlook\'tan') }} <b>{{ t('.eml') }}</b> {{ t('olarak kaydedin ya da metni yapıştırın. PDF ekler belge olarak işlenir. Hiçbir yanıt otomatik gönderilmez.') }}</p>
 {% if error %}<p class="mb-4 rounded bg-red-50 p-3 text-sm text-red-700">{{ error }}</p>{% endif %}
-{% if request.app.state.demo_mode %}<p class="mb-4 rounded bg-amber-50 p-3 text-sm text-amber-800">Demo: içe aktardığınız e-posta herkese görünür. Gerçek/kişisel veri yüklemeyin.</p>{% endif %}
+{% if request.app.state.demo_mode %}<p class="mb-4 rounded bg-amber-50 p-3 text-sm text-amber-800">{{ t('Demo: içe aktardığınız e-posta herkese görünür. Gerçek/kişisel veri yüklemeyin.') }}</p>{% endif %}
 <form method="post" action="/eposta/ice-aktar" enctype="multipart/form-data" class="mb-6 rounded-lg bg-white p-4 shadow-sm">
-  <h2 class="mb-2 font-medium">1. .eml dosyası (birden fazla seçebilirsiniz)</h2>
+  <h2 class="mb-2 font-medium">{{ t('1. .eml dosyası (birden fazla seçebilirsiniz)') }}</h2>
   <input type="file" name="eml" accept=".eml,message/rfc822" multiple class="text-sm">
-  <button class="ml-2 rounded bg-slate-900 px-4 py-1.5 text-sm text-white hover:bg-slate-700">İçe aktar</button>
+  <button class="ml-2 rounded bg-slate-900 px-4 py-1.5 text-sm text-white hover:bg-slate-700">{{ t('İçe aktar') }}</button>
 </form>
 <form method="post" action="/eposta/ice-aktar" class="rounded-lg bg-white p-4 shadow-sm">
-  <h2 class="mb-2 font-medium">2. Ya da metni yapıştırın</h2>
+  <h2 class="mb-2 font-medium">{{ t('2. Ya da metni yapıştırın') }}</h2>
   <div class="grid gap-2 text-sm">
-    <input name="gonderen" placeholder="Gönderen (ör. Ad Soyad &lt;adres@firma.com&gt;)" maxlength="300" class="rounded border px-2 py-1">
-    <input name="konu" placeholder="Konu" maxlength="500" class="rounded border px-2 py-1">
-    <textarea name="metin" rows="10" maxlength="20000" placeholder="E-posta metni" class="rounded border px-2 py-1"></textarea>
-    <div><button class="rounded bg-slate-900 px-4 py-1.5 text-white hover:bg-slate-700">Analiz et</button></div>
+    <input name="gonderen" placeholder="{{ t('Gönderen (ör. Ad Soyad &lt;adres@firma.com&gt;)') }}" maxlength="300" class="rounded border px-2 py-1">
+    <input name="konu" placeholder="{{ t('Konu') }}" maxlength="500" class="rounded border px-2 py-1">
+    <textarea name="metin" rows="10" maxlength="20000" placeholder="{{ t('E-posta metni') }}" class="rounded border px-2 py-1"></textarea>
+    <div><button class="rounded bg-slate-900 px-4 py-1.5 text-white hover:bg-slate-700">{{ t('Analiz et') }}</button></div>
   </div>
 </form>
 {% endblock %}
