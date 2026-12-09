@@ -182,6 +182,22 @@ class OutboxJob(Base):
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class MailboxState(Base):
+    """IMAP gelen kutusunda kalınan yer (UID) ve son durum (yeniden başlatınca e-posta tekrar işlenmez)."""
+
+    __tablename__ = "mailbox_state"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(unique=True)  # kullanıcı@sunucu/klasör
+    uidvalidity: Mapped[int] = mapped_column(default=0)
+    last_uid: Mapped[int] = mapped_column(default=0)
+    last_poll_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_ok_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(Text)
+    failures: Mapped[int] = mapped_column(default=0)  # üst üste başarısız tur
+    fetched_total: Mapped[int] = mapped_column(default=0)
+
+
 # Sonradan eklenen sütunlar: eski veritabanlarına açılışta eklenir (create_all var olan tabloyu değiştirmez).
 _ADDED_COLUMNS = {"documents": {"company_id": "INTEGER", "learn_key": "VARCHAR"}}
 

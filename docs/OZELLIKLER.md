@@ -7,6 +7,7 @@ show their state.
 | Feature | Turn it on with | Where to see it |
 |---|---|---|
 | [Bulk and ZIP upload](#bulk-upload-and-zip) | nothing (always available) | Documents → upload |
+| [Real inbox (IMAP)](#real-inbox-imap) | `IMAP_HOST`, `IMAP_USER`, `IMAP_PASSWORD` | Integrations, E-mails |
 | [Folder watch](#folder-watch) | `WATCH_DIR` | Integrations |
 | [Registered companies](#registered-companies-and-supplier-matching) | nothing; `REQUIRE_KNOWN_SUPPLIER=1` for strict mode | Companies |
 | [Accounting / ERP export](#accounting--erp-export) | `EXPORT_WEBHOOK_URL` | Integrations, `GET /export.json` |
@@ -22,6 +23,28 @@ demo). The same is available as an API: `POST /documents/batch` with one or more
 are capped, and only the file name (never a path) is kept, so a hostile archive cannot escape or exhaust the server.
 
 **E-mail attachments** already flow in through the n8n triage flow (`POST /webhooks/document`); see the e-mail agent README.
+
+## Real inbox (IMAP)
+
+```bash
+IMAP_HOST=imap.gmail.com           # outlook.office365.com, or your company's IMAP server
+IMAP_USER=sales@yourcompany.com
+IMAP_PASSWORD=app-password         # Gmail/Outlook need an *app password*, not the normal one
+IMAP_IGNORE_SENDERS=@yourcompany.com   # optional: skip internal mail
+```
+
+New e-mails are analyzed automatically (category, priority, summary, reply draft), and PDF attachments become documents,
+exactly like the manual **Import e-mail** page. **The connection is read-only**: the folder is opened read-only and mail is
+fetched with `BODY.PEEK`, so nothing is marked as read, moved or deleted, and the system never sends an e-mail (there is no
+SMTP code at all). The panel remembers the last UID per mailbox in its database, so a restart never reprocesses mail; the
+e-mail agent additionally skips a repeated `Message-ID`. On the first connection only the last `IMAP_SINCE_DAYS` (default 7)
+days are fetched, so an old inbox cannot burn your LLM budget; `IMAP_MAX_PER_POLL` (default 25) bounds each round. If the
+e-mail service is down or the daily budget is full, the round stops and continues from the same e-mail later. After three
+failed rounds in a row a `hata` notification is sent (once a day). Press **Test connection** on the Integrations page after
+configuring; it only counts messages. This replaces the Mailpit + n8n path for real use (Mailpit/n8n stay for the demo).
+
+**Getting an app password:** Gmail: Google Account → Security → 2-Step Verification → App passwords (IMAP must be enabled).
+Outlook/Microsoft 365: the admin must allow IMAP and app passwords (or basic auth) for the mailbox; OAuth is not supported.
 
 ## Folder watch
 
@@ -129,6 +152,7 @@ still needs a code change.
 
 ## Limits worth knowing
 
+- IMAP uses a user name and (app) password; OAuth-only mailboxes (some Microsoft 365 tenants) are not supported yet.
 - The accounting export is generic JSON, not a certified e-invoice or an integration for a specific program.
 - Learning is per seller and per field value; it is not a model retrain and cannot learn layout.
 - Folder watch and the worker run inside the panel process; with several panel replicas each would scan the folder, so run

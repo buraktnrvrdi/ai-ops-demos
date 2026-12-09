@@ -24,6 +24,20 @@
     <form method="post" action="/entegrasyonlar/test" class="mt-2"><button class="rounded border px-3 py-1 hover:bg-slate-50">{{ t('Deneme bildirimi gönder') }}</button></form>
   </section>
   <section class="rounded-lg bg-white p-4 text-sm shadow-sm">
+    <h2 class="mb-2 font-semibold">{{ dot(mail and mail.st and mail.st.last_ok_at and not mail.st.last_error) }} {{ t('Gelen kutusu (IMAP)') }}</h2>
+    {% if mail %}
+      <p><code class="rounded bg-slate-100 px-1">{{ mail.user }}</code> · {{ mail.host }} · {{ mail.folder }} {{ t('(her {0} sn)', mail.every) }}</p>
+      {% if mail.st %}
+        <p class="mt-1 text-slate-500">{{ t('Alınan e-posta: {0} · Son başarılı kontrol: {1}', mail.st.fetched_total, mail.st.last_ok_at.strftime('%Y-%m-%d %H:%M') if mail.st.last_ok_at else '—') }}</p>
+        {% if mail.st.last_error %}<p class="mt-1 text-red-700">{{ mail.st.last_error }}</p>{% endif %}
+      {% else %}<p class="mt-1 text-slate-500">{{ t('Henüz kontrol edilmedi.') }}</p>{% endif %}
+      <p class="mt-1 text-slate-500">{{ t('Yalnızca okur: e-postalar okundu işaretlenmez, taşınmaz, silinmez. Hiçbir e-posta gönderilmez. İlk bağlanışta son {0} gün alınır.', mail.since_days) }}</p>
+      <form method="post" action="/entegrasyonlar/posta-test" class="mt-2"><button class="rounded border px-3 py-1 hover:bg-slate-50">{{ t('Bağlantıyı dene') }}</button></form>
+    {% else %}
+      <p class="text-slate-500">{{ t('Kapalı. IMAP_HOST, IMAP_USER ve IMAP_PASSWORD ile bir gelen kutusu bağlayın (Gmail/Outlook için uygulama şifresi).') }}</p>
+    {% endif %}
+  </section>
+  <section class="rounded-lg bg-white p-4 text-sm shadow-sm">
     <h2 class="mb-2 font-semibold">{{ dot(watch) }} {{ t('Klasör izleme') }}</h2>
     {% if watch %}
       <p><code class="break-all rounded bg-slate-100 px-1">{{ watch.path }}</code> {{ t('(her {0} sn)', watch.every) }}</p>

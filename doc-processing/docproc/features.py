@@ -13,8 +13,8 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import companies, folderwatch, learning, outbox
-from .db import EXPORTABLE, Company, Document, LearnedRule, OutboxJob
+from . import companies, folderwatch, learning, mailbox, outbox
+from .db import EXPORTABLE, Company, Document, LearnedRule, MailboxState, OutboxJob
 from .doctypes import REGISTRY
 from .settings import Settings
 
@@ -232,6 +232,23 @@ def add_feature_routes(
             "errors": len(list((p / folderwatch.ERROR_DIR).glob("*"))) if (p / folderwatch.ERROR_DIR).is_dir() else 0,
         }  # fmt: skip
 
+    def _mail_info(session: Session) -> dict | None:
+        cfg = mailbox.MailboxConfig.from_settings(settings)
+        if not cfg.configured:
+            return None
+        st = session.scalar(select(MailboxState).where(MailboxState.key == cfg.key))
+        return {
+            "user": cfg.user, "host": cfg.host, "folder": cfg.folder, "every": cfg.poll_seconds,
+            "since_days": cfg.since_days, "st": st,
+        }  # şifre asla şablona gitmez  # fmt: skip
+
+    @app.post("/entegrasyonlar/posta-test")
+    def mailbox_test(_: str = Depends(ui_admin)):
+        if settings.demo_mode:
+            return _go("/entegrasyonlar", error="Herkese açık demoda kapalıdır.")
+        ok, message = mailbox.test_connection(mailbox.MailboxConfig.from_settings(settings))
+        return _go("/entegrasyonlar", notice=message if ok else None, error=None if ok else message)
+
     @app.get("/entegrasyonlar")
     def integrations_page(
         request: Request,
@@ -255,7 +272,7 @@ def add_feature_routes(
                     "Webhook": bool(cfg.notify_url),
                 },
                 "events": sorted(cfg.events), "daily_at": cfg.daily_at, "due_days": cfg.due_days,
-                "watch": _watch_info(), "worker_running": bool(worker and worker._thread),
+                "mail": _mail_info(session), "watch": _watch_info(), "worker_running": bool(worker and worker._thread),
                 "doc_types": REGISTRY.types, "types_source": REGISTRY.source,
                 "base_url": cfg.base_url, "demo": settings.demo_mode,
             },

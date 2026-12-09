@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from shared.http_limits import budget_reason
 from shared.llm import LLMClient
 
-from . import folderwatch, outbox
+from . import folderwatch, mailbox, outbox
 from .panel import upcoming_dues
 from .settings import Settings
 
@@ -102,7 +102,14 @@ class Worker:
 
     @property
     def needed(self) -> bool:
-        return bool(self.s.worker_enabled and (self.s.watch_dir or outbox.CONFIG.active))
+        return bool(
+            self.s.worker_enabled
+            and (
+                self.s.watch_dir
+                or outbox.CONFIG.active
+                or mailbox.MailboxConfig.from_settings(self.s).configured
+            )
+        )
 
     def start(self) -> None:
         if not self.needed or self._thread:
@@ -146,8 +153,34 @@ class Worker:
             self._guard("kuyruk", outbox.process_due)
         if outbox.CONFIG.notify_channels() and self._due("vade", 300):
             self._guard("vade", tick_due_digest)
+        cfg = mailbox.MailboxConfig.from_settings(self.s)
+        if cfg.configured and self.email_client is not None and self._due("posta", cfg.poll_seconds):
+            self._guard("posta", lambda s: self.poll_mailbox(s, cfg))
         if self.email_client is not None and self._due("acil", EMAIL_EVERY):
             self._guard("acil", lambda s: tick_urgent_emails(s, self.email_client))
+
+    def poll_mailbox(self, session: Session, cfg: mailbox.MailboxConfig, factory=None) -> mailbox.PollResult:
+        """Gelen kutusunu bir tur okur; üst üste 3 başarısızlıkta (günde bir kez) bildirim gönderir."""
+        res = mailbox.poll(
+            session,
+            cfg,
+            email_client=self.email_client,
+            llm=self.llm,
+            upload_dir=self.s.upload_dir,
+            factory=factory,
+        )
+        if not res.ok:
+            st = mailbox._state(session, cfg)
+            if st.failures >= 3 and outbox.CONFIG.notify_channels():
+                today = datetime.now(TZ).date().isoformat()
+                outbox.enqueue_notice(
+                    session,
+                    "hata",
+                    f"📭 Gelen kutusu okunamıyor ({st.failures} tur): {res.error}",
+                    dedupe=f"posta:{today}",
+                )
+                session.commit()
+        return res
 
     def _loop(self) -> None:
         while not self._stop.is_set():

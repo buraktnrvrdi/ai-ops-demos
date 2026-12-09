@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 from shared.limits import client_ip, get_budget
 from shared.llm import get_llm
 
-from . import mailimport, service, walkthrough
+from . import mailflow, mailimport, service, walkthrough
 from .db import APPROVED, AUTO_APPROVED, FAILED, PENDING, Document, LineItemRow
 from .integrations import EmailAgentClient, ServiceUnavailable, mailpit_info, n8n_ok, send_sample_emails
 from .localagent import InProcessEmailAgent
@@ -272,35 +272,24 @@ def add_panel_routes(
         added = dup = docs = 0
         last_id = None
         for m in mails:
-            result, error = try_call(email_client.process_email, m.payload())
-            if error:
-                return _go("/eposta/ice-aktar", error=f"E-posta servisine ulaşılamadı: {error}")
-            last_id = result["email_id"]
-            if result["duplicate"]:
+            try:
+                res = mailflow.process_mail(
+                    session,
+                    mail=m,
+                    email_client=email_client,
+                    llm=llm,
+                    upload_dir=settings.upload_dir,
+                    actor=actor,
+                )
+            except ServiceUnavailable as exc:
+                return _go("/eposta/ice-aktar", error=f"E-posta servisine ulaşılamadı: {exc}")
+            last_id = res.email_id
+            if res.duplicate:
                 dup += 1
                 continue
             added += 1
-            for name, data in m.pdfs:
-                try:
-                    doc = service.ingest_pdf(
-                        session, settings.upload_dir, data, name, llm, actor, f"email:{result['email_id']}"
-                    )
-                except Exception as exc:  # bozuk ek tüm içe aktarmayı düşürmesin
-                    problems.append(f"{name}: işlenemedi ({type(exc).__name__})")
-                    continue
-                if doc.status == FAILED:
-                    continue
-                docs += 1
-                email_client.link_attachment(
-                    result["email_id"],
-                    {
-                        "filename": name,
-                        "document_id": doc.id,
-                        "document_status": doc.status,
-                        "needs_review": doc.needs_review,
-                    },
-                )
-            problems += [f"{n}: PDF olmadığı için işlenmedi" for n in m.other_attachments]
+            docs += res.documents
+            problems += res.problems
         msg = f"{added} e-posta içe aktarıldı"
         msg += f", {dup} tanesi zaten kayıtlıydı" if dup else ""
         msg += f"; {docs} PDF eki belge olarak işlendi." if docs else "."
