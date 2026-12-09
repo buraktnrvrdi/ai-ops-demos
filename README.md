@@ -235,6 +235,8 @@ Kullanıcı hesapları ve roller, belge/e-posta silme, saklama süresi, yedek, �
 
 ### İnternette yayınlama (canlı demo)
 
+**Canlı demo: https://ai-ops-demos.onrender.com** (şifre giriş ekranında yazar; ücretsiz katmanda ilk açılış 30-60 sn sürebilir).
+
 Docker kurmadan tıklanıp denenebilen herkese açık bir demo için panel ve e-posta servisi **tek konteynerde** çalışır (Mailpit ve n8n olmadan; örnek veri açılışta doğrudan yüklenir, mock model, hız ve depolama sınırı). `render.yaml` ile Render'da tek tıkla yayınlanır; adımlar, korumalar ve doğrulanmayanlar: **[docs/CANLI_DEMO.md](docs/CANLI_DEMO.md)**. Yerelde denemek için:
 
 ```bash

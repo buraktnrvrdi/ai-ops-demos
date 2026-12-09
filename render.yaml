@@ -25,7 +25,7 @@ services:
         value: "10"
       - key: TRUST_PROXY # Render'ın vekili arkasındayız
         value: "1"
-      - key: TRUST_PROXY_HOPS # Sistem sayfasındaki "sizi şu adresle görüyor" satırı gerçek IP'nizi göstermiyorsa 2 yapın
-        value: "1"
+      - key: TRUST_PROXY_HOPS # Render'da Cloudflare dahil 3 vekil var; Sistem sayfasındaki IP satırıyla doğrulandı
+        value: "3"
       - key: DEMO_MAX_UPLOAD_TOTAL_MB
         value: "200"
