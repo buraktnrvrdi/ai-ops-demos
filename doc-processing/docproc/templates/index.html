@@ -2,6 +2,7 @@
 {% block title %}Belgeler{% endblock %}
 {% block content %}
 {% if error %}<p class="mb-4 rounded bg-red-50 p-3 text-sm text-red-700">{{ error }}</p>{% endif %}
+{% if notice %}<p class="mb-4 rounded bg-green-50 p-3 text-sm text-green-800">{{ notice }}</p>{% endif %}
 
 <section class="grid grid-cols-2 gap-4 md:grid-cols-5">
   {% for label, value in [
@@ -19,18 +20,35 @@
 
 <section class="mt-6 rounded-lg bg-white p-4 shadow-sm">
   <form method="post" action="/ui/upload" enctype="multipart/form-data" class="flex flex-wrap items-center gap-3">
-    <label class="text-sm font-medium">Yeni belge yükle (PDF, en fazla 10 MB)</label>{% if request.app.state.demo_mode %}<span class="basis-full text-xs text-amber-800">Demo: yüklediğiniz dosya herkese görünür. Yalnızca sentetik/örnek belge yükleyin.</span>{% endif %}
-    <input type="file" name="file" accept="application/pdf" required class="text-sm">
+    <label class="text-sm font-medium">Yeni belge yükle (PDF, en fazla 10 MB; birden fazla seçebilirsiniz)</label>{% if request.app.state.demo_mode %}<span class="basis-full text-xs text-amber-800">Demo: yüklediğiniz dosya herkese görünür. Yalnızca sentetik/örnek belge yükleyin.</span>{% endif %}
+    <input type="file" name="file" accept="application/pdf" multiple required class="text-sm">
     <button class="rounded bg-slate-900 px-4 py-1.5 text-sm text-white hover:bg-slate-700">Yükle ve işle</button>
   </form>
 </section>
 
 <section class="mt-6">
-  <div class="mb-2 flex gap-2 text-sm">
-    {% for key, label in [('', 'Tümü'), ('pending_review', 'İnceleme bekleyen'), ('auto_approved', 'Otomatik onaylı'), ('approved', 'Onaylı'), ('rejected', 'Reddedilen'), ('failed', 'İşlenemeyen')] %}
-    <a href="/belgeler{{ '?status=' ~ key if key }}" class="rounded-full px-3 py-1 {{ 'bg-slate-900 text-white' if (status or '') == key else 'bg-white text-slate-600 shadow-sm hover:bg-slate-100' }}">{{ label }}</a>
+  <form method="get" action="/belgeler" class="mb-3 flex flex-wrap items-end gap-2 text-sm">
+    {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+    <label class="flex flex-col text-xs text-slate-500">Ara (dosya, belge no, satıcı)
+      <input type="search" name="q" value="{{ q }}" maxlength="100" class="rounded border px-2 py-1 text-sm text-slate-900"></label>
+    <label class="flex flex-col text-xs text-slate-500">Tür
+      <select name="tur" class="rounded border px-2 py-1 text-sm text-slate-900">
+        <option value="">Tümü</option>
+        {% for k, v in doc_types.items() %}<option value="{{ k }}" {{ 'selected' if tur == k }}>{{ v }}</option>{% endfor %}
+      </select></label>
+    <label class="flex flex-col text-xs text-slate-500">Belge tarihi (başlangıç)
+      <input type="date" name="bas" value="{{ bas }}" class="rounded border px-2 py-1 text-sm text-slate-900"></label>
+    <label class="flex flex-col text-xs text-slate-500">Belge tarihi (bitiş)
+      <input type="date" name="son" value="{{ son }}" class="rounded border px-2 py-1 text-sm text-slate-900"></label>
+    <button class="rounded bg-slate-900 px-3 py-1.5 text-white hover:bg-slate-700">Filtrele</button>
+    {% if filtered %}<a href="/belgeler" class="px-2 py-1.5 text-slate-600 underline">Temizle</a>{% endif %}
+  </form>
+  <div class="mb-2 flex flex-wrap gap-2 text-sm">
+    {% for label, href, active in chips %}
+    <a href="{{ href }}" class="rounded-full px-3 py-1 {{ 'bg-slate-900 text-white' if active else 'bg-white text-slate-600 shadow-sm hover:bg-slate-100' }}">{{ label }}</a>
     {% endfor %}
   </div>
+  {% if limit_hit %}<p class="mb-2 text-xs text-amber-800">İlk 300 kayıt gösteriliyor; aramayı daraltın.</p>{% endif %}
   <div class="overflow-hidden rounded-lg bg-white shadow-sm">
     <table class="w-full text-left text-sm">
       <thead class="bg-slate-100 text-xs uppercase text-slate-500">
@@ -49,7 +67,7 @@
           <td class="px-3 py-2">{{ labels.get(d.status, d.status) }}</td>
         </tr>
         {% else %}
-        <tr><td colspan="8" class="px-3 py-8 text-center text-slate-500">Belge yok. Bir PDF yükle veya <code>make demo</code> çalıştır.</td></tr>
+        <tr><td colspan="8" class="px-3 py-8 text-center text-slate-500">{% if filtered %}Bu filtreyle eşleşen belge yok.{% else %}Belge yok. Bir PDF yükleyin.{% endif %}</td></tr>
         {% endfor %}
       </tbody>
     </table>

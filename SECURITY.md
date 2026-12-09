@@ -71,3 +71,13 @@ Bunlar bilinçli basitleştirmelerdir; üretime geçmeden ele alınmalıdır:
 ## Güvenlik sorunu bildirme
 
 Bu depoda bir güvenlik sorunu fark ederseniz lütfen herkese açık bir issue yerine depo sahibiyle doğrudan iletişime geçin.
+
+## 8. Kullanıcı hesapları, silme ve veri saklama (`AUTH_MODE=users`)
+
+- **Şifreler** scrypt ile (n=2^14, r=8, p=1, kullanıcıya özel tuz) özetlenir; düz metin saklanmaz, en az 10 karakter istenir (`doc-processing/docproc/accounts.py`). Bilinmeyen kullanıcıda da özet hesaplanır (zamanlama farkı kullanıcı adını sızdırmaz). Hatalı giriş IP başına sınırlanır.
+- **Oturumlar** sunucu tarafında tutulur; çerezde yalnızca rastgele değer vardır, veritabanında onun sha256 özeti saklanır. Şifre değişince ve kullanıcı pasifleştirilince o kullanıcının tüm oturumları kapanır. Son etkin yönetici pasifleştirilemez veya rolü düşürülemez.
+- **Roller:** yönetici (her şey, kullanıcı yönetimi, silme), inceleyici (yükleme, düzenleme, onay), izleyici (yalnızca okuma). Denetim kaydında işlemi yapan kullanıcı adı yer alır.
+- **CSRF:** çerezle yapılan değiştirici isteklerde `Origin`/`Referer` aynı kaynaktan olmalıdır; `Referrer-Policy: same-origin`, çerez `HttpOnly`, `SameSite` ve HTTPS'te `Secure` işaretlidir.
+- **Silme:** belge ve e-posta kalıcı silinebilir (yalnızca yönetici, canlı demoda kapalı); dosya, satırlar ve denetim kaydındaki eski/yeni değerler temizlenir, "silindi" izi kalır. `python -m docproc.retention` belirlenen günden eski kayıtları siler (varsayılan yalnızca sayar). `python -m docproc.backup` yedek alır.
+- **Yapay zekâ sağlayıcısına giden veri:** gerçek bir sağlayıcı seçiliyken panelde bildirim bandı görünür. E-posta kişisel verileri maskelenir; **PDF belge içeriği maskelenmez**. Gizli belgeler için sağlayıcının veri politikasını doğrulayın veya yerel model (`ollama`) kullanın.
+- **Bilinen sınırlar:** iki aşamalı doğrulama (2FA) ve şifre sıfırlama e-postası yoktur (şifreyi yönetici sıfırlar); geri bildirim kayıtları saklama süresi komutunun kapsamında değildir.
