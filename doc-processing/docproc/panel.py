@@ -199,7 +199,8 @@ def add_panel_routes(
             emails = [
                 r
                 for r in (rows or [])
-                if low in f"{r.get('konu', '')} {r.get('gonderen', '')} {r.get('ozet', '')}".lower()
+                if low
+                in f"{r.get('konu', '')} {r.get('gonderen', '')} {r.get('gonderen_adres') or ''} {r.get('ozet', '')}".lower()
             ][:30]
         return render(
             request, "search.html", page="ara", q=q.strip()[:100], short=0 < len(q.strip()) < 2,
@@ -226,7 +227,12 @@ def add_panel_routes(
         term = (ara or "").strip().lower()[:100]
         rows = emails or []
         if term:
-            rows = [r for r in rows if term in f"{r.get('konu', '')} {r.get('gonderen', '')}".lower()]
+            rows = [
+                r
+                for r in rows
+                if term
+                in f"{r.get('konu', '')} {r.get('gonderen', '')} {r.get('gonderen_adres') or ''}".lower()
+            ]
         return render(
             request, "email_list.html", page="eposta", emails=rows, stats=stats, error=error,
             ara=ara or "", notice=notice,

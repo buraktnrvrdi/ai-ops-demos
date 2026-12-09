@@ -61,6 +61,15 @@ def test_search_finds_emails_by_subject_and_sender(env):
     assert "Zeytinyağı fiyat teklifi" in c.get("/ara", params={"q": "ayşe"}).text
 
 
+def test_search_finds_emails_by_sender_address(env):
+    c, _ = env
+    html = c.get("/ara", params={"q": "a@ege.com"}).text
+    assert "Zeytinyağı fiyat teklifi" in html and "a@ege.com" in html
+    assert "Zeytinyağı fiyat teklifi" in c.get("/ara", params={"q": "@ege"}).text
+    assert "Zeytinyağı fiyat teklifi" in c.get("/eposta", params={"ara": "A@EGE.com"}).text
+    assert "sonuç bulunamadı" in c.get("/ara", params={"q": "baska@yok.com"}).text
+
+
 def test_search_edge_cases(env):
     c, _ = env
     assert "En az 2 karakter" in c.get("/ara", params={"q": "a"}).text
