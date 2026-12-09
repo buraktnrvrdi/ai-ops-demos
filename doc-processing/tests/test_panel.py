@@ -123,7 +123,7 @@ def test_single_navigation_on_every_page(client):
 
 def test_overview_shows_documents_and_emails(client):
     html = client.get("/").text
-    assert "İnceleme bekleyen" in html and "Acil" in html and "Konu 1" in html
+    assert "İnceleme bekliyor" in html and "Acil" in html and "Konu 1" in html
     assert 'action="/demo/fatura"' in html
 
 

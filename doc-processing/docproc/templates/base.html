@@ -8,44 +8,68 @@
 </head>
 <body class="bg-slate-50 text-slate-800">
   {% set p = page | default('') %}
-  <header class="bg-slate-900 text-white">
-    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-      <a href="/" class="font-semibold">Operasyon Paneli <span class="font-normal text-slate-400">· {{ request.app.state.company_name }}{% if request.app.state.brand_note %} · {{ request.app.state.brand_note }}{% endif %}</span></a>
-      {% if request.cookies.get('api_token') or request.cookies.get('oturum') %}
-      <div class="flex items-center gap-4 text-sm text-slate-300">
-        {% if request.app.state.auth_mode == 'users' and request.state.username %}
-        <a href="/hesabim" class="hover:text-white">{{ request.state.username }}{% if request.state.role == 'viewer' %} (izleyici){% endif %}</a>
+  {% set logged_in = request.cookies.get('api_token') or request.cookies.get('oturum') %}
+  {% set users_mode = request.app.state.auth_mode == 'users' %}
+  {% set is_admin = (not users_mode) or request.state.role == 'admin' %}
+  {% set nav = [
+    ('Çalışma', [('genel', '/', 'Genel bakış', 'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10'), ('belgeler', '/belgeler', 'Belgeler', 'M7 3h7l5 5v13H7zM14 3v5h5'), ('eposta', '/eposta', 'E-postalar', 'M3 6h18v12H3zM3 7l9 7 9-7'), ('ozet', '/ozet', 'Günlük özet', 'M5 4h14v16H5zM9 9h6M9 13h6')]),
+    ('Kalite', [('dogruluk', '/dogruluk', 'Doğruluk', 'M5 20V10M12 20V4M19 20v-7'), ('geri', '/geri-bildirim', 'Geri bildirim', 'M4 5h16v11H9l-5 4z')]),
+  ] %}
+  {% set admin_links = [] %}
+  {% if users_mode and request.state.role == 'admin' %}{% set _ = admin_links.append(('yonetim', '/yonetim/kullanicilar', 'Kullanıcılar', 'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21c0-4 4-6 8-6s8 2 8 6')) %}{% endif %}
+  {% if request.app.state.demo_mode or is_admin %}{% set _ = admin_links.append(('sistem', '/sistem', 'Sistem ve demo', 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3')) %}{% endif %}
+  <div class="min-h-screen lg:flex">
+    {% if logged_in %}
+    <aside class="bg-slate-900 text-slate-300 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col">
+      <div class="flex items-center justify-between px-4 py-4 lg:block">
+        <a href="/" class="block leading-tight">
+          <span class="block font-semibold text-white">Operasyon Paneli</span>
+          <span class="block text-xs text-slate-400">{{ request.app.state.company_name }}{% if request.app.state.brand_note %} · {{ request.app.state.brand_note }}{% endif %}</span>
+        </a>
+        <form method="post" action="/logout" class="lg:hidden"><button class="text-sm hover:text-white">Çıkış</button></form>
+      </div>
+      <nav class="flex gap-1 overflow-x-auto px-2 pb-2 text-sm lg:flex-1 lg:flex-col lg:gap-0 lg:overflow-y-auto lg:pb-4">
+        {% for group, links in nav + ([('Yönetim', admin_links)] if admin_links else []) %}
+        <div class="hidden px-3 pb-1 pt-4 text-[11px] font-medium uppercase tracking-wider text-slate-500 lg:block">{{ group }}</div>
+        {% for key, href, label, icon in links %}
+        <a href="{{ href }}" class="flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2 {{ 'bg-slate-700 font-medium text-white' if p == key else 'hover:bg-slate-800 hover:text-white' }}">
+          <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ icon }}"/></svg>{{ label }}
+        </a>
+        {% endfor %}
+        {% endfor %}
+      </nav>
+      <div class="hidden border-t border-slate-800 px-4 py-3 text-sm lg:block">
+        {% if users_mode and request.state.username %}
+        <a href="/hesabim" class="block truncate hover:text-white">{{ request.state.username }}{% if request.state.role == 'viewer' %} (izleyici){% endif %}</a>
         {% endif %}
-        <form method="post" action="/logout"><button class="hover:text-white">Çıkış</button></form>
+        <form method="post" action="/logout"><button class="mt-1 text-slate-400 hover:text-white">Çıkış yap</button></form>
+      </div>
+    </aside>
+    {% endif %}
+    <div class="min-w-0 flex-1">
+      {% if not logged_in %}
+      <header class="bg-slate-900 px-4 py-3 text-white"><a href="/" class="font-semibold">Operasyon Paneli <span class="font-normal text-slate-400">· {{ request.app.state.company_name }}</span></a></header>
+      {% endif %}
+      {% if request.app.state.demo_mode %}
+      <div class="border-b border-amber-300 bg-amber-50 text-amber-900">
+        <p class="px-4 py-2 text-xs lg:px-8">
+          <b>Herkese açık demo.</b> Yalnızca sentetik veri vardır; <b>gerçek belge veya kişisel veri yüklemeyin</b>.
+          Yüklenen dosyalar bu panelde herkese görünür ve sunucu yeniden başlayınca silinir. Hiçbir e-posta gönderilmez.
+        </p>
       </div>
       {% endif %}
+      {% if request.app.state.llm_name and request.app.state.llm_name not in ('mock', 'ollama') %}
+      <div class="border-b border-sky-200 bg-sky-50 text-sky-900">
+        <p class="px-4 py-2 text-xs lg:px-8">
+          <b>Veri bildirimi:</b> Yüklenen belge ve e-posta içerikleri analiz için harici yapay zekâ sağlayıcısına (<b>{{ request.app.state.llm_name }}</b>) gönderilir.
+          E-postalardaki kişisel veriler gönderilmeden önce maskelenir; <b>PDF belge içeriği (fatura vb.) maskelenmez</b>. Gizli belgeleri yüklemeden önce sağlayıcının veri politikasını kontrol edin.
+        </p>
+      </div>
+      {% endif %}
+      <main class="mx-auto max-w-7xl px-4 py-6 lg:px-8">
+        {% block content %}{% endblock %}
+      </main>
     </div>
-    {% if request.cookies.get('api_token') or request.cookies.get('oturum') %}
-    <nav class="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 text-sm">
-      {% for key, href, label in [('genel', '/', 'Genel bakış'), ('belgeler', '/belgeler', 'Belgeler'), ('eposta', '/eposta', 'E-postalar'), ('ozet', '/ozet', 'Günlük özet'), ('dogruluk', '/dogruluk', 'Doğruluk'), ('geri', '/geri-bildirim', 'Geri bildirim'), ('sistem', '/sistem', 'Sistem ve demo')] + ([('yonetim', '/yonetim/kullanicilar', 'Kullanıcılar')] if request.app.state.auth_mode == 'users' and request.state.role == 'admin' else []) %}
-      <a href="{{ href }}" class="whitespace-nowrap rounded-t-md px-4 py-2 {{ 'bg-slate-50 font-medium text-slate-900' if p == key else 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">{{ label }}</a>
-      {% endfor %}
-    </nav>
-    {% endif %}
-  </header>
-  {% if request.app.state.demo_mode %}
-  <div class="border-b border-amber-300 bg-amber-50 text-amber-900">
-    <p class="mx-auto max-w-7xl px-4 py-2 text-xs">
-      <b>Herkese açık demo.</b> Yalnızca sentetik veri vardır; <b>gerçek belge veya kişisel veri yüklemeyin</b>.
-      Yüklenen dosyalar bu panelde herkese görünür ve sunucu yeniden başlayınca silinir. Hiçbir e-posta gönderilmez.
-    </p>
   </div>
-  {% endif %}
-  {% if request.app.state.llm_name and request.app.state.llm_name not in ('mock', 'ollama') %}
-  <div class="border-b border-sky-200 bg-sky-50 text-sky-900">
-    <p class="mx-auto max-w-7xl px-4 py-2 text-xs">
-      <b>Veri bildirimi:</b> Yüklenen belge ve e-posta içerikleri analiz için harici yapay zekâ sağlayıcısına (<b>{{ request.app.state.llm_name }}</b>) gönderilir.
-      E-postalardaki kişisel veriler gönderilmeden önce maskelenir; <b>PDF belge içeriği (fatura vb.) maskelenmez</b>. Gizli belgeleri yüklemeden önce sağlayıcının veri politikasını kontrol edin.
-    </p>
-  </div>
-  {% endif %}
-  <main class="mx-auto max-w-7xl px-4 py-6">
-    {% block content %}{% endblock %}
-  </main>
 </body>
 </html>

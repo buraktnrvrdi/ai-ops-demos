@@ -4,12 +4,11 @@
 {% if error %}<p class="mb-4 rounded bg-red-50 p-3 text-sm text-red-700">{{ error }}</p>{% endif %}
 {% if notice %}<p class="mb-4 rounded bg-green-50 p-3 text-sm text-green-800">{{ notice }}</p>{% endif %}
 
-<section class="grid grid-cols-2 gap-4 md:grid-cols-5">
+<section class="grid grid-cols-2 gap-4 md:grid-cols-4">
   {% for label, value in [
     ('İşlenen belge', stats.processed),
     ('Otomatik onay oranı', '%' ~ (stats.auto_approval_rate * 100) | round(0) | int),
     ('İnceleme bekleyen', stats.pending_review),
-    ('Ortalama işlem süresi', stats.avg_processing_seconds ~ ' sn'),
     ('İşlenemeyen', stats.failed)] %}
   <div class="rounded-lg bg-white p-4 shadow-sm">
     <div class="text-xs uppercase tracking-wide text-slate-500">{{ label }}</div>
@@ -59,7 +58,7 @@
         <tr class="border-t hover:bg-slate-50">
           <td class="px-3 py-2"><a class="text-blue-700 underline" href="/ui/documents/{{ d.id }}">{{ d.id }}</a></td>
           <td class="px-3 py-2">{{ d.filename }}</td>
-          <td class="px-3 py-2">{{ d.doc_type or '—' }}</td>
+          <td class="px-3 py-2">{{ d.doc_type | tur }}</td>
           <td class="px-3 py-2">{{ d.document_number or '—' }}</td>
           <td class="px-3 py-2">{{ d.seller_name or '—' }}</td>
           <td class="px-3 py-2 text-right">{% if d.total_amount is not none %}{{ '{:,.2f}'.format(d.total_amount) }} {{ d.currency or '' }}{% else %}—{% endif %}</td>
