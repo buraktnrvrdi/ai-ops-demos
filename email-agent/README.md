@@ -14,7 +14,7 @@
 make up     # mailpit + n8n + doc-processing + email-agent; the n8n flows are loaded automatically at startup
 ```
 
-After that only **http://localhost:8000** (the Operations Panel) is needed: send the 60 sample e-mails with the **Örnek e-postaları yükle** ("Load sample e-mails") button on the **Sistem ve demo** ("System and demo") tab, and 1-3 minutes later see the analyses and reply drafts on the **E-postalar** ("E-mails") tab; edit and approve the drafts there. PDF attachments land on the **Belgeler** ("Documents") tab, and the daily report is on the **Günlük özet** ("Daily summary") tab.
+After that only **http://localhost:8000** (the Operations Panel) is needed: send the 60 sample e-mails with the **Load sample e-mails** button on the **System and demo** tab, and 1-3 minutes later see the analyses and reply drafts on the **E-mails** tab; edit and approve the drafts there. PDF attachments land on the **Documents** tab, and the daily report is on the **Daily summary** tab.
 
 The panel reads e-mail data from this service's API (`GET /emails`, `GET /emails/{id}`, `PATCH /emails/{id}/draft`, `POST /emails/{id}/draft/status`, `GET /stats`, `GET /digest`). For those who want to try it from a terminal, `make seed-mail` and `make n8n-digest` also work. Drafts also accumulate under `data/taslaklar/*.eml` and daily reports under `data/raporlar/`.
 

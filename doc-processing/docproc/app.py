@@ -25,6 +25,7 @@ from .db import AUTO_APPROVED, FAILED, PENDING, AuditLog, Document, make_session
 from .edits import FIELD_LABELS, ITEM_LABELS, EditError, format_value
 from .exports import build_csv, build_xlsx
 from .extract import render_pages
+from .i18n import add_language_support
 from .integrations import EmailAgentClient
 from .labels import DOC_TYPE_LABELS, doc_type_label
 from .panel import add_panel_routes
@@ -75,6 +76,7 @@ def create_app(
     _, SessionLocal = make_session_factory(settings.database_url)
     TEMPLATES.env.filters["tur"] = doc_type_label
     app = FastAPI(title="Marmara Gıda — Operasyon Paneli", version="0.6.0")
+    add_language_support(app, TEMPLATES, settings.default_lang)
     llm_client = llm or get_llm()
     app.state.demo_mode = settings.demo_mode
     app.state.llm_name = getattr(llm_client, "name", "")

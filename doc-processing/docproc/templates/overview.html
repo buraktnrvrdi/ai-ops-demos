@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Genel bakış{% endblock %}
+{% block title %}{{ t('Genel bakış') }}{% endblock %}
 {% macro tile(label, value, href, tone='slate') -%}
 <a href="{{ href }}" class="block rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-100 hover:ring-slate-300">
   <div class="text-xs text-slate-500">{{ label }}</div>
@@ -12,106 +12,106 @@
   <div>
     <h1 class="text-2xl font-semibold">{{ hello }}{% if name %}, {{ name }}{% endif %}</h1>
     <p class="text-sm text-slate-500">
-      {% if doc_stats.pending_review %}<b class="text-amber-700">{{ doc_stats.pending_review }} belge</b> onayınızı bekliyor.{% else %}Onay bekleyen belge yok.{% endif %}
-      {% if email_stats and email_stats.insan_gereken %}<b class="text-amber-700">{{ email_stats.insan_gereken }} e-posta</b> insan müdahalesi istiyor.{% endif %}
+      {% if doc_stats.pending_review %}<b class="text-amber-700">{{ t('{0} belge', doc_stats.pending_review) }}</b> {{ t('onayınızı bekliyor.') }}{% else %}{{ t('Onay bekleyen belge yok.') }}{% endif %}
+      {% if email_stats and email_stats.insan_gereken %}<b class="text-amber-700">{{ t('{0} e-posta', email_stats.insan_gereken) }}</b> {{ t('insan müdahalesi istiyor.') }}{% endif %}
     </p>
   </div>
   <div class="flex gap-2 text-sm">
     {% if request.state.role != 'viewer' %}
-    <a href="/belgeler" class="rounded bg-slate-900 px-4 py-2 text-white hover:bg-slate-700">+ Belge yükle</a>
-    <a href="/eposta/ice-aktar" class="rounded border border-slate-300 bg-white px-4 py-2 hover:bg-slate-100">+ E-posta içe aktar</a>
+    <a href="/belgeler" class="rounded bg-slate-900 px-4 py-2 text-white hover:bg-slate-700">{{ t('+ Belge yükle') }}</a>
+    <a href="/eposta/ice-aktar" class="rounded border border-slate-300 bg-white px-4 py-2 hover:bg-slate-100">{{ t('+ E-posta içe aktar') }}</a>
     {% endif %}
   </div>
 </div>
 
 <section class="mb-6">
-  <h2 class="mb-2 text-sm font-medium text-slate-600">Belge iş hattı</h2>
+  <h2 class="mb-2 text-sm font-medium text-slate-600">{{ t('Belge iş hattı') }}</h2>
   <div class="grid grid-cols-2 gap-3 md:grid-cols-5">
-    {{ tile('Okunamadı', doc_stats.failed, '/belgeler?status=failed', 'red' if doc_stats.failed else 'slate') }}
-    {{ tile('İnceleme bekliyor', doc_stats.pending_review, '/belgeler?status=pending_review', 'amber' if doc_stats.pending_review else 'slate') }}
-    {{ tile('Otomatik onaylı', doc_stats.auto_approved, '/belgeler?status=auto_approved', 'green') }}
-    {{ tile('İnsan onayladı', doc_stats.approved_by_human, '/belgeler?status=approved') }}
-    {{ tile('Reddedildi', doc_stats.rejected, '/belgeler?status=rejected') }}
+    {{ tile(t('Okunamadı'), doc_stats.failed, '/belgeler?status=failed', 'red' if doc_stats.failed else 'slate') }}
+    {{ tile(t('İnceleme bekliyor'), doc_stats.pending_review, '/belgeler?status=pending_review', 'amber' if doc_stats.pending_review else 'slate') }}
+    {{ tile(t('Otomatik onaylı'), doc_stats.auto_approved, '/belgeler?status=auto_approved', 'green') }}
+    {{ tile(t('İnsan onayladı'), doc_stats.approved_by_human, '/belgeler?status=approved') }}
+    {{ tile(t('Reddedildi'), doc_stats.rejected, '/belgeler?status=rejected') }}
   </div>
 </section>
 
 <div class="grid gap-6 lg:grid-cols-3">
   <section class="min-w-0 rounded-lg bg-white p-5 shadow-sm lg:col-span-2">
     <div class="mb-3 flex items-center justify-between">
-      <h2 class="font-semibold">Dikkat gerektirenler</h2>
-      <a href="/belgeler?status=pending_review" class="text-sm text-blue-700 underline">Tümünü gör</a>
+      <h2 class="font-semibold">{{ t('Dikkat gerektirenler') }}</h2>
+      <a href="/belgeler?status=pending_review" class="text-sm text-blue-700 underline">{{ t('Tümünü gör') }}</a>
     </div>
     <ul class="divide-y text-sm">
       {% for d in failed_docs %}
       <li class="flex items-center justify-between gap-3 py-2">
         <a href="/ui/documents/{{ d.id }}" class="min-w-0 flex-1 truncate text-blue-700 underline">{{ d.filename }}</a>
-        <span class="shrink-0 rounded bg-red-100 px-2 py-0.5 text-xs text-red-800">İşlenemedi</span>
+        <span class="shrink-0 rounded bg-red-100 px-2 py-0.5 text-xs text-red-800">{{ t('İşlenemedi') }}</span>
       </li>
       {% endfor %}
       {% for d in pending %}
       <li class="flex items-center justify-between gap-3 py-2">
         <div class="min-w-0 flex-1">
           <a href="/ui/documents/{{ d.id }}" class="block truncate text-blue-700 underline">{{ d.filename }}</a>
-          <div class="truncate text-xs text-slate-500">{{ d.doc_type | tur }} · {{ d.seller_name or 'satıcı okunamadı' }}</div>
+          <div class="truncate text-xs text-slate-500">{{ d.doc_type | tur }} · {{ d.seller_name or t('satıcı okunamadı') }}</div>
         </div>
         {% if (d.overall_confidence or 0) == 0 %}
-        <span class="shrink-0 rounded bg-red-100 px-2 py-0.5 text-xs text-red-800">Okunamadı, elle girin</span>
+        <span class="shrink-0 rounded bg-red-100 px-2 py-0.5 text-xs text-red-800">{{ t('Okunamadı, elle girin') }}</span>
         {% else %}
-        <span class="shrink-0 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">Güven %{{ ((d.overall_confidence or 0) * 100) | round(0) | int }}</span>
+        <span class="shrink-0 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">{{ t('Güven %{0}', ((d.overall_confidence or 0) * 100) | round(0) | int) }}</span>
         {% endif %}
       </li>
       {% endfor %}
-      {% if not failed_docs and not pending %}<li class="py-3 text-slate-500">Şu an dikkat gerektiren belge yok.</li>{% endif %}
+      {% if not failed_docs and not pending %}<li class="py-3 text-slate-500">{{ t('Şu an dikkat gerektiren belge yok.') }}</li>{% endif %}
     </ul>
   </section>
 
   <section class="min-w-0 rounded-lg bg-white p-5 shadow-sm">
-    <h2 class="mb-1 font-semibold">Yaklaşan ödeme vadeleri</h2>
-    <p class="mb-3 text-xs text-slate-500">Önümüzdeki 30 gün ve vadesi geçenler</p>
+    <h2 class="mb-1 font-semibold">{{ t('Yaklaşan ödeme vadeleri') }}</h2>
+    <p class="mb-3 text-xs text-slate-500">{{ t('Önümüzdeki 30 gün ve vadesi geçenler') }}</p>
     <ul class="divide-y text-sm">
       {% for r in dues %}
       <li class="py-2">
         <div class="flex items-center justify-between gap-2">
           <a href="/ui/documents/{{ r.doc.id }}" class="truncate text-blue-700 underline">{{ r.doc.seller_name or r.doc.filename }}</a>
-          {% if r.late %}<span class="shrink-0 rounded bg-red-100 px-2 py-0.5 text-xs text-red-800">{{ r.late }} gün geçti</span>
-          {% elif r.left <= 7 %}<span class="shrink-0 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">{{ r.left }} gün kaldı</span>
-          {% else %}<span class="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{{ r.left }} gün</span>{% endif %}
+          {% if r.late %}<span class="shrink-0 rounded bg-red-100 px-2 py-0.5 text-xs text-red-800">{{ t('{0} gün geçti', r.late) }}</span>
+          {% elif r.left <= 7 %}<span class="shrink-0 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">{{ t('{0} gün kaldı', r.left) }}</span>
+          {% else %}<span class="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{{ t('{0} gün', r.left) }}</span>{% endif %}
         </div>
         <div class="text-xs text-slate-500">{{ r.due.strftime('%d.%m.%Y') }}{% if r.doc.total_amount is not none %} · {{ '{:,.2f}'.format(r.doc.total_amount) }} {{ r.doc.currency or '' }}{% endif %}</div>
       </li>
-      {% else %}<li class="py-3 text-slate-500">Yaklaşan vade yok.</li>{% endfor %}
+      {% else %}<li class="py-3 text-slate-500">{{ t('Yaklaşan vade yok.') }}</li>{% endfor %}
     </ul>
   </section>
 </div>
 
 <section class="mt-6 rounded-lg bg-white p-5 shadow-sm">
   <div class="mb-3 flex items-center justify-between">
-    <h2 class="font-semibold">E-postalar</h2>
-    <a href="/eposta" class="text-sm text-blue-700 underline">Tümünü gör</a>
+    <h2 class="font-semibold">{{ t('E-postalar') }}</h2>
+    <a href="/eposta" class="text-sm text-blue-700 underline">{{ t('Tümünü gör') }}</a>
   </div>
   {% if email_error %}
-  <p class="rounded bg-amber-50 p-3 text-sm text-amber-800">E-posta servisine ulaşılamadı. <a href="/sistem" class="underline">Sistem ve demo</a> sayfasından durumu kontrol edin.</p>
+  <p class="rounded bg-amber-50 p-3 text-sm text-amber-800">{{ t('E-posta servisine ulaşılamadı.') }} <a href="/sistem" class="underline">{{ t('Sistem ve demo') }}</a> {{ t('sayfasından durumu kontrol edin.') }}</p>
   {% elif email_stats.toplam == 0 %}
-  <p class="rounded bg-blue-50 p-3 text-sm text-blue-800">Henüz e-posta yok. <a href="/eposta/ice-aktar" class="underline">Bir e-posta içe aktarın</a>{% if request.app.state.demo_mode or request.state.role == 'admin' %} ya da <a href="/sistem" class="underline">örnek e-postaları yükleyin</a>{% endif %}.</p>
+  <p class="rounded bg-blue-50 p-3 text-sm text-blue-800">{{ t('Henüz e-posta yok.') }} <a href="/eposta/ice-aktar" class="underline">{{ t('Bir e-posta içe aktarın') }}</a>{% if request.app.state.demo_mode or request.state.role == 'admin' %} {{ t('ya da') }} <a href="/sistem" class="underline">{{ t('örnek e-postaları yükleyin') }}</a>{% endif %}.</p>
   {% else %}
   <div class="mb-4 grid grid-cols-3 gap-3 text-center">
-    <div class="rounded bg-red-50 p-3"><div class="text-xs text-red-700">Acil</div><div class="text-2xl font-semibold text-red-800">{{ email_stats.acil }}</div></div>
-    <div class="rounded bg-amber-50 p-3"><div class="text-xs text-amber-700">İnsan gereken</div><div class="text-2xl font-semibold text-amber-800">{{ email_stats.insan_gereken }}</div></div>
-    <div class="rounded bg-slate-50 p-3"><div class="text-xs text-slate-500">Onay bekleyen taslak</div><div class="text-2xl font-semibold">{{ email_stats.taslak_bekleyen }}</div></div>
+    <div class="rounded bg-red-50 p-3"><div class="text-xs text-red-700">{{ t('Acil') }}</div><div class="text-2xl font-semibold text-red-800">{{ email_stats.acil }}</div></div>
+    <div class="rounded bg-amber-50 p-3"><div class="text-xs text-amber-700">{{ t('İnsan gereken') }}</div><div class="text-2xl font-semibold text-amber-800">{{ email_stats.insan_gereken }}</div></div>
+    <div class="rounded bg-slate-50 p-3"><div class="text-xs text-slate-500">{{ t('Onay bekleyen taslak') }}</div><div class="text-2xl font-semibold">{{ email_stats.taslak_bekleyen }}</div></div>
   </div>
   <ul class="divide-y text-sm">
     {% for e in urgent %}
     <li class="py-2"><a href="/eposta/{{ e.id }}" class="text-blue-700 underline">{{ e.konu }}</a> <span class="text-slate-500">· {{ e.gonderen }} · {{ e.kategori }}</span></li>
-    {% else %}<li class="py-2 text-slate-500">Acil e-posta yok.</li>{% endfor %}
+    {% else %}<li class="py-2 text-slate-500">{{ t('Acil e-posta yok.') }}</li>{% endfor %}
   </ul>
   {% endif %}
 </section>
 
 {% if request.app.state.demo_mode or request.app.state.auth_mode != 'users' %}
 <section class="mt-6 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-  <h2 class="mb-1 font-semibold">Demoyu hızlı dene</h2>
-  <p class="mb-3 text-sm text-slate-600">Tedarikçi e-postasını açın, ekli faturadaki toplam uyuşmazlığını inceleyin ve yanıt taslağına dönün.</p>
-  <form method="post" action="/demo/fatura"><button class="rounded bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-700">Örnek faturayı incele</button></form>
+  <h2 class="mb-1 font-semibold">{{ t('Demoyu hızlı dene') }}</h2>
+  <p class="mb-3 text-sm text-slate-600">{{ t('Tedarikçi e-postasını açın, ekli faturadaki toplam uyuşmazlığını inceleyin ve yanıt taslağına dönün.') }}</p>
+  <form method="post" action="/demo/fatura"><button class="rounded bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-700">{{ t('Örnek faturayı incele') }}</button></form>
 </section>
 {% endif %}
 {% endblock %}

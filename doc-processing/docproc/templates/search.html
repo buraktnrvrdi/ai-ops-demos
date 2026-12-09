@@ -1,28 +1,28 @@
 {% extends "base.html" %}
-{% block title %}Arama{% endblock %}
+{% block title %}{{ t('Arama') }}{% endblock %}
 {% block content %}
-<h1 class="mb-3 text-xl font-semibold">Arama</h1>
+<h1 class="mb-3 text-xl font-semibold">{{ t('Arama') }}</h1>
 <form method="get" action="/ara" class="mb-6 flex gap-2">
-  <input type="search" name="q" value="{{ q }}" autofocus maxlength="100" placeholder="Firma, belge no, ürün, e-posta konusu, gönderen adı veya adresi…" class="w-full max-w-xl rounded border border-slate-300 px-3 py-2 text-sm">
-  <button class="rounded bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-700">Ara</button>
+  <input type="search" name="q" value="{{ q }}" autofocus maxlength="100" placeholder="{{ t('Firma, belge no, ürün, e-posta konusu, gönderen adı veya adresi…') }}" class="w-full max-w-xl rounded border border-slate-300 px-3 py-2 text-sm">
+  <button class="rounded bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-700">{{ t('Ara') }}</button>
 </form>
 {% if not q %}
-<p class="text-sm text-slate-500">Bir firma adı, belge numarası, ürün adı ya da e-posta konusu yazın. Belgelerde, belge kalemlerinde ve e-postalarda aranır.</p>
+<p class="text-sm text-slate-500">{{ t('Bir firma adı, belge numarası, ürün adı ya da e-posta konusu yazın. Belgelerde, belge kalemlerinde ve e-postalarda aranır.') }}</p>
 {% elif short %}
-<p class="text-sm text-slate-500">En az 2 karakter yazın.</p>
+<p class="text-sm text-slate-500">{{ t('En az 2 karakter yazın.') }}</p>
 {% else %}
 {% if not docs and not items and not emails and not companies %}
-<p class="rounded bg-white p-4 text-sm text-slate-600 shadow-sm">“{{ q }}” için sonuç bulunamadı.</p>
+<p class="rounded bg-white p-4 text-sm text-slate-600 shadow-sm">{{ t('“{0}” için sonuç bulunamadı.', q) }}</p>
 {% endif %}
 
 {% if companies %}
 <section class="mb-6">
-  <h2 class="mb-2 text-sm font-medium text-slate-600">Firmalar</h2>
+  <h2 class="mb-2 text-sm font-medium text-slate-600">{{ t('Firmalar') }}</h2>
   <div class="grid gap-3 md:grid-cols-3">
     {% for name, n, last in companies %}
     <a href="/belgeler?q={{ name | urlencode }}" class="block rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-100 hover:ring-slate-300">
       <div class="truncate font-medium">{{ name }}</div>
-      <div class="text-xs text-slate-500">{{ n }} belge{% if last %} · son belge tarihi {{ last }}{% endif %}</div>
+      <div class="text-xs text-slate-500">{{ t('{0} belge', n) }}{% if last %} {{ t('· son belge tarihi {0}', last) }}{% endif %}</div>
     </a>
     {% endfor %}
   </div>
@@ -31,10 +31,10 @@
 
 {% if docs %}
 <section class="mb-6">
-  <h2 class="mb-2 text-sm font-medium text-slate-600">Belgeler ({{ docs | length }})</h2>
+  <h2 class="mb-2 text-sm font-medium text-slate-600">{{ t('Belgeler ({0})', docs | length) }}</h2>
   <div class="overflow-x-auto rounded-lg bg-white shadow-sm">
     <table class="w-full text-left text-sm">
-      <thead class="bg-slate-100 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Dosya</th><th class="px-3 py-2">Tür</th><th class="px-3 py-2">Belge no</th><th class="px-3 py-2">Satıcı</th><th class="px-3 py-2 text-right">Tutar</th></tr></thead>
+      <thead class="bg-slate-100 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">{{ t('Dosya') }}</th><th class="px-3 py-2">{{ t('Tür') }}</th><th class="px-3 py-2">{{ t('Belge no') }}</th><th class="px-3 py-2">{{ t('Satıcı') }}</th><th class="px-3 py-2 text-right">{{ t('Tutar') }}</th></tr></thead>
       <tbody>
         {% for d in docs %}
         <tr class="border-t hover:bg-slate-50">
@@ -51,7 +51,7 @@
 
 {% if items %}
 <section class="mb-6">
-  <h2 class="mb-2 text-sm font-medium text-slate-600">Belge kalemlerinde ({{ items | length }})</h2>
+  <h2 class="mb-2 text-sm font-medium text-slate-600">{{ t('Belge kalemlerinde ({0})', items | length) }}</h2>
   <ul class="divide-y rounded-lg bg-white text-sm shadow-sm">
     {% for d, desc in items %}
     <li class="flex items-center justify-between gap-3 px-3 py-2">
@@ -65,15 +65,15 @@
 
 {% if emails %}
 <section class="mb-6">
-  <h2 class="mb-2 text-sm font-medium text-slate-600">E-postalar ({{ emails | length }})</h2>
+  <h2 class="mb-2 text-sm font-medium text-slate-600">{{ t('E-postalar ({0})', emails | length) }}</h2>
   <ul class="divide-y rounded-lg bg-white text-sm shadow-sm">
     {% for e in emails %}
-    <li class="px-3 py-2"><a class="text-blue-700 underline" href="/eposta/{{ e.id }}">{{ e.konu }}</a> <span class="text-slate-500">· {{ e.gonderen }}{% if e.gonderen_adres %} &lt;{{ e.gonderen_adres }}&gt;{% endif %} · {{ e.kategori }} · {{ e.tarih }}</span></li>
+    <li class="px-3 py-2"><a class="text-blue-700 underline" href="/eposta/{{ e.id }}">{{ e.konu }}</a> <span class="text-slate-500">· {{ e.gonderen }}{% if e.gonderen_adres %} {{ t('&lt;{0}&gt;', e.gonderen_adres) }}{% endif %} · {{ e.kategori }} · {{ e.tarih }}</span></li>
     {% endfor %}
   </ul>
 </section>
 {% elif email_error %}
-<p class="text-sm text-amber-800">E-posta servisine ulaşılamadığı için e-postalar aranamadı.</p>
+<p class="text-sm text-amber-800">{{ t('E-posta servisine ulaşılamadığı için e-postalar aranamadı.') }}</p>
 {% endif %}
 {% endif %}
 {% endblock %}

@@ -19,7 +19,7 @@ This document honestly lists what is ready for opening the panel to a real team 
 
 1. In `.env`, set `AUTH_MODE=users`, a strong `API_TOKEN`, `LLM_PROVIDER` and its key. If `ADMIN_PASSWORD` is left empty, a random password printed once to the console at first startup is used (`=== İLK YÖNETİCİ ===`, "FIRST ADMIN").
 2. Publish behind HTTPS (cookies automatically become `Secure`). If there is a reverse proxy, set `TRUST_PROXY=1` and the correct `TRUST_PROXY_HOPS`.
-3. Start with `make up` (Docker), log in as the admin and add the team from the **Kullanıcılar** ("Users") tab.
+3. Start with `make up` (Docker), log in as the admin and add the team from the **Users** tab.
 4. Backup: `make backup` (a daily cron is recommended). Retention period: set `RETENTION_DAYS=365` and run `make retention` (it only counts first; to delete, use `python -m docproc.retention --uygula`, where `--uygula` means "apply").
 
 ## What to know for the first trial with real data

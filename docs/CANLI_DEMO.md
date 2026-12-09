@@ -24,7 +24,7 @@ Goal: a recruiter or curious visitor can click a link and try the panel **withou
 2. Choose **New → Blueprint**, pick this repo (`ai-ops-demos`); Render reads `render.yaml`.
 3. Check that the plan is **Free** and click **Apply**. The first build takes a few minutes.
 4. When finished it gives an address like `https://operasyon-paneli-demo-xxxx.onrender.com`. Open it and log in with the password in the hint on the login screen (`demo`).
-5. After logging in, look at the "Sınırlayıcı sizi şu adresle görüyor" ("The limiter sees you as this address") line on the **Sistem ve demo** page: if your real IP is not shown, increase `TRUST_PROXY_HOPS` on Render (the value that worked on Render is `3`; with `2` a Cloudflare address was shown).
+5. After logging in, look at the "The limiter sees you as this address" line on the **Sistem ve demo** page: if your real IP is not shown, increase `TRUST_PROXY_HOPS` on Render (the value that worked on Render is `3`; with `2` a Cloudflare address was shown).
 
 Free-tier notes: the service sleeps after 15 minutes idle and the first request takes ~30-60 s; the disk is ephemeral and the sample data is reloaded on every wake-up (3-4 s). This is the desired behavior for this demo: everything uploaded is deleted on its own.
 

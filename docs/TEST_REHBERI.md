@@ -2,7 +2,7 @@
 
 Goal: try the panel with your own real work and tell us **what works and what is read wrong**. It is not expected to be perfect; mistakes are the most valuable feedback for us.
 
-> The panel UI is in Turkish; tab and button names are quoted in Turkish below with an English gloss.
+> The panel UI is in English or Turkish: use the `TR | EN` switch in the sidebar.
 
 ## Before you start
 
@@ -13,11 +13,11 @@ Goal: try the panel with your own real work and tell us **what works and what is
 ## Things to try
 
 1. **Belgeler → PDF yükle** (Documents → upload PDF): select several invoices/proformas/packing lists at once and upload them.
-2. Open each document and **compare the fields with the real document.** Correct the wrong ones, then press **Onayla** ("Approve"). (Your corrections feed the accuracy report.)
+2. Open each document and **compare the fields with the real document.** Correct the wrong ones, then press **Approve**. (Your corrections feed the accuracy report.)
 3. **E-postalar → E-posta içe aktar** (E-mails → Import e-mail): save a real supplier correspondence as `.eml` and upload it, or paste the text. Review the summary, the category and the reply draft.
 4. Use **search/filter** on documents and e-mails (seller, document no., date range).
-5. Look at the **Doğruluk** ("Accuracy") tab: which fields were corrected most?
-6. On the **Geri bildirim** ("Feedback") tab write down every problem you find: a wrongly read field, a missing feature, a confusing screen.
+5. Look at the **Accuracy** tab: which fields were corrected most?
+6. On the **Feedback** tab write down every problem you find: a wrongly read field, a missing feature, a confusing screen.
 
 ## Questions we especially want answered
 

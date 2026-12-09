@@ -30,6 +30,7 @@ class Settings:
     trust_proxy: bool = False
     auth_mode: str = "token"  # token: tek paylaşımlı şifre (demo) | users: kullanıcı hesapları ve roller
     session_hours: int = 12
+    default_lang: str = "tr"  # tarayıcı dili yoksa ve çerez seçilmemişse: "tr" | "en"
     company_name: str = "Marmara Gıda İthalat A.Ş."  # sayfa başlığı ve üst bant
     brand_note: str | None = None  # None: demo/token kipinde "demo (sentetik veri)", kullanıcı kipinde boş
     admin_username: str = "yonetici"  # AUTH_MODE=users iken ilk yönetici
@@ -56,6 +57,7 @@ class Settings:
             login_failures_per_minute=int(env("LOGIN_FAILURES_PER_MINUTE", "10") or 10),
             trust_proxy=env("TRUST_PROXY", "0").lower() in ("1", "true", "yes"),
             trust_proxy_hops=int(env("TRUST_PROXY_HOPS", "1") or 1),
+            default_lang=(env("DEFAULT_LANG", "tr") or "tr").lower(),
             company_name=env("COMPANY_NAME", "Marmara Gıda İthalat A.Ş.") or "Marmara Gıda İthalat A.Ş.",
             brand_note=env("BRAND_NOTE") if env("BRAND_NOTE") is not None else None,
             auth_mode=env("AUTH_MODE", "token").lower(),
