@@ -6,8 +6,9 @@ Kullanıcı yalnızca bu adresi (http://localhost:8000) kullanır; Mailpit ve n8
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from threading import Lock
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
@@ -22,7 +23,7 @@ from shared.limits import client_ip, get_budget
 from shared.llm import get_llm
 
 from . import mailimport, service, walkthrough
-from .db import FAILED, PENDING, Document
+from .db import APPROVED, AUTO_APPROVED, FAILED, PENDING, Document
 from .integrations import EmailAgentClient, ServiceUnavailable, mailpit_info, n8n_ok, send_sample_emails
 from .localagent import InProcessEmailAgent
 from .sampleload import load_sample_emails
@@ -30,6 +31,44 @@ from .schemas import DocType
 from .settings import Settings
 
 TZ = ZoneInfo("Europe/Istanbul")
+
+
+def due_date_of(doc: Document) -> date | None:
+    """Belgenin ödeme vadesi (çıkarılan alanlardan); okunamıyorsa None."""
+    try:
+        field = json.loads(doc.raw_json or "{}").get("payment_due_date")
+        value = field.get("value") if isinstance(field, dict) else field
+        return date.fromisoformat(str(value)[:10]) if value else None
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
+def upcoming_dues(session: Session, today: date, days: int = 30, limit: int = 6) -> list[dict]:
+    """Vadesi geçmiş ya da önümüzdeki ``days`` gün içinde dolacak, henüz reddedilmemiş belgeler."""
+    docs = session.scalars(
+        select(Document).where(Document.status.in_((PENDING, AUTO_APPROVED, APPROVED))).limit(1000)
+    )
+    rows = []
+    for d in docs:
+        due = due_date_of(d)
+        if due is None or due > today + timedelta(days=days):
+            continue
+        rows.append(
+            {
+                "doc": d,
+                "due": due,
+                "late": (today - due).days if due < today else 0,
+                "left": (due - today).days,
+            }
+        )
+    rows.sort(key=lambda r: r["due"])
+    return rows[:limit]
+
+
+def greeting(now: datetime) -> str:
+    return "Günaydın" if now.hour < 12 else "İyi günler" if now.hour < 18 else "İyi akşamlar"
+
+
 CATEGORIES = {
     "teklif_talebi": "Teklif talebi",
     "siparis": "Sipariş",
@@ -84,6 +123,14 @@ def add_panel_routes(
                 .limit(5)
             )
         )
+        now = datetime.now(TZ)
+        stats = service.stats(session)
+        unread = list(
+            session.scalars(
+                select(Document).where(Document.status == FAILED).order_by(Document.id.desc()).limit(5)
+            )
+        )
+        zero = [d for d in pending if (d.overall_confidence or 0) == 0]
         email_stats, email_error = try_call(email_client.stats)
         urgent, _err = try_call(email_client.emails, oncelik="acil", limit=5)
         human, _err2 = try_call(email_client.emails, insan="true", limit=5)
@@ -91,7 +138,12 @@ def add_panel_routes(
             request,
             "overview.html",
             page="genel",
-            doc_stats=service.stats(session),
+            hello=greeting(now),
+            today=now.date(),
+            dues=upcoming_dues(session, now.date()),
+            failed_docs=unread,
+            unreadable=zero,
+            doc_stats=stats,
             pending=pending,
             email_stats=email_stats,
             email_error=email_error,

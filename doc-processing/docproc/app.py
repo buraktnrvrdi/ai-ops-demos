@@ -26,6 +26,7 @@ from .edits import FIELD_LABELS, ITEM_LABELS, EditError, format_value
 from .exports import build_csv, build_xlsx
 from .extract import render_pages
 from .integrations import EmailAgentClient
+from .labels import DOC_TYPE_LABELS, doc_type_label
 from .panel import add_panel_routes
 from .quality import add_quality_routes
 from .schemas import ValidatedDocument
@@ -38,11 +39,6 @@ STATUS_LABELS = {
     "approved": "Onaylandı",
     "rejected": "Reddedildi",
     "failed": "İşlenemedi",
-}
-DOC_TYPE_LABELS = {
-    "commercial_invoice": "Ticari fatura",
-    "proforma_invoice": "Proforma fatura",
-    "packing_list": "Packing list",
 }
 GROUPS = [
     ("Belge", ["document_type", "document_number", "issue_date", "payment_due_date", "incoterms", "currency"]),
@@ -77,6 +73,7 @@ def create_app(
     if not settings.api_token:
         raise RuntimeError("API_TOKEN tanımlı olmalı (bkz. .env.example).")
     _, SessionLocal = make_session_factory(settings.database_url)
+    TEMPLATES.env.filters["tur"] = doc_type_label
     app = FastAPI(title="Marmara Gıda — Operasyon Paneli", version="0.6.0")
     llm_client = llm or get_llm()
     app.state.demo_mode = settings.demo_mode
