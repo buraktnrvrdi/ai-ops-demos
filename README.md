@@ -5,6 +5,8 @@
 **A review panel for import teams: incoming e-mails and invoice attachments in one place.**
 It shows which invoices passed the rules, which are waiting for a check, and which e-mails have a reply draft ready.
 
+**🚀 [Try the live demo](https://ai-ops-demos.onrender.com)** — no install needed. The password is shown on the login screen (`demo`); the first load can take 30-60 s on the free tier. Synthetic data only, please do not upload real documents.
+
 ![CI](https://github.com/buraktnrvrdi/ai-ops-demos/actions/workflows/ci.yml/badge.svg)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
@@ -184,16 +186,20 @@ The **System** page of the panel shows the status of the daily budget and the ac
 
 <table>
 <tr>
-<td width="50%"><img src="docs/ekran-goruntuleri/07-epostalar.png" alt="E-mails"><br><b>E-mails</b> — every e-mail classified and summarized; urgent ones and those needing a human are flagged.</td>
-<td width="50%"><img src="docs/ekran-goruntuleri/08-eposta-ve-yanit-taslagi.png" alt="E-mail and reply draft"><br><b>Supplier e-mail</b> — category, summary, suggested action, LLM usage and an editable reply draft; one click goes to the attached invoice, and the system does not send.</td>
+<td width="50%"><img src="docs/ekran-goruntuleri/00-genel-bakis.png" alt="Overview"><br><b>Overview</b> — what needs attention first: documents awaiting review, upcoming payment due dates and urgent e-mails.</td>
+<td width="50%"><img src="docs/ekran-goruntuleri/01-belgeler.png" alt="Documents"><br><b>Documents</b> — status badges, filters and multi-PDF upload.</td>
 </tr>
 <tr>
-<td><img src="docs/ekran-goruntuleri/02-inceleme-ekrani.png" alt="Document review"><br><b>Attached invoice</b> — the sum of the lines does not match the subtotal; wrong fields are red, correct → approve, go back to the source e-mail.</td>
+<td><img src="docs/ekran-goruntuleri/02-inceleme-ekrani.png" alt="Document review"><br><b>Document review</b> — the PDF next to the extracted fields with a confidence per field; failed checks are marked in red, correct → approve.</td>
+<td><img src="docs/ekran-goruntuleri/03-genel-arama.png" alt="Global search"><br><b>Global search</b> — look up a company, a name or a document number across documents and e-mails.</td>
+</tr>
+<tr>
+<td><img src="docs/ekran-goruntuleri/07-epostalar.png" alt="E-mails"><br><b>E-mails</b> — every e-mail classified and summarized; urgent ones and those needing a human are flagged.</td>
+<td><img src="docs/ekran-goruntuleri/08-eposta-ve-yanit-taslagi.png" alt="E-mail and reply draft"><br><b>E-mail and reply draft</b> — category, summary, suggested action, LLM usage and an editable draft with <code>[ONAY GEREKLİ]</code> placeholders; one click goes to the attached invoice, and the system never sends.</td>
+</tr>
+<tr>
 <td><img src="docs/ekran-goruntuleri/06-gunluk-ozet-raporu.png" alt="Daily summary"><br><b>Daily summary</b> — category distribution, urgent e-mails, those awaiting a reply, suggested actions.</td>
-</tr>
-<tr>
 <td><img src="docs/ekran-goruntuleri/09-sistem-ve-demo.png" alt="System and demo"><br><b>System and demo</b> — service status, the single-invoice demo, 60 sample e-mails, LLM cost and usage limits.</td>
-<td><img src="docs/ekran-goruntuleri/00-genel-bakis.png" alt="Overview"><br><b>Overview</b> — documents to look at first and urgent e-mails.</td>
 </tr>
 </table>
 
@@ -319,6 +325,10 @@ Known limitations:
 - The demo inbox is Mailpit; in a real environment, the first n8n node is replaced with an IMAP/Gmail/Outlook trigger.
 - In the default (demo) mode there is a single shared password. `AUTH_MODE=users` turns on user accounts and roles (verified with tests; not tried with a real team). For the live demo there are rate/budget limits and a failed-login lockout (above), but no load test was done.
 - There is no Turkish domestic e-Fatura support, no purchase order ↔ invoice matching and no real mailbox (IMAP/Gmail) connection; the real-use readiness status and gaps: [docs/GERCEK_KULLANIM.md](docs/GERCEK_KULLANIM.md).
+
+## Author
+
+Built by [Burak Tanrıverdi](https://github.com/buraktnrvrdi). Feedback, questions and ideas are welcome: open an [issue](https://github.com/buraktnrvrdi/ai-ops-demos/issues) or reach out through the GitHub profile.
 
 ## License
 
