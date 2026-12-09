@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_ui.html" import status_badge %}
 {% block title %}Belge #{{ doc.id }}{% endblock %}
 {% macro cls(level) -%}
 {{ {'bad': 'border-red-400 bg-red-50', 'warn': 'border-yellow-400 bg-yellow-50', 'ok': 'border-slate-300 bg-white'}[level] }}
@@ -9,7 +10,7 @@
     <a href="/belgeler" class="text-sm text-blue-700 underline">← Belgelere dön</a>
     <h1 class="text-xl font-semibold">Belge #{{ doc.id }} · {{ doc.filename }}</h1>
     <p class="text-sm text-slate-500">
-      {{ status_label }} · kaynak: {{ doc.source or '—' }} · sağlayıcı: {{ doc.provider or '—' }}
+      {{ status_badge(doc.status, status_label) }} · okuma: {{ {'text': 'metin katmanı', 'vision': 'görüntü'}.get(doc.source, doc.source or '—') }} · model: {{ doc.provider or '—' }}
       {% if doc.overall_confidence is not none %}· genel güven: %{{ (doc.overall_confidence * 100) | round(0) | int }}{% endif %}
       {% if doc.source_ref and not email_id %}· kaynak: {{ doc.source_ref }}{% endif %}
     </p>

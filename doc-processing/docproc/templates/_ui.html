@@ -1,0 +1,3 @@
+{% macro status_badge(status, label) -%}
+<span class="inline-block whitespace-nowrap rounded px-2 py-0.5 text-xs {{ {'pending_review': 'bg-amber-100 text-amber-800', 'auto_approved': 'bg-green-100 text-green-800', 'approved': 'bg-blue-100 text-blue-800', 'rejected': 'bg-slate-200 text-slate-700', 'failed': 'bg-red-100 text-red-800'}.get(status, 'bg-slate-100 text-slate-700') }}">{{ label }}</span>
+{%- endmacro %}
