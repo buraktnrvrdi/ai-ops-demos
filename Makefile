@@ -6,7 +6,7 @@ PYPATH := PYTHONPATH=.:doc-processing:email-agent
 -include .env
 export
 
-.PHONY: eval-injection-v2-model eval-injection-v2 eval-doc-injection eval-injection eval-rag setup test lint fmt up down clean samples run demo eval samples-regen run-email emails eval-doc eval-email seed-mail n8n-build n8n-import n8n-digest
+.PHONY: eval-injection-v2-model eval-injection-v2 eval-doc-injection eval-injection eval-rag setup test lint fmt up down clean samples run demo eval samples-regen run-email emails eval-doc eval-email seed-mail n8n-build n8n-import n8n-digest backup retention
 
 setup:
 	$(PYTHON) -m venv $(VENV)
@@ -90,3 +90,9 @@ n8n-import:
 
 n8n-digest:
 	docker compose exec -T n8n n8n execute --id=aiOpsOzet0000002
+
+backup:
+	$(PYPATH) $(BIN)/python -m docproc.backup
+
+retention:
+	$(PYPATH) $(BIN)/python -m docproc.retention

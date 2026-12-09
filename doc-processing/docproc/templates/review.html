@@ -94,6 +94,13 @@
     </form>
     {% endif %}
 
+    {% if can_delete %}
+    <form method="post" action="/ui/documents/{{ doc.id }}/sil" class="text-right"
+          onsubmit="return confirm('Bu belge ve PDF dosyası KALICI olarak silinecek; denetim kaydındaki alan değerleri de silinir. Geri alınamaz. Devam edilsin mi?')">
+      <button class="text-sm text-red-700 underline">Belgeyi kalıcı olarak sil</button>
+    </form>
+    {% endif %}
+
     <div class="rounded-lg bg-white p-4 shadow-sm">
       <h2 class="mb-2 text-sm font-semibold text-slate-600">Denetim kaydı</h2>
       <ul class="space-y-1 text-xs text-slate-600">

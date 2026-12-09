@@ -87,6 +87,46 @@ class AuditLog(Base):
     new_value: Mapped[str | None] = mapped_column(Text)
 
 
+class Feedback(Base):
+    """Kullanıcıların panelden bıraktığı hata bildirimi, öneri veya soru."""
+
+    __tablename__ = "feedback"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    actor: Mapped[str]
+    kind: Mapped[str]  # hata | oneri | soru
+    page: Mapped[str | None]
+    message: Mapped[str] = mapped_column(Text)
+    done: Mapped[bool] = mapped_column(default=False)
+
+
+class User(Base):
+    """Panel kullanıcısı (``AUTH_MODE=users``). Şifre scrypt ile özetlenir, düz metin saklanmaz."""
+
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(unique=True, index=True)
+    password_hash: Mapped[str]
+    role: Mapped[str]  # admin | reviewer | viewer
+    active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class UserSession(Base):
+    """Oturum çerezinin sunucu tarafı kaydı. Çerezdeki değerin yalnızca özeti (sha256) saklanır."""
+
+    __tablename__ = "user_sessions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token_hash: Mapped[str] = mapped_column(unique=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 def make_session_factory(database_url: str) -> tuple[Engine, sessionmaker]:
     if database_url.startswith("sqlite:///") and ":memory:" not in database_url:
         Path(database_url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)

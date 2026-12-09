@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import re
 import uuid
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from sqlalchemy import func, select
@@ -192,6 +193,49 @@ def reject(session: Session, doc: Document, actor: str, reason: str | None = Non
     audit(session, actor, "rejected", doc.id, new=reason)
     session.commit()
     return doc
+
+
+def delete_document(
+    session: Session, upload_dir: Path, doc: Document, actor: str, reason: str = "silindi"
+) -> None:
+    """Belgeyi, PDF dosyasını ve denetim kaydındaki alan değerlerini kalıcı siler (geri alınamaz).
+
+    Denetim satırları (kim, ne zaman, hangi işlem) kalır; ama eski/yeni **değerler** silinir, çünkü
+    kişisel veya ticari veri içerebilirler. Sonuna "silindi" kaydı eklenir.
+    """
+    doc_id, status = doc.id, doc.status
+    path = (upload_dir / doc.stored_name).resolve()
+    if path.parent == upload_dir.resolve():  # yalnızca yükleme klasörünün içindeki dosya silinir
+        path.unlink(missing_ok=True)
+    for row in session.scalars(select(AuditLog).where(AuditLog.document_id == doc_id)):
+        row.old_value = row.new_value = None
+    session.delete(doc)
+    audit(session, actor, reason, doc_id, new=f"durum={status}")
+    session.commit()
+
+
+def purge_older_than(
+    session: Session, upload_dir: Path, days: int, *, dry_run: bool = True, actor: str = "saklama-politikası"
+) -> int:
+    """``days`` günden eski belgeleri siler (dry_run iken yalnızca sayar)."""
+    cutoff = datetime.now(UTC) - timedelta(days=days)
+    old = [d for d in session.scalars(select(Document)) if _aware(d.created_at) < cutoff]
+    if not dry_run:
+        for d in old:
+            delete_document(session, upload_dir, d, actor, reason="saklama_suresi_doldu")
+    return len(old)
+
+
+def _aware(dt: datetime) -> datetime:
+    return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt
+
+
+def uploads_full(settings) -> bool:
+    """Demo modunda sunucu diskini doldurmaya karşı yüklenen PDF'lerin toplam boyut sınırı."""
+    if not settings.demo_mode or not settings.upload_dir.exists():
+        return False
+    total = sum(f.stat().st_size for f in settings.upload_dir.glob("*.pdf"))
+    return total >= settings.demo_max_upload_total_mb * 1024 * 1024
 
 
 def stats(session: Session) -> dict:

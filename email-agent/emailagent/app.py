@@ -164,6 +164,12 @@ def create_app(
             raise HTTPException(409, str(exc)) from exc
         return service.email_detail(get_email(session, email_id))
 
+    @app.delete("/emails/{email_id}", dependencies=[Depends(auth)])
+    def delete_email(email_id: int, session: Session = Depends(get_session)):
+        """Kalıcı silme (KVKK/saklama): kayıt, taslak, ek bağlantıları ve .eml dosyası."""
+        service.delete_email(session, get_email(session, email_id))
+        return {"silindi": email_id}
+
     @app.get("/stats", dependencies=[Depends(auth)])
     def get_stats(session: Session = Depends(get_session)):
         return service.stats(session)

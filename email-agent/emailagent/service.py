@@ -161,6 +161,28 @@ def record_error(session: Session, report: ErrorReport) -> ErrorLog:
     return entry
 
 
+def delete_email(session: Session, email: EmailLog) -> None:
+    """E-posta kaydını, yanıt taslağını, ek bağlantılarını ve .eml dosyasını siler (geri alınamaz)."""
+    if email.draft is not None:
+        if email.draft.eml_path:
+            Path(email.draft.eml_path).unlink(missing_ok=True)
+        session.delete(email.draft)
+    for link in list(email.attachments):
+        session.delete(link)
+    session.delete(email)
+    session.commit()
+
+
+def purge_older_than(session: Session, days: int, *, dry_run: bool = True) -> int:
+    """``days`` günden eski e-posta kayıtlarını siler (dry_run iken yalnızca sayar)."""
+    cutoff = datetime.now(UTC) - timedelta(days=days)
+    old = [e for e in session.scalars(select(EmailLog)) if _as_utc(e.received_at) < cutoff]
+    if not dry_run:
+        for e in old:
+            delete_email(session, e)
+    return len(old)
+
+
 def _as_utc(dt: datetime) -> datetime:
     """SQLite saat dilimini saklamaz; kayıtlar her zaman UTC yazılır, okurken UTC kabul edilir."""
     return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)

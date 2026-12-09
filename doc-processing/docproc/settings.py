@@ -28,6 +28,14 @@ class Settings:
     demo_password_hint: str = ""  # giriş ekranında gösterilen ipucu (demo şifresi herkese açıktır)
     demo_max_upload_total_mb: int = 200  # demo modunda yüklenen PDF'lerin toplam sınırı
     trust_proxy: bool = False
+    auth_mode: str = "token"  # token: tek paylaşımlı şifre (demo) | users: kullanıcı hesapları ve roller
+    session_hours: int = 12
+    company_name: str = "Marmara Gıda İthalat A.Ş."  # sayfa başlığı ve üst bant
+    brand_note: str | None = None  # None: demo/token kipinde "demo (sentetik veri)", kullanıcı kipinde boş
+    admin_username: str = "yonetici"  # AUTH_MODE=users iken ilk yönetici
+    admin_password: str = ""  # boşsa rastgele üretilir ve açılışta bir kez yazdırılır
+    cookie_secure: str = "auto"  # auto | 1 | 0
+    retention_days: int = 0  # 0 = kapalı; python -m docproc.retention bu süreden eski kayıtları siler
     trust_proxy_hops: int = 1  # önümüzdeki güvenilir vekil sayısı (X-Forwarded-For sağdan okunur)
 
     @classmethod
@@ -48,6 +56,14 @@ class Settings:
             login_failures_per_minute=int(env("LOGIN_FAILURES_PER_MINUTE", "10") or 10),
             trust_proxy=env("TRUST_PROXY", "0").lower() in ("1", "true", "yes"),
             trust_proxy_hops=int(env("TRUST_PROXY_HOPS", "1") or 1),
+            company_name=env("COMPANY_NAME", "Marmara Gıda İthalat A.Ş.") or "Marmara Gıda İthalat A.Ş.",
+            brand_note=env("BRAND_NOTE") if env("BRAND_NOTE") is not None else None,
+            auth_mode=env("AUTH_MODE", "token").lower(),
+            session_hours=int(env("SESSION_HOURS", "12") or 12),
+            admin_username=env("ADMIN_USERNAME", "yonetici") or "yonetici",
+            admin_password=env("ADMIN_PASSWORD", ""),
+            cookie_secure=env("COOKIE_SECURE", "auto").lower(),
+            retention_days=int(env("RETENTION_DAYS", "0") or 0),
             demo_mode=env("DEMO_MODE", "0").lower() in ("1", "true", "yes"),
             demo_password_hint=env("DEMO_PASSWORD_HINT", ""),
             demo_max_upload_total_mb=int(env("DEMO_MAX_UPLOAD_TOTAL_MB", "200") or 200),
