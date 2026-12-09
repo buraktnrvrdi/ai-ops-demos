@@ -1,36 +1,36 @@
-# Canlı demo: projeyi internette yayınlama
+# Live demo: publishing the project online
 
-Amaç: işe alımcı veya meraklı biri **Docker kurmadan**, bir bağlantıya tıklayıp paneli denesin. Bunun için panel ve e-posta servisi **tek bir konteynerde** çalışır; Mailpit ve n8n yoktur (örnek veri doğrudan yüklenir).
+Goal: a recruiter or curious visitor can click a link and try the panel **without installing Docker**. For this, the panel and the e-mail service run **in a single container**; there is no Mailpit or n8n (sample data is loaded directly).
 
-| | Canlı demo (tek konteyner) | Tam kurulum (`make up`) |
+| | Live demo (single container) | Full setup (`make up`) |
 |---|---|---|
-| Servisler | panel + e-posta servisi | + Mailpit + n8n |
-| Örnek veri | açılışta otomatik, düğmeyle tekrar | `seed-mail` + n8n her dakika işler |
-| Yapay zekâ | mock (anahtar yok, ücretsiz) | mock, OpenAI, Anthropic, Gemini, Ollama |
-| Amaç | tek tıkla deneme | gerçek akışın tamamı |
+| Services | panel + e-mail service | + Mailpit + n8n |
+| Sample data | automatic at startup, repeatable with a button | `seed-mail` + n8n processes every minute |
+| AI | mock (no key, free) | mock, OpenAI, Anthropic, Gemini, Ollama |
+| Purpose | one-click trial | the entire real flow |
 
 <table>
 <tr>
-<td width="50%"><img src="ekran-goruntuleri/10-canli-demo-giris.png" alt="Canlı demo giriş ekranı"><br><b>Giriş:</b> uyarı bandı ve herkese açık demo şifresi.</td>
-<td width="50%"><img src="ekran-goruntuleri/11-canli-demo-sistem.png" alt="Canlı demo sistem sayfası"><br><b>Sistem:</b> Mailpit/n8n bu demoda kapalı; kullanım sınırları ve sınırlayıcının gördüğü adres.</td>
+<td width="50%"><img src="ekran-goruntuleri/10-canli-demo-giris.png" alt="Live demo login screen"><br><b>Login:</b> warning banner and the public demo password.</td>
+<td width="50%"><img src="ekran-goruntuleri/11-canli-demo-sistem.png" alt="Live demo system page"><br><b>System:</b> Mailpit/n8n are off in this demo; usage limits and the address the limiter sees.</td>
 </tr>
 </table>
 
-## Seçenek 1: Render (önerilen, ücretsiz katman var)
+## Option 1: Render (recommended, has a free tier)
 
-Depodaki [render.yaml](../render.yaml) hazırdır.
+[render.yaml](../render.yaml) in the repo is ready.
 
-1. https://render.com adresinde hesap açın (GitHub ile giriş yapabilirsiniz).
-2. **New → Blueprint** deyin, bu depoyu (`ai-ops-demos`) seçin; Render `render.yaml`'ı okur.
-3. Planın **Free** olduğunu görüp **Apply** deyin. İlk derleme birkaç dakika sürer.
-4. Bittiğinde `https://operasyon-paneli-demo-xxxx.onrender.com` gibi bir adres verir. Açın, giriş ekranındaki ipucundaki şifreyle (`demo`) girin.
-5. Giriş sonrası **Sistem ve demo** sayfasında "Sınırlayıcı sizi şu adresle görüyor" satırına bakın: sizin gerçek IP'niz görünmüyorsa Render'da `TRUST_PROXY_HOPS` değerini artırın (Render'da denenen doğru değer `3`; `2` iken satırda bir Cloudflare adresi görünüyordu).
+1. Create an account at https://render.com (you can sign in with GitHub).
+2. Choose **New → Blueprint**, pick this repo (`ai-ops-demos`); Render reads `render.yaml`.
+3. Check that the plan is **Free** and click **Apply**. The first build takes a few minutes.
+4. When finished it gives an address like `https://operasyon-paneli-demo-xxxx.onrender.com`. Open it and log in with the password in the hint on the login screen (`demo`).
+5. After logging in, look at the "Sınırlayıcı sizi şu adresle görüyor" ("The limiter sees you as this address") line on the **Sistem ve demo** page: if your real IP is not shown, increase `TRUST_PROXY_HOPS` on Render (the value that worked on Render is `3`; with `2` a Cloudflare address was shown).
 
-Ücretsiz katman notları: servis 15 dakika boşta kalınca uyur, ilk istek ~30-60 sn sürer; disk geçicidir, her uyanışta örnek veri yeniden yüklenir (3-4 sn). Bu demo için istenen davranış budur: yüklenen her şey kendiliğinden silinir.
+Free-tier notes: the service sleeps after 15 minutes idle and the first request takes ~30-60 s; the disk is ephemeral and the sample data is reloaded on every wake-up (3-4 s). This is the desired behavior for this demo: everything uploaded is deleted on its own.
 
-## Seçenek 2: Kendi sunucunuz / başka platform (Fly.io, Railway, VPS)
+## Option 2: Your own server / another platform (Fly.io, Railway, VPS)
 
-Tek imaj her yerde çalışır; platform `PORT` verirse onu dinler, vermezse 8000:
+The single image runs anywhere; it listens on `PORT` if the platform provides it, otherwise 8000:
 
 ```bash
 docker build -t operasyon-paneli .
@@ -40,23 +40,23 @@ docker run -p 8000:8000 \
   operasyon-paneli
 ```
 
-Bir ters vekil arkasındaysanız (neredeyse tüm platformlar) ayrıca `TRUST_PROXY=1` verin.
+If you are behind a reverse proxy (almost every platform), also set `TRUST_PROXY=1`.
 
-## Herkese açık demonun korumaları
+## Protections of the public demo
 
-- **Yalnızca sentetik veri.** Her sayfada uyarı bandı var: "gerçek belge veya kişisel veri yüklemeyin". Yüklenen dosyalar herkese görünür.
-- **Mock model.** Anahtar yok, kota/fatura riski yok. Örnek veri açılışta ve düğmeyle **her zaman mock** ile yüklenir; gerçek model seçili olsa bile.
-- **Hiçbir e-posta gönderilmez.** Zaten sistemin tasarımıdır; Mailpit de yoktur.
-- **Hız sınırı:** LLM çağıran işlemler (yükleme, e-posta analizi) IP başına dakikada 30. Aşılınca `429`.
-- **Depolama sınırı:** Yüklenen PDF'ler toplamda `DEMO_MAX_UPLOAD_TOTAL_MB` (200 MB) değerine ulaşınca yeni yükleme `507` döner; konteyner yeniden başlayınca temizlenir.
-- **E-posta servisi dışarıya açık değildir:** yalnızca konteyner içinden (`127.0.0.1`) erişilir; dışarı açılan tek port panelinki.
-- **Hatalı giriş kilidi:** IP başına dakikada 10 hatalı denemeden sonra o IP geçici olarak reddedilir. Şifre zaten herkese açık olduğundan bu bir güvenlik değil, kötü niyetli otomasyona karşı bir yavaşlatma önlemidir.
+- **Synthetic data only.** Every page has a warning banner: "do not upload real documents or personal data". Uploaded files are visible to everyone.
+- **Mock model.** No key, no quota/billing risk. Sample data is loaded at startup and with the button **always with the mock**, even if a real model is selected.
+- **No e-mail is sent.** That is the system's design anyway; there is no Mailpit either.
+- **Rate limit:** operations that call the LLM (upload, e-mail analysis) are limited to 30 per minute per IP. Beyond that, `429`.
+- **Storage limit:** when uploaded PDFs reach `DEMO_MAX_UPLOAD_TOTAL_MB` (200 MB) in total, a new upload returns `507`; it is cleared when the container restarts.
+- **The e-mail service is not exposed:** it is reachable only from inside the container (`127.0.0.1`); the only port exposed is the panel's.
+- **Failed-login lockout:** after 10 failed attempts per minute from an IP, that IP is temporarily rejected. Since the password is public anyway, this is not security but a slowdown against malicious automation.
 
-## Dürüst sınırlar
+## Honest limits
 
-- **Doğrulanmayan:** `render.yaml` (Blueprint) Render'da **denenmedi**; canlı demo elle oluşturulan bir Web Service ile çalışıyor. Aynı imaj Docker'da, platform gibi `PORT` verilerek çalıştırıldı ve test edildi (açılış, örnek veri, hız sınırı, giriş kilidi, yeniden başlatma); Render'a özgü alan adları ve davranışlar (ör. `TRUST_PROXY_HOPS`, ilk dağıtım süresi) ilk dağıtımda kontrol edilmelidir.
-- **Gerçek IP:** Hız sınırı, vekilin `X-Forwarded-For` listesine eklediği IP'yi **sağdan** okur (sahte soldaki değerler işe yaramaz). Platformun önünde birden fazla vekil varsa (ör. CDN + platform) değer artırılmalıdır: Render ücretsiz katmanında `TRUST_PROXY_HOPS=3` ile gerçek IP görüldü (1 ve 2'de proxy adresi görünüyor); yanlışsa herkes tek IP'yle görünür ve hız sınırı herkesi birlikte sınırlar. Sistem sayfasındaki "sizi şu adresle görüyor" satırı bunu doğrulamak içindir.
-- **Tek süreç, tek kopya:** hız sınırı bellektedir; birden fazla kopya veya `--workers` ile paylaşılmaz.
-- **Kimlik doğrulama yok:** herkes aynı şifreyle aynı veriyi görür ve değiştirir (belge onaylama, taslak düzenleme). Bu bir demodur, çok kullanıcılı ürün değildir.
-- **Yük testi yapılmadı.** Ücretsiz katmanın CPU/bellek sınırları ve eşzamanlı çok sayıda ziyaretçi altındaki davranış bilinmiyor.
-- **Gerçek model ile canlı demo** (ör. Gemini) için `LLM_PROVIDER` ve anahtarı ayarlayın ve **mutlaka** `LLM_DAILY_CALL_LIMIT`/`LLM_DAILY_TOKEN_LIMIT` koyun; bu sürümde canlıda bu şekilde denenmedi.
+- **Not verified:** `render.yaml` (Blueprint) has **not been tried** on Render; the live demo runs as a manually created Web Service. The same image was run and tested in Docker with `PORT` provided like a platform would (startup, sample data, rate limit, login lockout, restart); Render-specific names and behaviors (e.g. `TRUST_PROXY_HOPS`, first deploy time) should be checked on the first deployment.
+- **Real IP:** the rate limit reads the IP the proxy appended to the `X-Forwarded-For` list **from the right** (forged values on the left are useless). If there are several proxies in front of the platform (e.g. CDN + platform), the value must be increased: on Render's free tier the real IP was seen with `TRUST_PROXY_HOPS=3` (with 1 and 2 a proxy address is shown); if it is wrong, everyone appears with a single IP and the rate limit throttles everyone together. The "sees you as this address" line on the System page exists to verify this.
+- **One process, one copy:** the rate limit is in memory; it is not shared across several replicas or with `--workers`.
+- **No authentication:** everyone sees and changes the same data with the same password (approving documents, editing drafts). This is a demo, not a multi-user product.
+- **No load test was done.** The behavior of the free tier's CPU/memory limits under many concurrent visitors is unknown.
+- For a **live demo with a real model** (e.g. Gemini), set `LLM_PROVIDER` and the key and **always** set `LLM_DAILY_CALL_LIMIT`/`LLM_DAILY_TOKEN_LIMIT`; this has not been tried live in this version.

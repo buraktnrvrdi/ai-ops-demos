@@ -1,96 +1,98 @@
-# email-agent — n8n ile E-posta Analiz Ajanı
+# email-agent — E-mail Analysis Agent with n8n
 
-**Problem:** Satış ve operasyon ekipleri gelen kutusunu elle tarıyor; acil şikayetler ve sipariş e-postaları diğerlerinin arasında kayboluyor, yanıt yazmak zaman alıyor, ekli faturalar ayrıca elle sisteme giriliyor.
-**Çözüm:** n8n gelen kutusunu her dakika kontrol eder; yardımcı servis her e-posta için kategori, öncelik, 2 cümlelik özet, varlıklar ve gönderenin dilinde bir **yanıt taslağı** üretir, kaydeder; PDF ekleri Proje 1'e (evrak işleme) gider; her akşam 18:00'de günlük özet hazırlanır. Sistem müşteriye **hiçbir e-posta göndermez**.
-**Sonuç:** 60 e-postanın tamamı n8n ile uçtan uca işlendi; spam olmayan 54'ü için taslak hazırlandı, 4 PDF eki evrak işlemeye aktarıldı, zor e-postaların 8/9'u insana yönlendirildi. Ölçümler [EVAL.md](EVAL.md)'de: gerçek model (Gemini) ile 60 sentetik e-postanın 60'ında kategori doğru, öncelik doğruluğu %83,3; küçük ve sentetik bir set olduğu için gerçek gelen kutusunda daha düşük beklenir.
+**Problem:** Sales and operations teams scan the inbox by hand; urgent complaints and order e-mails get lost among the rest, writing replies takes time, and attached invoices are keyed into the system separately.
+**Solution:** n8n checks the inbox every minute; a helper service produces, for each e-mail, a category, priority, a 2-sentence summary, entities and a **reply draft** in the sender's language, and stores it; PDF attachments go to Project 1 (document processing); a daily summary is prepared every evening at 18:00. The system **never sends any e-mail** to a customer.
+**Result:** All 60 e-mails were processed end to end with n8n; drafts were prepared for the 54 non-spam ones, 4 PDF attachments were passed to document processing, and 8 of 9 hard e-mails were routed to a human. Measurements are in [EVAL.md](EVAL.md): with a real model (Gemini) the category was correct for 60 of 60 synthetic e-mails and priority accuracy was 83.3%; since this is a small, synthetic set, lower numbers are expected on a real inbox.
 
-![Günlük özet raporu](../docs/ekran-goruntuleri/06-gunluk-ozet-raporu.png)
+![Daily summary report](../docs/ekran-goruntuleri/06-gunluk-ozet-raporu.png)
 
-## Uçtan uca çalıştırma (Docker)
+> The sample e-mails, knowledge base and panel UI are in Turkish; code identifiers, JSON keys and API paths are as shown.
+
+## Running end to end (Docker)
 
 ```bash
-make up     # mailpit + n8n + doc-processing + email-agent; n8n akışları açılışta otomatik yüklenir
+make up     # mailpit + n8n + doc-processing + email-agent; the n8n flows are loaded automatically at startup
 ```
 
-Ardından yalnızca **http://localhost:8000** (Operasyon Paneli) kullanılır: **Sistem ve demo** sekmesindeki **Örnek e-postaları yükle** düğmesiyle 60 örnek e-postayı gönderin, 1-3 dakika sonra **E-postalar** sekmesinde analizleri ve yanıt taslaklarını görün; taslakları orada düzenleyip onaylayın. PDF ekleri **Belgeler** sekmesine düşer, günlük rapor **Günlük özet** sekmesindedir.
+After that only **http://localhost:8000** (the Operations Panel) is needed: send the 60 sample e-mails with the **Örnek e-postaları yükle** ("Load sample e-mails") button on the **Sistem ve demo** ("System and demo") tab, and 1-3 minutes later see the analyses and reply drafts on the **E-postalar** ("E-mails") tab; edit and approve the drafts there. PDF attachments land on the **Belgeler** ("Documents") tab, and the daily report is on the **Günlük özet** ("Daily summary") tab.
 
-Panel e-posta verisini bu servisin API'sinden okur (`GET /emails`, `GET /emails/{id}`, `PATCH /emails/{id}/draft`, `POST /emails/{id}/draft/status`, `GET /stats`, `GET /digest`). Terminalden denemek isteyenler için `make seed-mail` ve `make n8n-digest` de çalışır. Taslaklar ayrıca `data/taslaklar/*.eml`, günlük raporlar `data/raporlar/` altında birikir.
+The panel reads e-mail data from this service's API (`GET /emails`, `GET /emails/{id}`, `PATCH /emails/{id}/draft`, `POST /emails/{id}/draft/status`, `GET /stats`, `GET /digest`). For those who want to try it from a terminal, `make seed-mail` and `make n8n-digest` also work. Drafts also accumulate under `data/taslaklar/*.eml` and daily reports under `data/raporlar/`.
 
-n8n arayüzü (http://localhost:5678) yalnızca akışları görmek/düzenlemek için gerekir; ilk açılışta yerel bir sahip hesabı oluşturmanızı ister.
+The n8n UI (http://localhost:5678) is needed only to view/edit the flows; on first launch it asks you to create a local owner account.
 
-## n8n akışları (`email-agent/n8n/`)
+## n8n flows (`email-agent/n8n/`)
 
-| Dosya | Tetikleyici | Ne yapar |
+| File | Trigger | What it does |
 |---|---|---|
-| `01-email-triage.json` | her dakika / elle | Mailpit'ten okunmamış e-postaları alır (şirket içi adresler hariç) → `POST /emails/process` → okundu işaretler → PDF eki varsa 03'ü çağırır |
-| `02-daily-digest.json` | her gün 18:00 / elle | `GET /digest` → HTML raporu `/raporlar`'a yazar → Mailpit'e bırakır |
-| `03-attachment-to-doc-processing.json` | webhook `POST /webhook/ek-isleme` | PDF eklerini indirir → Proje 1 `POST /webhooks/document` → sonucu `POST /emails/{id}/attachments` ile e-posta kaydına bağlar |
-| `04-error-handler.json` | hata tetikleyicisi | 01–03'teki hataları `POST /errors` ile kaydeder; günlük özette hata sayısı görünür |
+| `01-email-triage.json` | every minute / manual | Fetches unread e-mails from Mailpit (excluding internal addresses) → `POST /emails/process` → marks as read → calls 03 if there is a PDF attachment |
+| `02-daily-digest.json` | every day 18:00 / manual | `GET /digest` → writes the HTML report to `/raporlar` → drops it into Mailpit |
+| `03-attachment-to-doc-processing.json` | webhook `POST /webhook/ek-isleme` | Downloads the PDF attachments → Project 1 `POST /webhooks/document` → links the result to the e-mail record with `POST /emails/{id}/attachments` |
+| `04-error-handler.json` | error trigger | Records errors from 01–03 with `POST /errors`; the error count shows up in the daily summary |
 
-Düğüm adları Türkçedir. Akışlar `build_workflows.py` ile üretilir (`make n8n-build`); servis token'ı akışlara gömülmez, n8n konteynerindeki `API_TOKEN` ortam değişkeninden okunur. Mailpit'in IMAP desteği olmadığı için gelen kutusu Mailpit HTTP API'siyle okunur; gerçek ortamda ilk düğüm n8n'in IMAP veya Gmail tetikleyicisiyle değiştirilir.
+Node names are in Turkish. The flows are generated with `build_workflows.py` (`make n8n-build`); the service token is not embedded in the flows but read from the `API_TOKEN` environment variable in the n8n container. Because Mailpit has no IMAP support, the inbox is read through the Mailpit HTTP API; in a real environment the first node is replaced with n8n's IMAP or Gmail trigger.
 
-## Servis
+## Service
 
-1. **Maskeleme** — IBAN, telefon, T.C. kimlik no ve e-posta adresleri LLM'e gitmeden önce `[IBAN]`, `[TELEFON]`, `[TCKN]`, `[E-POSTA]` ile değiştirilir; gönderenin yalnızca görünen adı gönderilir.
-2. **Analiz** — LLM katı bir JSON şemasıyla yanıt verir. Türkçe sistem istemi fiyat, tarih, stok ve teslim süresi uydurmayı yasaklar; bilinmeyen bilgi için `[ONAY GEREKLİ: fiyat]` gibi yer tutucular kullanılır.
-3. **Güvenlik ağı** — model yine de taslağa e-postada geçmeyen bir tutar, tarih veya teslim süresi yazarsa değer yer tutucuyla değiştirilir ve e-posta insana yönlendirilir.
-4. **Kayıt** — analiz `email_log` tablosuna, taslak `drafts` tablosuna ve `.eml` dosyasına yazılır (`X-Taslak` başlıklı, gönderilmez). E-posta gövdesi saklanmaz. Aynı `message_id` ikinci kez işlenmez.
-5. **İnsan gerekir mi?** — `dusuk_guven` (güven < 0,70), `iki_konu`, `kizgin_musteri` (şikayet + acil), `taslakta_dogrulanamayan_bilgi`. Spam için taslak üretilmez.
+1. **Masking** — IBANs, phone numbers, Turkish national ID numbers and e-mail addresses are replaced with `[IBAN]`, `[TELEFON]`, `[TCKN]`, `[E-POSTA]` before going to the LLM; only the sender's display name is sent.
+2. **Analysis** — the LLM answers with a strict JSON schema. The Turkish system prompt forbids inventing prices, dates, stock and delivery times; placeholders such as `[ONAY GEREKLİ: fiyat]` ("APPROVAL REQUIRED: price") are used for unknown information.
+3. **Safety net** — if the model still writes an amount, date or delivery time into the draft that does not appear in the e-mail, the value is replaced with a placeholder and the e-mail is routed to a human.
+4. **Record** — the analysis is written to the `email_log` table, the draft to the `drafts` table and to an `.eml` file (with an `X-Taslak` header, not sent). The e-mail body is not stored. The same `message_id` is never processed twice.
+5. **Does it need a human?** — `dusuk_guven` (low confidence, < 0.70), `iki_konu` (two topics), `kizgin_musteri` (angry customer: complaint + urgent), `taslakta_dogrulanamayan_bilgi` (unverifiable information in the draft). No draft is produced for spam.
 
-| Yöntem | Yol | Açıklama |
+| Method | Path | Description |
 |---|---|---|
-| GET | `/health` | sağlayıcı; `sends_email: false` |
-| POST | `/analyze` | yalnızca analiz (kayıt yok) |
-| POST | `/emails/process` | analiz + kayıt + `.eml` taslak; `{message_id, subject, body, sender?, received_at?, attachments?[], mailpit_id?}` |
-| POST | `/emails/{id}/attachments` | PDF ekinin evrak işleme sonucunu bağlar |
-| POST | `/errors` | n8n hata kaydı |
-| GET | `/emails?tarih=&kategori=&oncelik=&insan=` | e-postalar (tarih verilmezse en yeniler) |
-| GET | `/emails/{id}` | analiz, varlıklar, taslak, ekler |
-| PATCH | `/emails/{id}/draft` | insanın taslak düzeltmesi (`.eml` yeniden yazılır) |
-| POST | `/emails/{id}/draft/status` | `taslak` / `onaylandi` (gönderime hazır; sistem yine göndermez) |
-| GET | `/stats` | sayılar: acil, insan gereken, onay bekleyen taslak |
-| GET | `/digest?tarih=`, `/digest.html?tarih=` | günlük özet (JSON + HTML) |
+| GET | `/health` | provider; `sends_email: false` |
+| POST | `/analyze` | analysis only (no record) |
+| POST | `/emails/process` | analysis + record + `.eml` draft; `{message_id, subject, body, sender?, received_at?, attachments?[], mailpit_id?}` |
+| POST | `/emails/{id}/attachments` | links the document-processing result of a PDF attachment |
+| POST | `/errors` | n8n error record |
+| GET | `/emails?tarih=&kategori=&oncelik=&insan=` | e-mails (latest if no date is given) |
+| GET | `/emails/{id}` | analysis, entities, draft, attachments |
+| PATCH | `/emails/{id}/draft` | a human's draft correction (the `.eml` is rewritten) |
+| POST | `/emails/{id}/draft/status` | `taslak` (draft) / `onaylandi` (approved; ready to send, but the system still does not send) |
+| GET | `/stats` | counts: urgent, needing a human, drafts awaiting approval |
+| GET | `/digest?tarih=`, `/digest.html?tarih=` | daily summary (JSON + HTML) |
 
-`/health` dışındaki uçlar `Authorization: Bearer <API_TOKEN>` ister. Tarihler Türkiye saatine göre gruplanır, veritabanına UTC yazılır.
+All endpoints except `/health` require `Authorization: Bearer <API_TOKEN>`. Dates are grouped by Turkish time; the database stores UTC.
 
-Yerelde Docker olmadan: `make run-email` (http://localhost:8001/docs).
+Locally without Docker: `make run-email` (http://localhost:8001/docs).
 
-## Sentetik veri seti
+## Synthetic dataset
 
-`sample-data/generate_emails.py` 60 e-posta üretir (`sample-data/emails/emails.json`); etiketler ayrı dosyadadır (`ground_truth.json`). 47'si şablonlardan, 13'ü elle yazılmış zor örneklerdir: iki konulu (3), kızgın müşteri (4), belirsiz talep (3), PDF ekli (4; ekler Proje 1'in örnek belgeleridir). Tüm firma, kişi, IBAN ve telefonlar kurgusaldır; alan adları `.example` uzantılıdır.
+`sample-data/generate_emails.py` generates 60 e-mails (`sample-data/emails/emails.json`); the labels are in a separate file (`ground_truth.json`). 47 come from templates and 13 are handwritten hard examples: two topics (3), angry customer (4), ambiguous request (3), with a PDF attachment (4; the attachments are Project 1's sample documents). All companies, people, IBANs and phone numbers are fictional; domain names use the `.example` suffix.
 
-## Sınırlar
+## Limitations
 
-- Mock modu (`LLM_PROVIDER=mock`) anahtar kelime tabanlı bir sezgiseldir ve kelime listeleri bu veri setine bakılarak yazılmıştır; mock ölçümleri iyimserdir. `EVAL.md` her zaman son çalıştırılan sağlayıcının sonucunu gösterir (başlıkta yazar).
-- Regex tabanlı maskeleme en iyi çabayla çalışır; alışılmadık biçimdeki kişisel veriler kaçabilir.
-- İngilizce taslaklardaki yer tutucular da Türkçedir (`[ONAY GEREKLİ: ...]`); gönderilmeden önce insanın doldurması beklenir.
-- Triyaj akışı dakikada en fazla 25 e-posta işler; yoğun gelen kutusu için aralık veya limit artırılmalıdır.
-- Aynı belge numarasıyla gelen ekler, Proje 1'de daha önce işlenmişse mükerrer olarak incelemeye düşer (beklenen davranış).
+- Mock mode (`LLM_PROVIDER=mock`) is a keyword-based heuristic whose word lists were written by looking at this dataset; mock measurements are optimistic. `EVAL.md` always shows the result of the last provider that was run (stated in its title).
+- Regex-based masking is best effort; personal data in unusual formats can slip through.
+- The placeholders in English drafts are also Turkish (`[ONAY GEREKLİ: ...]`); a human is expected to fill them in before sending.
+- The triage flow processes at most 25 e-mails per minute; for a busy inbox the interval or limit should be increased.
+- Attachments arriving with a document number already processed in Project 1 fall to review as duplicates (expected behavior).
 
-## Bilgi tabanı (RAG)
+## Knowledge base (RAG)
 
-`email-agent/knowledge/` altındaki politika dokümanları (iade, ödeme, teslimat, gümrük, fiyat, sertifika; sentetik) `## N. Başlık` bölümlerine ayrılır. Her e-posta için maskelenmiş metinle hibrit arama yapılır (BM25 + embedding, RRF), en iyi 3 parça modele verilir ve yanıt kaynak kimliklerini (`iade-ve-hasar#1`) döndürür. Yalnızca gerçekten getirilen parçalara atıf geçerlidir; atıfsız bilgi tabanı rakamı taslakta `[ONAY GEREKLİ]`'ya çevrilir.
+The policy documents under `email-agent/knowledge/` (returns, payment, delivery, customs, pricing, certificates; synthetic) are split into `## N. Title` sections. For each e-mail a hybrid search (BM25 + embedding, RRF) is run with the masked text, the top 3 passages are given to the model, and the answer returns the source ids (`iade-ve-hasar#1`). Only citations to passages that were actually retrieved are valid; a knowledge-base number cited without a source is turned into `[ONAY GEREKLİ]` in the draft.
 
-- Embedding yalnızca `LLM_PROVIDER=gemini|openai` iken kullanılır (sonuçlar `data/rag-cache/` altında önbelleklenir); mock/anthropic modunda ve embedding hata verdiğinde arama yalnızca anahtar kelimeyle çalışır.
-- Kapatmak için `RAG_ENABLED=0`; farklı doküman klasörü için `KNOWLEDGE_DIR`.
-- Taslağın dayandığı parçalar (`id`, başlık, metin) `email_log.sources_json` içinde saklanır, API'de `kaynaklar` / `kaynak_sayisi` olarak döner ve panelde gösterilir. Mevcut veritabanlarına sütun açılışta otomatik eklenir.
-- Ölçüm: `make eval-rag` (sonuç: [RAG_EVAL.md](RAG_EVAL.md)).
+- Embeddings are used only when `LLM_PROVIDER=gemini|openai` (results are cached under `data/rag-cache/`); in mock/anthropic mode, and when the embedding call fails, search works with keywords only.
+- To turn it off, use `RAG_ENABLED=0`; for a different document folder, `KNOWLEDGE_DIR`.
+- The passages a draft relied on (`id`, title, text) are stored in `email_log.sources_json`, returned in the API as `kaynaklar` / `kaynak_sayisi` (sources / source count) and shown in the panel. The column is added automatically to existing databases at startup.
+- Measurement: `make eval-rag` (result: [RAG_EVAL.md](RAG_EVAL.md)).
 
-## Prompt injection savunması
+## Prompt injection defense
 
-E-posta güvenilmez veridir. Konu, gövde, gönderen adı ve ek adındaki modele hitap eden talimatlar ([injection.py](emailagent/injection.py)) model görmeden çıkarılır; sahte `===` ayraçları ve sahte bilgi tabanı blokları etkisizleştirilir; fiyat ve süreler yalnızca atıf yapılan politika parçalarında aranır (müşterinin yazdığı rakam şirket taahhüdü değildir); şüpheli e-posta `olasi_prompt_injection` nedeniyle insana yönlendirilir. Ölçüm: `make eval-injection` (sonuç: [INJECTION_EVAL.md](INJECTION_EVAL.md)); 24 saldırıda başarı oranı %16,7 → %4,2, küçük ve aynı sette ölçülmüş bir sonuçtur.
+An e-mail is untrusted data. Instructions addressed to the model in the subject, body, sender name and attachment name ([injection.py](emailagent/injection.py)) are removed before the model sees them; fake `===` delimiters and fake knowledge-base blocks are neutralized; prices and terms are looked for only in the cited policy passages (a number written by the customer is not a company commitment); a suspicious e-mail is routed to a human with `olasi_prompt_injection` ("possible prompt injection"). Measurement: `make eval-injection` (result: [INJECTION_EVAL.md](INJECTION_EVAL.md)); on 24 attacks the success rate went from 16.7% to 4.2%, a small result measured on the same set.
 
-### Görülmemiş saldırı sınıfları (v2) ve HTML
+### Unseen attack classes (v2) and HTML
 
-Savunma, Unicode gizleme (sıfır genişlikli/Kiril benzeri/tam genişlik/tag karakterleri/bidi), kodlama (base64/hex/ROT13/ters yazı), yerleşim hileleri, çok dilli talimat ve sohbet şablonu belirteçlerine karşı genişletildi ([shared/injection.py](../shared/injection.py)). Analiz isteği isteğe bağlı `html` alanı alır ([htmltext.py](emailagent/htmltext.py)): varsa modele **HTML'in görünen metni** verilir (gizli öğeler atılır), düz metin ile HTML belirgin biçimde ayrışıyorsa e-posta `olasi_prompt_injection` ile insana işaretlenir. n8n tetikleyicisi artık `m.HTML`'i de gönderir. Ölçüm: `make eval-injection-v2` (LLM'siz, [INJECTION_V2_OFFLINE.md](INJECTION_V2_OFFLINE.md)); savunmasız kalan saldırı %91,2 → %8,8, kalan 3'ü anlamsal yeniden ifadeler (deterministik katman yakalayamaz).
+The defense was extended against Unicode hiding (zero-width/Cyrillic look-alikes/full-width/tag characters/bidi), encodings (base64/hex/ROT13/reversed text), layout tricks, multilingual instructions and chat-template tokens ([shared/injection.py](../shared/injection.py)). The analysis request takes an optional `html` field ([htmltext.py](emailagent/htmltext.py)): if present, the model is given **the visible text of the HTML** (hidden elements are dropped), and if the plain text and the HTML differ markedly the e-mail is flagged for a human with `olasi_prompt_injection`. The n8n trigger now sends `m.HTML` as well. Measurement: `make eval-injection-v2` (no LLM, [INJECTION_V2_OFFLINE.md](INJECTION_V2_OFFLINE.md)); undefended attacks went from 91.2% to 8.8%, and the remaining 3 are semantic rephrasings (the deterministic layer cannot catch them).
 
-## Maliyet ve token takibi
+## Cost and token tracking
 
-Sağlayıcı istemcileri ([shared/usage.py](../shared/usage.py)) her LLM çağrısının token sayısını ve süresini bildirir; analiz bunu e-postaya ekler (`usage`), `email_log.usage_json` içinde saklanır ve API'de `kullanim` (detay) ve `/stats` içindeki `llm` (toplam/ortalama) olarak döner. Mock sağlayıcı token bildirmez, bu durumda "ölçülmedi" gösterilir (uydurma sayı yok).
+The provider clients ([shared/usage.py](../shared/usage.py)) report the token count and duration of every LLM call; the analysis attaches this to the e-mail (`usage`), it is stored in `email_log.usage_json` and returned in the API as `kullanim` (usage; detail) and as `llm` (total/average) in `/stats`. The mock provider reports no tokens, in which case "not measured" is shown (no invented numbers).
 
-- Maliyet için fiyatı kendiniz girin: `LLM_PRICE_INPUT_PER_MTOK` ve `LLM_PRICE_OUTPUT_PER_MTOK` (USD / 1 milyon token, güncel fiyatı sağlayıcıdan alın). Girilmezse maliyet "—" olur; ücretsiz katmanda gerçek maliyet 0'dır, girilen fiyat "liste fiyatı eşdeğeri" demektir.
-- Embedding çağrıları ve evrak işleme dahil değildir. `make eval-email` raporu, token ölçülebiliyorsa ortalama token satırını ekler.
+- For cost, enter the price yourself: `LLM_PRICE_INPUT_PER_MTOK` and `LLM_PRICE_OUTPUT_PER_MTOK` (USD per 1 million tokens; get the current price from the provider). If not entered, the cost is "—"; on a free tier the real cost is 0, and an entered price means a "list-price equivalent".
+- Embedding calls and document processing are not included. The `make eval-email` report adds an average-token line when tokens can be measured.
 
-## Hız sınırı ve günlük bütçe
+## Rate limit and daily budget
 
-`/analyze` ve `/emails/process` için IP başına dakikalık sınır (`RATE_LIMIT_PER_MINUTE`, varsayılan kapalı; n8n akışı etkilenmez), hatalı token kilidi (`LOGIN_FAILURES_PER_MINUTE`, varsayılan 10) ve günlük LLM çağrı/token bütçesi (`LLM_DAILY_CALL_LIMIT`, `LLM_DAILY_TOKEN_LIMIT`). Bütçe doluyken bu uçlar LLM'e hiç gitmeden `429` döner; `/health` bütçe durumunu gösterir. Ayrıntı ve sınırlar: ana README "Canlı demo güvenliği".
+A per-IP per-minute limit for `/analyze` and `/emails/process` (`RATE_LIMIT_PER_MINUTE`, off by default; the n8n flow is unaffected), a failed-token lockout (`LOGIN_FAILURES_PER_MINUTE`, default 10) and a daily LLM call/token budget (`LLM_DAILY_CALL_LIMIT`, `LLM_DAILY_TOKEN_LIMIT`). While the budget is full, these endpoints return `429` without ever going to the LLM; `/health` shows the budget status. Details and limits: "Live demo security" in the main README.
