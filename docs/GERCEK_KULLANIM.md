@@ -10,6 +10,7 @@ This document honestly lists what is ready for opening the panel to a real team 
 | Permanent deletion of documents and e-mails, retention period, backup | Ready, tested |
 | Uploading several PDFs at once (up to 20) | Ready |
 | E-mail import from an `.eml` file or pasted text (PDF attachments become documents) | Ready |
+| Real inbox over IMAP (read-only, remembers its place, attachments become documents) | Ready, tested with a simulated server; try it on your own mailbox first: [docs/OZELLIKLER.md](OZELLIKLER.md#real-inbox-imap) |
 | Document and e-mail search / filter | Ready |
 | Accuracy report (from human corrections) and CSV | Ready; percentages are unreliable below 30 documents |
 | In-panel feedback form, admin list | Ready |
@@ -32,7 +33,6 @@ This document honestly lists what is ready for opening the panel to a real team 
 
 - There is no trained/measured support for domestic Turkish e-Fatura (Turkish, VAT/withholding line items); the current dataset is foreign commercial invoices / proformas / packing lists.
 - There is no purchase order ↔ invoice ↔ packing list matching, no alert for deviation from the agreed price, no due-date calendar, no supplier card, no quote comparison.
-- There is no automatic connection to a real mailbox (IMAP/Gmail/Outlook); e-mails are taken in manually via `.eml`/paste.
 - There is no 2FA and no password-reset e-mail.
 - There is no accuracy measured with a real team, real data and a real model; the current numbers are on synthetic data.
 - No load test was done.

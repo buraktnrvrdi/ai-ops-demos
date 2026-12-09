@@ -56,6 +56,17 @@ class Settings:
     learn_min_count: int = 2  # bir düzeltme kaç kez görülünce otomatik uygulanır
     require_known_supplier: bool = False  # kayıtlı olmayan satıcıdan gelen belge incelemeye düşer
     worker_enabled: bool = True  # arka plan işçisi (klasör, aktarım kuyruğu, bildirimler)
+    # -- gerçek gelen kutusu (IMAP, salt okunur) ------------------------------------------------------
+    imap_host: str = ""
+    imap_port: int = 993
+    imap_user: str = ""
+    imap_password: str = ""
+    imap_ssl: bool = True
+    imap_folder: str = "INBOX"
+    imap_poll_seconds: int = 120
+    imap_since_days: int = 7  # ilk bağlanışta ve UIDVALIDITY değişince kaç gün geriye bakılır
+    imap_max_per_poll: int = 25
+    imap_ignore_senders: str = ""  # virgülle: bu adresler/alan adları atlanır (ör. @firmam.com)
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -104,4 +115,14 @@ class Settings:
             learn_min_count=max(1, int(env("LEARN_MIN_COUNT", "2") or 2)),
             require_known_supplier=env("REQUIRE_KNOWN_SUPPLIER", "0").lower() in ("1", "true", "yes"),
             worker_enabled=(env("WORKER_ENABLED") or "1").lower() in ("1", "true", "yes"),
+            imap_host=(env("IMAP_HOST", "") or "").strip(),
+            imap_port=int(env("IMAP_PORT", "") or 993),
+            imap_user=(env("IMAP_USER", "") or "").strip(),
+            imap_password=env("IMAP_PASSWORD", "") or "",
+            imap_ssl=(env("IMAP_SSL") or "1").lower() in ("1", "true", "yes"),
+            imap_folder=(env("IMAP_FOLDER", "") or "INBOX").strip(),
+            imap_poll_seconds=max(30, int(env("IMAP_POLL_SECONDS", "") or 120)),
+            imap_since_days=max(1, int(env("IMAP_SINCE_DAYS", "") or 7)),
+            imap_max_per_poll=max(1, int(env("IMAP_MAX_PER_POLL", "") or 25)),
+            imap_ignore_senders=env("IMAP_IGNORE_SENDERS", "") or "",
         )
