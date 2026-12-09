@@ -1,6 +1,11 @@
 {% extends "base.html" %}
+{% from "_ui.html" import status_badge %}
 {% block title %}Belgeler{% endblock %}
 {% block content %}
+<div class="mb-4">
+  <h1 class="text-xl font-semibold">Belgeler</h1>
+  <p class="text-sm text-slate-500">Yüklenen fatura, proforma ve packing list'ler. İnceleme bekleyenleri açıp alanları kontrol edin, sonra onaylayın.</p>
+</div>
 {% if error %}<p class="mb-4 rounded bg-red-50 p-3 text-sm text-red-700">{{ error }}</p>{% endif %}
 {% if notice %}<p class="mb-4 rounded bg-green-50 p-3 text-sm text-green-800">{{ notice }}</p>{% endif %}
 
@@ -10,7 +15,7 @@
     ('Otomatik onay oranı', '%' ~ (stats.auto_approval_rate * 100) | round(0) | int),
     ('İnceleme bekleyen', stats.pending_review),
     ('İşlenemeyen', stats.failed)] %}
-  <div class="rounded-lg bg-white p-4 shadow-sm">
+  <div class="rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-100">
     <div class="text-xs uppercase tracking-wide text-slate-500">{{ label }}</div>
     <div class="mt-1 text-2xl font-semibold">{{ value }}</div>
   </div>
@@ -63,7 +68,7 @@
           <td class="px-3 py-2">{{ d.seller_name or '—' }}</td>
           <td class="px-3 py-2 text-right">{% if d.total_amount is not none %}{{ '{:,.2f}'.format(d.total_amount) }} {{ d.currency or '' }}{% else %}—{% endif %}</td>
           <td class="px-3 py-2">{% if d.overall_confidence is not none %}<span class="rounded px-2 py-0.5 {{ 'bg-green-100 text-green-800' if d.overall_confidence >= 0.8 else 'bg-yellow-100 text-yellow-800' if d.overall_confidence >= 0.5 else 'bg-red-100 text-red-800' }}">{{ (d.overall_confidence * 100) | round(0) | int }}%</span>{% endif %}</td>
-          <td class="px-3 py-2">{{ labels.get(d.status, d.status) }}</td>
+          <td class="px-3 py-2">{{ status_badge(d.status, labels.get(d.status, d.status)) }}</td>
         </tr>
         {% else %}
         <tr><td colspan="8" class="px-3 py-8 text-center text-slate-500">{% if filtered %}Bu filtreyle eşleşen belge yok.{% else %}Belge yok. Bir PDF yükleyin.{% endif %}</td></tr>
