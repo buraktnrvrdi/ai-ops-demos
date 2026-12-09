@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Entegrasyonlar') }}{% endblock %}
+{% block content %}
+{% macro dot(ok) %}<span class="inline-block h-2 w-2 rounded-full {{ 'bg-green-500' if ok else 'bg-slate-300' }}"></span>{% endmacro %}
+<h1 class="text-xl font-semibold">{{ t('Entegrasyonlar') }}</h1>
+<p class="mb-4 text-sm text-slate-500">{{ t('Belgelerin dışarıya akışı ve otomatik alımı. Ayarlar ortam değişkenleriyle yapılır (docs/OZELLIKLER.md).') }}</p>
+{% if notice %}<p class="mb-4 rounded bg-green-50 p-3 text-sm text-green-800">{{ notice }}</p>{% endif %}
+{% if error %}<p class="mb-4 rounded bg-red-50 p-3 text-sm text-red-800">{{ error }}</p>{% endif %}
+<div class="grid gap-4 lg:grid-cols-2">
+  <section class="rounded-lg bg-white p-4 text-sm shadow-sm">
+    <h2 class="mb-2 font-semibold">{{ dot(export.url) }} {{ t('Muhasebe / ERP aktarımı') }}</h2>
+    {% if export.url %}
+      <p>{{ t('Onaylanan her belge JSON olarak şu adrese gönderilir:') }} <code class="break-all rounded bg-slate-100 px-1">{{ export.url }}</code></p>
+      <p class="mt-1 text-slate-500">{{ t('İmzalı (HMAC-SHA256)') if export.signed else t('İmzasız: EXPORT_WEBHOOK_SECRET ile imza ekleyebilirsiniz.') }}</p>
+      <form method="post" action="/entegrasyonlar/gecmisi-aktar" class="mt-2"><button class="text-blue-700 underline" onclick="return confirm('{{ t('Onaylı tüm belgeler (daha önce gönderilmemiş olanlar) kuyruğa alınsın mı?') }}')">{{ t('Geçmiş onaylı belgeleri de aktar') }}</button></form>
+    {% else %}
+      <p class="text-slate-500">{{ t('Kapalı. EXPORT_WEBHOOK_URL ile bir adres verin; muhasebe programınıza bağlayan bir webhook (n8n, Make, Zapier veya kendi API\'niz) olabilir. Elle almak için:') }} <code class="rounded bg-slate-100 px-1">GET /export.json</code></p>
+    {% endif %}
+  </section>
+  <section class="rounded-lg bg-white p-4 text-sm shadow-sm">
+    <h2 class="mb-2 font-semibold">{{ dot(channels.values() | select | list | length) }} {{ t('Bildirimler') }}</h2>
+    <ul class="space-y-0.5">{% for name, ok in channels.items() %}<li>{{ dot(ok) }} {{ name }} <span class="text-slate-500">{{ t('ayarlı') if ok else t('ayarlı değil') }}</span></li>{% endfor %}</ul>
+    <p class="mt-2 text-slate-500">{{ t('Olaylar:') }} {{ events | join(', ') }} · {{ t('günlük vade özeti {0} (önümüzdeki {1} gün)', daily_at, due_days) }}</p>
+    <form method="post" action="/entegrasyonlar/test" class="mt-2"><button class="rounded border px-3 py-1 hover:bg-slate-50">{{ t('Deneme bildirimi gönder') }}</button></form>
+  </section>
+  <section class="rounded-lg bg-white p-4 text-sm shadow-sm">
+    <h2 class="mb-2 font-semibold">{{ dot(watch) }} {{ t('Klasör izleme') }}</h2>
+    {% if watch %}
+      <p><code class="break-all rounded bg-slate-100 px-1">{{ watch.path }}</code> {{ t('(her {0} sn)', watch.every) }}</p>
+      {% if not watch.exists %}<p class="text-red-700">{{ t('Klasör bulunamadı.') }}</p>{% endif %}
+      <p class="mt-1 text-slate-500">{{ t('Bekleyen: {0} · İşlenen: {1} · Hatalı: {2}', watch.waiting, watch.done, watch.errors) }}</p>
+      <p class="text-slate-500">{{ t('PDF veya ZIP bırakın; işlenince "islendi" klasörüne taşınır.') }}</p>
+      {% if not worker_running %}<p class="mt-1 text-amber-800">{{ t('Arka plan işçisi çalışmıyor (WORKER_ENABLED=0 veya uygulama yeni başladı).') }}</p>{% endif %}
+    {% else %}
+      <p class="text-slate-500">{{ t('Kapalı. WATCH_DIR ile bir klasör verin.') }}</p>
+    {% endif %}
+  </section>
+  <section class="rounded-lg bg-white p-4 text-sm shadow-sm">
+    <h2 class="mb-2 font-semibold">{{ t('Belge türleri') }}</h2>
+    <ul class="space-y-0.5">{% for d in doc_types %}<li>{{ d.label_en if request.state.lang == 'en' else d.label }} <code class="rounded bg-slate-100 px-1 text-xs">{{ d.code }}</code>{% if not d.builtin %} <span class="text-slate-500">{{ t('(ek tür)') }}</span>{% endif %}</li>{% endfor %}</ul>
+    <p class="mt-2 text-slate-500">{{ t('Ek türler DOC_TYPES_FILE ile bir TOML dosyasından yüklenir.') }}{% if types_source %} {{ t('Dosya:') }} <code class="rounded bg-slate-100 px-1">{{ types_source }}</code>{% endif %}</p>
+  </section>
+</div>
+<section class="mt-6 overflow-hidden rounded-lg bg-white shadow-sm">
+  <h2 class="px-3 pt-3 font-semibold">{{ t('Giden kuyruk') }} <span class="text-sm font-normal text-slate-500">{{ t('{0} bekliyor · {1} gönderildi · {2} başarısız', backlog.pending, backlog.sent, backlog.failed) }}</span></h2>
+  <table class="mt-2 w-full text-left text-sm">
+    <thead class="bg-slate-100 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">#</th><th class="px-3 py-2">{{ t('Olay') }}</th><th class="px-3 py-2">{{ t('Kanal') }}</th><th class="px-3 py-2">{{ t('Belge') }}</th><th class="px-3 py-2">{{ t('Durum') }}</th><th class="px-3 py-2">{{ t('Deneme') }}</th><th class="px-3 py-2">{{ t('Son hata') }}</th><th class="px-3 py-2"></th></tr></thead>
+    <tbody>
+      {% for j in jobs %}
+      <tr class="border-t"><td class="px-3 py-2">{{ j.id }}</td><td class="px-3 py-2">{{ j.event }}</td><td class="px-3 py-2">{{ j.channel }}</td>
+        <td class="px-3 py-2">{% if j.document_id %}<a class="text-blue-700 underline" href="/ui/documents/{{ j.document_id }}">#{{ j.document_id }}</a>{% else %}—{% endif %}</td>
+        <td class="px-3 py-2 {{ 'text-green-700' if j.status == 'sent' else ('text-red-700' if j.status == 'failed' else 'text-amber-700') }}">{{ {'sent': t('Gönderildi'), 'failed': t('Başarısız'), 'pending': t('Bekliyor')}.get(j.status, j.status) }}</td>
+        <td class="px-3 py-2">{{ j.attempts }}</td><td class="px-3 py-2 text-slate-500">{{ j.last_error or '—' }}</td>
+        <td class="px-3 py-2">{% if j.status == 'failed' %}<form method="post" action="/entegrasyonlar/{{ j.id }}/tekrar"><button class="text-blue-700 underline">{{ t('Tekrar dene') }}</button></form>{% endif %}</td></tr>
+      {% else %}<tr><td colspan="8" class="px-3 py-6 text-center text-slate-500">{{ t('Kuyruk boş.') }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

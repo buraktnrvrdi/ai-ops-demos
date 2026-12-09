@@ -1,0 +1,299 @@
+# ruff: noqa: E501  (uzun Türkçe iletiler bilerek bölünmedi)
+"""Gerçek kullanım sayfaları: kayıtlı firmalar, öğrenilen kurallar, entegrasyonlar (aktarım/bildirim/klasör)."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from pathlib import Path
+from urllib.parse import urlencode
+
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from . import companies, folderwatch, learning, outbox
+from .db import EXPORTABLE, Company, Document, LearnedRule, OutboxJob
+from .doctypes import REGISTRY
+from .settings import Settings
+
+MAX_CSV_BYTES = 1024 * 1024
+
+
+def _go(path: str, **params) -> RedirectResponse:
+    query = urlencode({k: v for k, v in params.items() if v not in (None, "")})
+    return RedirectResponse(f"{path}?{query}" if query else path, status_code=303)
+
+
+def add_feature_routes(
+    app: FastAPI,
+    *,
+    templates: Jinja2Templates,
+    get_session: Callable,
+    api_auth: Callable,
+    ui_auth: Callable,
+    ui_write: Callable,
+    ui_admin: Callable,
+    settings: Settings,
+) -> None:
+    # ---- API: onaylı belgeleri muhasebe/ERP için JSON olarak ver ---------------------------------
+    @app.get("/export.json")
+    def export_json(
+        after_id: int = 0,
+        limit: int = 200,
+        _: str = Depends(api_auth),
+        session: Session = Depends(get_session),
+    ):
+        """Onaylı ve otomatik onaylı belgeler (``after_id`` sonrası); webhook gövdesiyle aynı biçim."""
+        limit = min(max(limit, 1), 1000)
+        docs = session.scalars(
+            select(Document)
+            .where(Document.status.in_(EXPORTABLE), Document.id > after_id)
+            .order_by(Document.id)
+            .limit(limit)
+        )
+        items = [outbox.export_payload(d) for d in docs]
+        return JSONResponse(
+            {
+                "count": len(items),
+                "next_after_id": items[-1]["document"]["id"] if items else after_id,
+                "documents": items,
+            }
+        )
+
+    # ---- kayıtlı firmalar -------------------------------------------------------------------------
+    @app.get("/firmalar")
+    def companies_page(
+        request: Request,
+        notice: str | None = None,
+        error: str | None = None,
+        _: str = Depends(ui_auth),
+        session: Session = Depends(get_session),
+    ):
+        return templates.TemplateResponse(
+            request,
+            "firmalar.html",
+            {
+                "page": "firmalar", "rows": companies.listing(session), "notice": notice, "error": error,
+                "unlinked": len(list(session.scalars(select(Document.id).where(Document.company_id.is_(None), Document.seller_name.is_not(None))))),
+                "require_known": settings.require_known_supplier,
+                "can_edit": request.state.role != "viewer",
+            },
+        )  # fmt: skip
+
+    def _company(session: Session, cid: int) -> Company:
+        c = session.get(Company, cid)
+        if c is None:
+            raise HTTPException(404, "Firma bulunamadı")
+        return c
+
+    @app.post("/firmalar")
+    def company_add(
+        name: str = Form(""),
+        tax_id: str = Form(""),
+        aliases: str = Form(""),
+        _: str = Depends(ui_write),
+        session: Session = Depends(get_session),
+    ):
+        try:
+            c = companies.create(session, name, tax_id, aliases)
+            linked = companies.relink_documents(session)
+            session.commit()
+        except companies.CompanyError as exc:
+            session.rollback()
+            return _go("/firmalar", error=str(exc))
+        return _go("/firmalar", notice=f"Firma eklendi: {c.name} ({linked} belge eşlendi)")
+
+    @app.post("/firmalar/{cid}/kaydet")
+    def company_save(
+        cid: int,
+        name: str = Form(""),
+        tax_id: str = Form(""),
+        aliases: str = Form(""),
+        _: str = Depends(ui_write),
+        session: Session = Depends(get_session),
+    ):
+        c = _company(session, cid)
+        try:
+            companies.update(session, c, name, tax_id, aliases)
+            companies.relink_documents(session)
+            session.commit()
+        except companies.CompanyError as exc:
+            session.rollback()
+            return _go("/firmalar", error=str(exc))
+        return _go("/firmalar", notice=f"Firma güncellendi: {c.name}")
+
+    @app.post("/firmalar/{cid}/sil")
+    def company_delete(cid: int, _: str = Depends(ui_admin), session: Session = Depends(get_session)):
+        c = _company(session, cid)
+        for d in session.scalars(select(Document).where(Document.company_id == c.id)):
+            d.company_id = None
+        name = c.name
+        session.delete(c)
+        session.commit()
+        return _go("/firmalar", notice=f"Firma silindi: {name} (belgeleri silinmedi)")
+
+    @app.post("/firmalar/birlestir")
+    def company_merge(
+        keep: int = Form(...),
+        drop: int = Form(...),
+        _: str = Depends(ui_write),
+        session: Session = Depends(get_session),
+    ):
+        try:
+            moved = companies.merge(session, _company(session, keep), _company(session, drop))
+            session.commit()
+        except companies.CompanyError as exc:
+            session.rollback()
+            return _go("/firmalar", error=str(exc))
+        return _go("/firmalar", notice=f"Firmalar birleştirildi ({moved} belge taşındı)")
+
+    @app.post("/firmalar/ice-aktar")
+    def company_import(
+        file: UploadFile = File(...), _: str = Depends(ui_write), session: Session = Depends(get_session)
+    ):
+        data = file.file.read(MAX_CSV_BYTES + 1)
+        if len(data) > MAX_CSV_BYTES:
+            return _go("/firmalar", error="Dosya 1 MB sınırını aşıyor.")
+        if not data.strip():
+            return _go("/firmalar", error="Dosya seçilmedi veya boş.")
+        added, problems = companies.import_csv(session, data)
+        linked = companies.relink_documents(session)
+        session.commit()
+        msg = f"{added} firma eklendi, {linked} belge eşlendi."
+        return _go(
+            "/firmalar",
+            notice=msg,
+            error=" · ".join(problems[:3]) + (f" (+{len(problems) - 3})" if len(problems) > 3 else ""),
+        )
+
+    @app.post("/firmalar/yeniden-esle")
+    def company_relink(_: str = Depends(ui_write), session: Session = Depends(get_session)):
+        linked = companies.relink_documents(session)
+        session.commit()
+        return _go("/firmalar", notice=f"{linked} belge kayıtlı firmalarla eşlendi.")
+
+    # ---- öğrenilen düzeltmeler --------------------------------------------------------------------
+    @app.get("/ogrenilen")
+    def learned_page(
+        request: Request,
+        notice: str | None = None,
+        _: str = Depends(ui_auth),
+        session: Session = Depends(get_session),
+    ):
+        rules = list(
+            session.scalars(
+                select(LearnedRule)
+                .order_by(LearnedRule.active.desc(), LearnedRule.seen.desc(), LearnedRule.id.desc())
+                .limit(500)
+            )
+        )
+        return templates.TemplateResponse(
+            request,
+            "ogrenilen.html",
+            {
+                "page": "ogrenilen", "rules": rules, "describe": learning.describe_key, "notice": notice,
+                "enabled": settings.learning_enabled, "min_count": settings.learn_min_count,
+                "can_edit": request.state.role != "viewer",
+            },
+        )  # fmt: skip
+
+    @app.post("/ogrenilen/{rid}/degistir")
+    def learned_toggle(rid: int, _: str = Depends(ui_write), session: Session = Depends(get_session)):
+        rule = session.get(LearnedRule, rid)
+        if rule is None:
+            raise HTTPException(404, "Kural bulunamadı")
+        rule.active = not rule.active
+        session.commit()
+        return _go("/ogrenilen", notice="Kural açıldı." if rule.active else "Kural kapatıldı.")
+
+    @app.post("/ogrenilen/{rid}/sil")
+    def learned_delete(rid: int, _: str = Depends(ui_write), session: Session = Depends(get_session)):
+        rule = session.get(LearnedRule, rid)
+        if rule is not None:
+            session.delete(rule)
+            session.commit()
+        return _go("/ogrenilen", notice="Kural silindi.")
+
+    # ---- entegrasyonlar: durum, deneme gönderimi, yeniden deneme ---------------------------------------
+    def _watch_info() -> dict | None:
+        if not settings.watch_dir:
+            return None
+        p = Path(settings.watch_dir)
+        waiting = [
+            f
+            for f in (p.iterdir() if p.is_dir() else [])
+            if f.is_file() and f.suffix.lower() in (".pdf", ".zip")
+        ]
+        return {
+            "path": str(p), "exists": p.is_dir(), "waiting": len(waiting), "every": settings.watch_interval_seconds,
+            "done": len(list((p / folderwatch.DONE_DIR).glob("*"))) if (p / folderwatch.DONE_DIR).is_dir() else 0,
+            "errors": len(list((p / folderwatch.ERROR_DIR).glob("*"))) if (p / folderwatch.ERROR_DIR).is_dir() else 0,
+        }  # fmt: skip
+
+    @app.get("/entegrasyonlar")
+    def integrations_page(
+        request: Request,
+        notice: str | None = None,
+        error: str | None = None,
+        _: str = Depends(ui_admin),
+        session: Session = Depends(get_session),
+    ):
+        cfg = outbox.CONFIG
+        jobs = list(session.scalars(select(OutboxJob).order_by(OutboxJob.id.desc()).limit(25)))
+        worker = request.app.state.worker_ref.get("w")
+        return templates.TemplateResponse(
+            request,
+            "entegrasyonlar.html",
+            {
+                "page": "entegrasyon", "notice": notice, "error": error, "jobs": jobs,
+                "backlog": outbox.backlog(session),
+                "export": {"url": cfg.export_url, "signed": bool(cfg.export_secret)},
+                "channels": {
+                    "Telegram": bool(cfg.telegram_token and cfg.telegram_chat), "Slack": bool(cfg.slack_url),
+                    "Webhook": bool(cfg.notify_url),
+                },
+                "events": sorted(cfg.events), "daily_at": cfg.daily_at, "due_days": cfg.due_days,
+                "watch": _watch_info(), "worker_running": bool(worker and worker._thread),
+                "doc_types": REGISTRY.types, "types_source": REGISTRY.source,
+                "base_url": cfg.base_url, "demo": settings.demo_mode,
+            },
+        )  # fmt: skip
+
+    @app.post("/entegrasyonlar/test")
+    def integrations_test(_: str = Depends(ui_admin), session: Session = Depends(get_session)):
+        if settings.demo_mode:
+            return _go("/entegrasyonlar", error="Herkese açık demoda kapalıdır.")
+        if not outbox.CONFIG.notify_channels():
+            return _go(
+                "/entegrasyonlar", error="Hiçbir bildirim kanalı ayarlı değil (Telegram, Slack veya webhook)."
+            )
+        outbox.enqueue_notice(session, "test", "✅ Deneme bildirimi: kanal çalışıyor.")
+        session.commit()
+        res = outbox.process_due(session)
+        if res["sent"]:
+            return _go("/entegrasyonlar", notice=f"Deneme bildirimi gönderildi ({res['sent']} kanal).")
+        return _go(
+            "/entegrasyonlar", error="Gönderilemedi; ayrıntı aşağıdaki listede. Sistem yeniden deneyecek."
+        )
+
+    @app.post("/entegrasyonlar/gecmisi-aktar")
+    def integrations_backfill(_: str = Depends(ui_admin), session: Session = Depends(get_session)):
+        if not outbox.CONFIG.export_url:
+            return _go("/entegrasyonlar", error="Muhasebe aktarım adresi (EXPORT_WEBHOOK_URL) ayarlı değil.")
+        n = outbox.requeue_all_exports(session)
+        return _go("/entegrasyonlar", notice=f"{n} belge aktarım kuyruğuna alındı.")
+
+    @app.post("/entegrasyonlar/{job_id}/tekrar")
+    def integrations_retry(job_id: int, _: str = Depends(ui_admin), session: Session = Depends(get_session)):
+        ok = outbox.retry(session, job_id)
+        return _go(
+            "/entegrasyonlar",
+            notice="Yeniden denenecek." if ok else None,
+            error=None if ok else "İş bulunamadı veya başarısız değil.",
+        )
+
+    @app.get("/entegrasyonlar/durum.json")
+    def integrations_status(_: str = Depends(ui_admin), session: Session = Depends(get_session)):
+        return {"outbox": outbox.backlog(session), "active": outbox.CONFIG.active, "watch": _watch_info()}

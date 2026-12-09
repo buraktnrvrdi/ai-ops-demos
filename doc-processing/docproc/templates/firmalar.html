@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Kayıtlı firmalar') }}{% endblock %}
+{% block content %}
+<h1 class="text-xl font-semibold">{{ t('Kayıtlı firmalar') }}</h1>
+<p class="mb-4 text-sm text-slate-500">{{ t('Tedarikçilerinizi kaydedin: belgedeki satıcı adı yazım farkına bakılmadan (Ltd., Şti., GmbH… ekleri atılarak) ve vergi numarasıyla tanınır. Vergi numarası kayıtlıdan farklıysa belge incelemeye düşer.') }}</p>
+{% if notice %}<p class="mb-4 rounded bg-green-50 p-3 text-sm text-green-800">{{ notice }}</p>{% endif %}
+{% if error %}<p class="mb-4 rounded bg-red-50 p-3 text-sm text-red-800">{{ error }}</p>{% endif %}
+{% if require_known %}<p class="mb-4 rounded bg-amber-50 p-3 text-sm text-amber-900">{{ t('Katı mod açık: kayıtlı olmayan satıcıdan gelen belgeler incelemeye düşer.') }}</p>{% endif %}
+{% if can_edit %}
+<div class="mb-6 grid gap-4 lg:grid-cols-2">
+  <form method="post" action="/firmalar" class="grid gap-2 rounded-lg bg-white p-4 text-sm shadow-sm">
+    <h2 class="font-semibold">{{ t('Firma ekle') }}</h2>
+    <input name="name" required maxlength="200" placeholder="{{ t('Firma adı') }}" class="rounded border px-2 py-1">
+    <input name="tax_id" maxlength="40" placeholder="{{ t('Vergi no (isteğe bağlı)') }}" class="rounded border px-2 py-1">
+    <textarea name="aliases" rows="2" maxlength="1000" placeholder="{{ t('Diğer yazımlar, her satıra bir tane (isteğe bağlı)') }}" class="rounded border px-2 py-1"></textarea>
+    <div><button class="rounded bg-slate-900 px-4 py-1.5 text-white hover:bg-slate-700">{{ t('Ekle') }}</button></div>
+  </form>
+  <form method="post" action="/firmalar/ice-aktar" enctype="multipart/form-data" class="grid content-start gap-2 rounded-lg bg-white p-4 text-sm shadow-sm">
+    <h2 class="font-semibold">{{ t('CSV ile toplu ekle') }}</h2>
+    <p class="text-slate-500">{{ t('Her satır: firma adı;vergi no (noktalı virgül veya virgül). İlk satır başlık olabilir.') }}</p>
+    <input type="file" name="file" accept=".csv,.txt" required>
+    <div class="flex items-center gap-3"><button class="rounded bg-slate-900 px-4 py-1.5 text-white hover:bg-slate-700">{{ t('İçe aktar') }}</button></div>
+  </form>
+</div>
+{% if unlinked %}
+<form method="post" action="/firmalar/yeniden-esle" class="mb-4 text-sm text-slate-600">{{ t('{0} belge henüz bir kayıtlı firmayla eşleşmedi.', unlinked) }} <button class="text-blue-700 underline">{{ t('Şimdi yeniden eşle') }}</button></form>
+{% endif %}
+{% endif %}
+<section class="overflow-hidden rounded-lg bg-white shadow-sm">
+  <table class="w-full text-left text-sm">
+    <thead class="bg-slate-100 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">{{ t('Firma') }}</th><th class="px-3 py-2">{{ t('Vergi no') }}</th><th class="px-3 py-2">{{ t('Diğer yazımlar') }}</th><th class="px-3 py-2 text-right">{{ t('Belge') }}</th><th class="px-3 py-2">{{ t('Kaynak') }}</th><th class="px-3 py-2"></th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr class="border-t align-top">
+        {% if can_edit %}
+        <td class="px-3 py-2" colspan="3">
+          <form method="post" action="/firmalar/{{ r.c.id }}/kaydet" class="grid gap-1 lg:grid-cols-3">
+            <input name="name" value="{{ r.c.name }}" required maxlength="200" class="rounded border px-2 py-1">
+            <input name="tax_id" value="{{ r.c.tax_id or '' }}" maxlength="40" class="rounded border px-2 py-1">
+            <textarea name="aliases" rows="1" maxlength="1000" class="rounded border px-2 py-1">{{ r.aliases | join('\n') }}</textarea>
+            <div class="lg:col-span-3"><button class="text-blue-700 underline">{{ t('Kaydet') }}</button></div>
+          </form>
+        </td>
+        {% else %}
+        <td class="px-3 py-2">{{ r.c.name }}</td><td class="px-3 py-2">{{ r.c.tax_id or '—' }}</td><td class="px-3 py-2">{{ r.aliases | join(', ') or '—' }}</td>
+        {% endif %}
+        <td class="px-3 py-2 text-right">{{ r.docs }}</td>
+        <td class="px-3 py-2 text-slate-500">{{ {'manuel': t('Elle'), 'ice_aktarma': t('CSV'), 'onaydan': t('Onaylı belge')}.get(r.c.origin, r.c.origin) }}</td>
+        <td class="px-3 py-2 whitespace-nowrap">
+          {% if request.state.role == 'admin' %}<form method="post" action="/firmalar/{{ r.c.id }}/sil" onsubmit="return confirm('{{ t('Firma kaydı silinsin mi? Belgeleri silinmez.') }}')"><button class="text-red-700 underline">{{ t('Sil') }}</button></form>{% endif %}
+        </td>
+      </tr>
+      {% else %}<tr><td colspan="6" class="px-3 py-6 text-center text-slate-500">{{ t('Henüz kayıtlı firma yok. Bir belgeyi onayladığınızda satıcısı otomatik eklenir.') }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% if can_edit and rows | length > 1 %}
+<form method="post" action="/firmalar/birlestir" class="mt-6 flex flex-wrap items-center gap-2 rounded-lg bg-white p-4 text-sm shadow-sm">
+  <span class="font-semibold">{{ t('Aynı firmayı birleştir:') }}</span>
+  <select name="drop" class="rounded border px-2 py-1">{% for r in rows %}<option value="{{ r.c.id }}">{{ r.c.name }}</option>{% endfor %}</select>
+  <span>{{ t('firmasını şuna kat:') }}</span>
+  <select name="keep" class="rounded border px-2 py-1">{% for r in rows %}<option value="{{ r.c.id }}">{{ r.c.name }}</option>{% endfor %}</select>
+  <button class="rounded bg-slate-900 px-3 py-1 text-white hover:bg-slate-700" onclick="return confirm('{{ t('Birinci firma silinir, belgeleri ikinciye taşınır. Devam edilsin mi?') }}')">{{ t('Birleştir') }}</button>
+</form>
+{% endif %}
+{% endblock %}

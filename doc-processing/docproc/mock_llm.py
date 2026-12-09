@@ -13,6 +13,7 @@ from datetime import date
 
 from shared.llm import register_mock
 
+from .doctypes import REGISTRY
 from .extract import NO_TEXT_MARKER, TEXT_MARKER
 from .schemas import Extraction, LineItem, NumField, StrField
 
@@ -145,14 +146,7 @@ def mock_extract(system: str, user: str) -> Extraction:
     seller = r"(?:Satıcı|İhracatçı|Seller|Exporter)"
     buyer = r"(?:Alıcı|İthalatçı|Buyer|Importer)"
 
-    if "PROFORMA" in text:
-        dtype = "proforma_invoice"
-    elif "PACKING LIST" in text or "ÇEKİ LİSTESİ" in text:
-        dtype = "packing_list"
-    elif "COMMERCIAL INVOICE" in text or "TİCARİ FATURA" in text:
-        dtype = "commercial_invoice"
-    else:
-        dtype = None
+    dtype = REGISTRY.detect(text)  # yerleşik türler + ayar dosyasıyla eklenenlerin anahtar kelimeleri
 
     issue, issue_c = parse_date(grab(r"^(?:Tarih|Date|Düzenleme Tarihi|Issue Date)\s*:\s*(.+)$"))
     due, due_c = parse_date(grab(r"^(?:Vade|Due Date|Ödeme Vadesi|Payment Due)\s*:\s*(.+)$"))
