@@ -79,6 +79,15 @@ class EmailAgentClient:
     def style_profile(self, owner: str, to: str | None = None) -> dict:
         return self._json("GET", "/style/profile", owner=owner, to=to)
 
+    def style_overview(self) -> dict:
+        return self._json("GET", "/style/overview")
+
+    def style_settings(self, payload: dict) -> dict:
+        return self._json("PUT", "/style/settings", payload)
+
+    def delete_style(self, owner: str) -> dict:
+        return self._json("DELETE", "/style/samples", owner=owner)
+
     def update_draft(self, email_id: int, body: str) -> dict:
         return self._json("PATCH", f"/emails/{email_id}/draft", {"body": body})
 

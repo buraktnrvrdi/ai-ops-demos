@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from emailagent import service as email_service
 from emailagent.db import EmailLog, make_session_factory
-from emailagent.schemas import AttachmentResult, ProcessRequest, StyleSampleIn
+from emailagent.schemas import AttachmentResult, ProcessRequest, StyleSampleIn, StyleSettingsIn
 from emailagent.settings import EmailSettings
 from shared.llm import LLMClient, get_llm
 
@@ -38,6 +38,19 @@ class InProcessEmailAgent:
     def style_profile(self, owner: str, to: str | None = None) -> dict:
         with self._sessions() as session:
             return email_service.style_profile(session, owner.strip().lower(), to).as_dict()
+
+    def style_overview(self) -> dict:
+        with self._sessions() as session:
+            return email_service.style_overview(session)
+
+    def style_settings(self, payload: dict) -> dict:
+        with self._sessions() as session:
+            row = email_service.save_style_settings(session, StyleSettingsIn(**payload))
+            return {"owner": row.owner, "enabled": row.enabled}
+
+    def delete_style(self, owner: str) -> dict:
+        with self._sessions() as session:
+            return {"deleted": email_service.delete_style_samples(session, owner)}
 
     def link_attachment(self, email_id: int, payload: dict) -> dict:
         with self._sessions() as session:

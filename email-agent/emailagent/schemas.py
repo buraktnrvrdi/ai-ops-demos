@@ -109,6 +109,16 @@ class StyleSampleIn(BaseModel):
     sent_at: str | None = None
 
 
+class StyleSettingsIn(BaseModel):
+    """Üslup ayarı. Dolu alan öğrenilenin yerine her zaman kullanılır; boş = öğrenileni kullan."""
+
+    owner: str = Field(min_length=3, max_length=300)
+    enabled: bool = True
+    greeting_override: str | None = Field(default=None, max_length=300)
+    closing_override: str | None = Field(default=None, max_length=300)
+    signature_override: str | None = Field(default=None, max_length=600)
+
+
 class ProcessRequest(AnalyzeRequest):
     """n8n'in gönderdiği e-posta: analiz edilir, kaydedilir, taslak oluşturulur (gönderilmez)."""
 

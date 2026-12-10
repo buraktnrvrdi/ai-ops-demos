@@ -69,8 +69,19 @@ time; for a new recipient the user's usual greeting pattern is used with the rec
   account has been learned.
 * **Delete:** `DELETE /style/samples?owner=address` on the e-mail service removes everything learned about one user.
   Only learn from mailboxes whose owner knows and agrees (data protection rules apply to staff mail too).
-* Check what was learned: `GET /style/profile?owner=address&to=recipient` on the e-mail service. The panel page for viewing,
-  editing and switching the learning off, and learning from your own edits of drafts, come next.
+* **The Writing style page** (admin menu → *Yazım üslubu* / *Writing style*) shows, per mailbox account, what was learned
+  (greeting pattern, tone, typical length, closing, signature), how many examples came from sent mail and from edited drafts,
+  and the people written to most often with the greeting used last time. No e-mail text is shown or kept.
+* **Set it by hand.** Greeting, closing and signature can be typed in; a filled field **always wins** over what was learned,
+  even for recipients written to before (`{ad}` / `{soyad}` become the recipient's first/last name). An empty field falls back
+  to the learned value. A manual setting alone is enough, no sent mail is needed.
+* **Learn from your edits.** When you rewrite a draft and press *Approve*, the approved text counts as an example, the most
+  reliable one because it is exactly what you wanted to send. A draft approved **without** changes teaches nothing (approving the
+  default text is not your style). This needs to know whose draft it is: it works for e-mail that arrived in a connected mailbox,
+  and for manual imports only if exactly one account has been learned.
+* **Turn it off.** The per-user switch stops both learning and applying; what was already learned is kept until you press
+  *Delete what was learned* (also `DELETE /style/samples?owner=address` on the e-mail service).
+* Check what was learned from the API: `GET /style/overview` (all accounts) or `GET /style/profile?owner=address&to=recipient`.
 
 ## Folder watch
 

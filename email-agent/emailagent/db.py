@@ -51,6 +51,7 @@ class EmailLog(Base):
     # LLM kullanımı: {"model","input_tokens","output_tokens","seconds","calls","measured","cost_usd"}
     usage_json: Mapped[str] = mapped_column(Text, default="{}", server_default="{}")
     has_attachments: Mapped[bool]
+    style_owner: Mapped[str | None]  # taslağı hangi hesabın üslubuyla yazmak gerektiği (bilinmiyorsa boş)
     style_applied: Mapped[bool] = mapped_column(
         default=False, server_default="0"
     )  # taslak kullanıcı üslubuyla yazıldı
@@ -81,6 +82,20 @@ class StyleSample(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class StyleSetting(Base):
+    """Kullanıcının üslup ayarı: öğrenme açık/kapalı ve elle yazılmış (öğrenileni ezen) hitap/kapanış/imza."""
+
+    __tablename__ = "style_settings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner: Mapped[str] = mapped_column(unique=True)
+    enabled: Mapped[bool] = mapped_column(default=True)
+    greeting_override: Mapped[str | None]
+    closing_override: Mapped[str | None]
+    signature_override: Mapped[str | None]
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class Draft(Base):
     """Yanıt taslağı. Sistem bunu asla göndermez; yalnızca kaydeder."""
 
@@ -92,6 +107,7 @@ class Draft(Base):
     placeholders: Mapped[str]  # virgülle ayrılmış "[ONAY GEREKLİ: ...]" etiketleri
     eml_path: Mapped[str | None]
     status: Mapped[str] = mapped_column(default="taslak")  # taslak (gönderilmedi)
+    edited: Mapped[bool] = mapped_column(default=False, server_default="0")  # insan metni değiştirdi
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     email: Mapped[EmailLog] = relationship(back_populates="draft")
@@ -153,7 +169,9 @@ _ADDED_COLUMNS = {
         ("sources_json", "TEXT NOT NULL DEFAULT '[]'"),
         ("usage_json", "TEXT NOT NULL DEFAULT '{}'"),
         ("style_applied", "BOOLEAN NOT NULL DEFAULT FALSE"),
-    ]
+        ("style_owner", "VARCHAR"),
+    ],
+    "drafts": [("edited", "BOOLEAN NOT NULL DEFAULT FALSE")],
 }
 
 

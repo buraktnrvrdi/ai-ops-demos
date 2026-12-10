@@ -32,6 +32,7 @@ from .schemas import (
     ProcessRequest,
     ProcessResponse,
     StyleSampleIn,
+    StyleSettingsIn,
 )
 from .settings import EmailSettings
 
@@ -119,6 +120,17 @@ def create_app(
         """Öğrenilmiş üslup profili; ``to`` verilirse o alıcıya özel hitap da döner."""
         _, address = parseaddr(to or "")
         return service.style_profile(session, owner.strip().lower(), address or to).as_dict()
+
+    @app.get("/style/overview", dependencies=[Depends(auth)])
+    def style_overview(session: Session = Depends(get_session)):
+        """Panel için: hesap başına öğrenilen üslup, ayarlar ve en sık yazılan alıcılar."""
+        return service.style_overview(session)
+
+    @app.put("/style/settings", dependencies=[Depends(auth)])
+    def style_settings(item: StyleSettingsIn, session: Session = Depends(get_session)):
+        """Öğrenmeyi aç/kapat ve elle hitap/kapanış/imza belirle (öğrenileni ezer)."""
+        row = service.save_style_settings(session, item)
+        return {"owner": row.owner, "enabled": row.enabled}
 
     @app.delete("/style/samples", dependencies=[Depends(auth)])
     def delete_style_samples(owner: str, session: Session = Depends(get_session)):

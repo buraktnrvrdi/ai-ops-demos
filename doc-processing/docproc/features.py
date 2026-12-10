@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from . import companies, folderwatch, learning, mailbox, outbox
 from .db import EXPORTABLE, Company, Document, LearnedRule, MailboxState, OutboxJob
 from .doctypes import REGISTRY
+from .integrations import ServiceUnavailable
 from .settings import Settings
 
 MAX_CSV_BYTES = 1024 * 1024
@@ -36,6 +37,7 @@ def add_feature_routes(
     ui_write: Callable,
     ui_admin: Callable,
     settings: Settings,
+    email_client=None,
 ) -> None:
     # ---- API: onaylı belgeleri muhasebe/ERP için JSON olarak ver ---------------------------------
     @app.get("/export.json")
@@ -215,6 +217,58 @@ def add_feature_routes(
             session.delete(rule)
             session.commit()
         return _go("/ogrenilen", notice="Kural silindi.")
+
+    # ---- yazım üslubu: öğrenilen hitap/ton/kapanış, ayarlar, silme --------------------------------------
+    def _style_call(name: str, *args):
+        client = email_client
+        fn = getattr(client, name, None)
+        if fn is None:
+            return None, "E-posta servisi bu özelliği desteklemiyor."
+        try:
+            return fn(*args), None
+        except ServiceUnavailable as exc:
+            return None, str(exc)
+
+    @app.get("/uslup")
+    def style_page(
+        request: Request,
+        notice: str | None = None,
+        error: str | None = None,
+        _: str = Depends(ui_admin),
+    ):
+        data, err = _style_call("style_overview")
+        return templates.TemplateResponse(
+            request,
+            "uslup.html",
+            {
+                "page": "uslup", "owners": (data or {}).get("owners", []), "min_samples": (data or {}).get("min_samples", 3),
+                "notice": notice, "error": error or err, "sent_on": bool(settings.imap_sent_folder),
+                "imap_on": bool(settings.imap_host and settings.imap_user),
+            },
+        )  # fmt: skip
+
+    @app.post("/uslup/ayar")
+    def style_save(
+        owner: str = Form(...),
+        enabled: str = Form("0"),
+        greeting: str = Form(""),
+        closing: str = Form(""),
+        signature: str = Form(""),
+        _: str = Depends(ui_admin),
+    ):
+        payload = {
+            "owner": owner, "enabled": enabled == "1", "greeting_override": greeting.strip() or None,
+            "closing_override": closing.strip() or None, "signature_override": signature.strip() or None,
+        }  # fmt: skip
+        _res, err = _style_call("style_settings", payload)
+        return _go("/uslup", error=err, notice=None if err else "Üslup ayarları kaydedildi.")
+
+    @app.post("/uslup/sil")
+    def style_delete(owner: str = Form(...), _: str = Depends(ui_admin)):
+        res, err = _style_call("delete_style", owner)
+        return _go(
+            "/uslup", error=err, notice=None if err else f"{(res or {}).get('deleted', 0)} örnek silindi."
+        )
 
     # ---- entegrasyonlar: durum, deneme gönderimi, yeniden deneme ---------------------------------------
     def _watch_info() -> dict | None:
