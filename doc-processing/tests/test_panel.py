@@ -116,7 +116,7 @@ def test_all_pages_require_login(make_client, fake, tmp_path):
 def test_single_navigation_on_every_page(client):
     for path in ("/", "/belgeler", "/eposta", "/eposta/1", "/ozet", "/sistem"):
         html = client.get(path).text
-        for label in ("Genel bakış", "Belgeler", "E-postalar", "Günlük özet", "Sistem"):
+        for label in ("Genel bakış", "Belgeler", "E-postalar", "Günlük özet", "Ayarlar"):
             assert label in html, (path, label)
 
 
@@ -262,3 +262,16 @@ def test_system_page_without_measured_tokens_explains(client, fake):
     fake.llm_stats = {"olculen_eposta": 0, "sure_ortalama": 0.4}
     html = client.get("/sistem").text
     assert "Henüz token ölçümü yok" in html and "0.4 sn" in html
+
+
+def test_settings_hub_groups_rarely_used_pages_and_sidebar_stays_short(client):
+    home = client.get("/").text
+    assert "/ayarlar" in home
+    for hidden in ("/dogruluk", "/ogrenilen", "/geri-bildirim", "/entegrasyonlar", "/uslup"):
+        assert f'href="{hidden}"' not in home  # günlük menüde değil, Ayarlar'da
+    hub = client.get("/ayarlar").text
+    for link in ("/dogruluk", "/ogrenilen", "/geri-bildirim", "/entegrasyonlar", "/sistem", "/uslup"):
+        assert f'href="{link}"' in hub
+    assert "Kalite" in hub and "Bağlantılar ve sistem" in hub
+    assert "← Ayarlar" in client.get("/dogruluk").text  # alt sayfada geri bağlantısı
+    assert "← Ayarlar" not in hub

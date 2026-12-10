@@ -77,16 +77,11 @@
   {% set users_mode = request.app.state.auth_mode == 'users' %}
   {% set is_admin = (not users_mode) or request.state.role == 'admin' %}
   {% set nav = [
-    (t('Çalışma'), [('genel', '/', t('Genel bakış'), 'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10'), ('belgeler', '/belgeler', t('Belgeler'), 'M7 3h7l5 5v13H7zM14 3v5h5'), ('eposta', '/eposta', t('E-postalar'), 'M3 6h18v12H3zM3 7l9 7 9-7'), ('ozet', '/ozet', t('Günlük özet'), 'M5 4h14v16H5zM9 9h6M9 13h6'), ('firmalar', '/firmalar', t('Firmalar'), 'M4 21V7l8-4 8 4v14M9 21v-6h6v6M8 10h2M14 10h2')]),
-    (t('Kalite'), [('dogruluk', '/dogruluk', t('Doğruluk'), 'M5 20V10M12 20V4M19 20v-7'), ('ogrenilen', '/ogrenilen', t('Öğrenilen kurallar'), 'M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z'), ('geri', '/geri-bildirim', t('Geri bildirim'), 'M4 5h16v11H9l-5 4z')]),
+    (t('Çalışma'), [('genel', '/', t('Genel bakış'), 'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10'), ('eposta', '/eposta', t('E-postalar'), 'M3 6h18v12H3zM3 7l9 7 9-7'), ('belgeler', '/belgeler', t('Belgeler'), 'M7 3h7l5 5v13H7zM14 3v5h5'), ('ozet', '/ozet', t('Günlük özet'), 'M5 4h14v16H5zM9 9h6M9 13h6'), ('firmalar', '/firmalar', t('Firmalar'), 'M4 21V7l8-4 8 4v14M9 21v-6h6v6M8 10h2M14 10h2')]),
   ] %}
-  {% set admin_links = [] %}
-  {% if users_mode and request.state.role == 'admin' and request.app.state.team_enabled %}{% set _ = admin_links.append(('yonetim', '/yonetim/kullanicilar', t('Kullanıcılar'), 'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21c0-4 4-6 8-6s8 2 8 6')) %}{% endif %}
-  {% if request.app.state.demo_mode or is_admin %}{% set _ = admin_links.append(('entegrasyon', '/entegrasyonlar', t('Entegrasyonlar'), 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16')) %}{% endif %}
-  {% if request.app.state.demo_mode or is_admin %}{% set _ = admin_links.append(('uslup', '/uslup', t('Yazım üslubu'), 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4')) %}{% endif %}
-  {% if users_mode and is_admin %}{% set _ = admin_links.append(('bilgi', '/bilgi-tabani', t('Bilgi tabanı'), 'M4 5a2 2 0 012-2h12v16H6a2 2 0 00-2 2zM8 7h6M8 11h6')) %}{% endif %}
-  {% if users_mode and is_admin %}{% set _ = admin_links.append(('sirket', '/sirket', t('Şirket bilgileri'), 'M4 21V7l8-4 8 4v14M9 21v-6h6v6M8 10h2M14 10h2')) %}{% endif %}
-  {% if request.app.state.demo_mode or is_admin %}{% set _ = admin_links.append(('sistem', '/sistem', t('Sistem ve demo') if request.app.state.demo_mode else t('Sistem'), 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3')) %}{% endif %}
+  {# Sık kullanılmayan her şey tek "Ayarlar" sayfasında toplanır (bkz. /ayarlar). #}
+  {% set settings_pages = ['ayarlar', 'sirket', 'bilgi', 'uslup', 'dogruluk', 'ogrenilen', 'geri', 'entegrasyon', 'sistem', 'yonetim'] %}
+  {% set admin_links = [('ayarlar', '/ayarlar', t('Ayarlar'), 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2')] %}
   <div class="min-h-screen lg:flex">
     {% if logged_in %}
     <aside class="bg-slate-900 text-slate-300 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col">
@@ -101,10 +96,10 @@
         <input type="search" name="q" maxlength="100" placeholder="{{ t('Ara: firma, belge, e-posta…') }}" aria-label="{{ t('Genel arama') }}" class="w-full rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm text-white placeholder-slate-400 focus:border-slate-500 focus:outline-none">
       </form>
       <nav class="flex gap-1 overflow-x-auto px-2 pb-2 text-sm lg:flex-1 lg:flex-col lg:gap-0 lg:overflow-y-auto lg:pb-4">
-        {% for group, links in nav + ([(t('Yönetim'), admin_links)] if admin_links else []) %}
-        <div class="hidden px-3 pb-1 pt-4 text-[11px] font-medium uppercase tracking-wider text-slate-500 lg:block">{{ group }}</div>
+        {% for group, links in nav + ([('', admin_links)] if admin_links else []) %}
+        {% if group %}<div class="hidden px-3 pb-1 pt-4 text-[11px] font-medium uppercase tracking-wider text-slate-500 lg:block">{{ group }}</div>{% else %}<div class="hidden border-t border-slate-800 lg:mt-3 lg:block"></div>{% endif %}
         {% for key, href, label, icon in links %}
-        <a href="{{ href }}" class="flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2 {{ 'bg-slate-700 font-medium text-white' if p == key else 'hover:bg-slate-800 hover:text-white' }}">
+        <a href="{{ href }}" class="flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2 {{ 'bg-slate-700 font-medium text-white' if (p == key or (key == 'ayarlar' and p in settings_pages)) else 'hover:bg-slate-800 hover:text-white' }}">
           <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ icon }}"/></svg>{{ label }}
         </a>
         {% endfor %}
@@ -138,6 +133,7 @@
       </div>
       {% endif %}
       <main class="mx-auto max-w-7xl px-4 py-6 lg:px-8">
+        {% if logged_in and p in settings_pages and p != 'ayarlar' %}<a href="/ayarlar" class="mb-3 inline-block text-sm text-slate-500 hover:text-white">← {{ t('Ayarlar') }}</a>{% endif %}
         {% block content %}{% endblock %}
       </main>
     </div>

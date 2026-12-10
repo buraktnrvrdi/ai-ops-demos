@@ -193,12 +193,14 @@ def test_admin_manages_users_and_roles_are_enforced(app, admin):
     add_user(admin, "ayse.inceleyici", "reviewer")
     add_user(admin, "can.izleyici", "viewer")
     page = admin.get("/yonetim/kullanicilar").text
-    assert "ayse.inceleyici" in page and "can.izleyici" in page and "Kullanıcılar" in admin.get("/").text
+    assert (
+        "ayse.inceleyici" in page and "can.izleyici" in page and "Kullanıcılar" in admin.get("/ayarlar").text
+    )
 
     reviewer = client_for(app)
     login(reviewer, "ayse.inceleyici", "Ozel-Sifre-123")
     assert reviewer.get("/yonetim/kullanicilar").status_code == 403
-    assert "Kullanıcılar" not in reviewer.get("/").text  # menüde de görünmez
+    assert "Kullanıcılar" not in reviewer.get("/ayarlar").text  # menüde de görünmez
     assert reviewer.get("/belgeler").status_code == 200
 
 
@@ -334,7 +336,7 @@ def test_token_mode_is_unchanged_for_the_demo(tmp_path):
     c = client_for(create_app(s, llm=get_llm("mock")))
     assert 'name="token"' in c.get("/login").text
     assert c.post("/login", data={"token": "demo"}).status_code == 303
-    assert c.get("/belgeler").status_code == 200 and "Kullanıcılar" not in c.get("/").text
+    assert c.get("/belgeler").status_code == 200 and "Kullanıcılar" not in c.get("/ayarlar").text
     assert c.get("/yonetim/kullanicilar").status_code == 404  # kullanıcı yönetimi yalnızca users kipinde
 
 
@@ -375,7 +377,7 @@ def test_company_name_and_note_are_configurable(tmp_path):
 def test_users_menu_is_hidden_for_single_user_installs_but_can_be_enabled(tmp_path):
     single = client_for(create_app(make_settings(tmp_path / "a", team_enabled=False), llm=get_llm("mock")))
     login(single)
-    assert "Kullanıcılar" not in single.get("/").text
+    assert "Kullanıcılar" not in single.get("/ayarlar").text
     team = client_for(create_app(make_settings(tmp_path / "b"), llm=get_llm("mock")))
     login(team)
-    assert "Kullanıcılar" in team.get("/").text
+    assert "Kullanıcılar" in team.get("/ayarlar").text

@@ -177,10 +177,10 @@ def test_only_admins_can_open_or_change_it_in_users_mode(tmp_path):
     assert c.get("/uslup").status_code == 403
     assert c.post("/uslup/ayar", data={"owner": OWNER, "enabled": "1"}).status_code == 403
     assert c.post("/uslup/sil", data={"owner": OWNER}).status_code == 403
-    assert "/uslup" not in c.get("/").text  # menüde de görünmez
+    assert "/uslup" not in c.get("/ayarlar").text  # menüde de görünmez
     admin = TestClient(app, follow_redirects=False)
     admin.post("/login", data={"username": "yonetici", "password": "Sifre-12345"})
-    assert admin.get("/uslup").status_code == 200 and "/uslup" in admin.get("/").text
+    assert admin.get("/uslup").status_code == 200 and "/uslup" in admin.get("/ayarlar").text
 
 
 def test_draft_approval_flow_teaches_through_the_panel_page(stack):
@@ -254,7 +254,7 @@ def test_knowledge_page_is_admin_only_in_users_mode_and_english(tmp_path):
     assert rev.post("/bilgi-tabani/1/sil").status_code == 403
     admin = TestClient(app, follow_redirects=False)
     admin.post("/login", data={"username": "yonetici", "password": "Sifre-12345-abc"})
-    assert admin.get("/bilgi-tabani").status_code == 200 and "/bilgi-tabani" in admin.get("/").text
+    assert admin.get("/bilgi-tabani").status_code == 200 and "/bilgi-tabani" in admin.get("/ayarlar").text
     admin.cookies.set("dil", "en")
     html = admin.get("/bilgi-tabani").text
     assert "Knowledge base" in html and "Yeni madde" not in html
