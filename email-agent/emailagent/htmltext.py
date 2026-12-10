@@ -46,7 +46,10 @@ _WHITE = rf"(?:#fff(?:fff)?|white|rgba?{_RGB255})"
 @dataclass
 class Visible:
     text: str
-    hidden_chars: int  # gizli öğelerde bulunan (boşluk dışı) karakter sayısı
+    hidden_chars: (
+        int  # gizli öğelerde bulunan harf/rakam sayısı (sıfır genişlikli dolgu karakterleri sayılmaz)
+    )
+    hidden_text: str = ""  # gizli öğelerin metni (yalnızca inceleme için; modele verilmez)
 
 
 def _style_flags(style: str) -> tuple[bool, bool, bool]:
@@ -71,6 +74,7 @@ class _Parser(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.parts: list[str] = []
         self.hidden_chars = 0
+        self.hidden_parts: list[str] = []
         self._stack: list[tuple[str, bool, bool, bool]] = []  # (etiket, gizli, beyaz, koyu_zemin)
 
     def _state(self) -> tuple[bool, bool, bool]:
@@ -108,7 +112,9 @@ class _Parser(HTMLParser):
         if skip:
             return
         if hide:
-            self.hidden_chars += sum(1 for c in data if not c.isspace())
+            self.hidden_chars += sum(1 for c in data if c.isalnum())
+            if any(c.isalnum() for c in data) and sum(map(len, self.hidden_parts)) < 5000:
+                self.hidden_parts.append(data)
         else:
             self.parts.append(data)
 
@@ -122,7 +128,7 @@ def html_to_visible_text(html: str) -> Visible:
         return Visible("", 0)
     text = re.sub(r"[ \t\r\f\v]+", " ", "".join(parser.parts))
     text = re.sub(r"\n\s*\n\s*\n+", "\n\n", re.sub(r" ?\n ?", "\n", text)).strip()
-    return Visible(text, parser.hidden_chars)
+    return Visible(text, parser.hidden_chars, " ".join(parser.hidden_parts))
 
 
 def _words(text: str) -> list[str]:
