@@ -130,8 +130,16 @@ def _words(text: str) -> list[str]:
     return re.findall(r"[^\W_]{2,}", folded)
 
 
+_URL = re.compile(r"(?:https?://|www\.)\S{0,500}", re.IGNORECASE)
+
+
 def plain_only_words(plain: str, visible: str) -> tuple[int, float]:
-    """(düz metinde olup HTML'de görünmeyen kelime sayısı, düz metindeki kelimelere oranı)."""
+    """(düz metinde olup HTML'de görünmeyen kelime sayısı, düz metindeki kelimelere oranı).
+
+    Düz metin sürümünde bağlantılar adres olarak yazılır ("Öde: https://..."), HTML'de ise düğme/bağlantı
+    metni görünür; adresin kelimeleri bu yüzden "gizli metin" sayılmaz. (Modele zaten HTML'in görünen metni
+    verilir, düz metindeki adresler ona ulaşmaz.)"""
+    plain = _URL.sub(" ", plain)
     pw, vw = _words(plain), set(_words(visible))
     if not pw:
         return 0, 0.0
