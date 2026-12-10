@@ -317,3 +317,11 @@ def test_reset_command_needs_a_clear_target(tmp_path):
     with pytest.raises(SystemExit, match="--kullanici"):
         sifre_sifirla.run(s, None)
     assert "/sifre-sifirla/" in sifre_sifirla.run(s, "iki.kisi")
+
+
+def test_dashboard_greets_the_owner_by_first_name_not_username(installed):
+    app, _ = installed
+    c = web(app)
+    c.post("/login", data={"username": "burak.tanriverdi", "password": FORM["sifre"]})
+    page = c.get("/").text
+    assert "Burak</h1>" in page and "burak.tanriverdi</h1>" not in page

@@ -8,6 +8,9 @@
 {%- endmacro %}
 {% block content %}
 {% set name = request.state.username if request.state.username and request.state.username != 'api' else '' %}
+{# Tek kullanıcılı kurulumda hesap sahibi, kurulumda yazdığı adıyla karşılanır (kullanıcı adıyla değil). #}
+{% set owner = ((request.app.state.company_ai or {}).get('sender_name') or '').split() %}
+{% if owner and not request.app.state.team_enabled and name %}{% set name = owner[0] %}{% endif %}
 <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
   <div>
     <h1 class="text-2xl font-semibold">{{ hello }}{% if name %}, {{ name }}{% endif %}</h1>
