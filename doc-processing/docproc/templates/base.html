@@ -5,8 +5,64 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ t('Operasyon Paneli') }}{% endblock %} · {{ request.app.state.company_name or t('Operasyon') }}</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Koyu tema + koyu kırmızı vurgu. Tailwind sınıflarının renklerini tek yerden yeniden eşler. */
+    :root{--bg:#120D0F;--bg2:#1A1316;--panel:#221A1E;--panel2:#2A2126;--line:rgba(241,234,236,.09);--line2:rgba(241,234,236,.17);
+      --text:#F1EAEC;--muted:#B3A5AA;--muted2:#8E7F85;--red:#A3182A;--red-h:#BC2236;--red-soft:rgba(188,34,54,.17);--red-text:#F27A8A;
+      --ok:#7FD6A0;--ok-bg:rgba(60,180,110,.14);--warn:#F0C36A;--warn-bg:rgba(240,180,60,.13);--bad:#FF9494;--bad-bg:rgba(255,95,95,.13);--info-bg:rgba(241,234,236,.07)}
+    html{color-scheme:dark}
+    body{font-family:Outfit,"Segoe UI",system-ui,sans-serif!important;background:var(--bg)!important;color:var(--text)!important;
+      background-image:radial-gradient(900px 420px at 85% -10%,rgba(163,24,42,.16),transparent 70%)!important;background-attachment:fixed}
+    h1,h2,h3{letter-spacing:-.015em}
+    main h1{background:linear-gradient(90deg,var(--text) 35%,var(--red-text));-webkit-background-clip:text;background-clip:text;color:transparent!important}
+    ::selection{background:var(--red);color:#fff}
+    .rounded,.rounded-md{border-radius:10px!important}.rounded-lg{border-radius:14px!important}
+    /* yüzeyler */
+    .bg-white{background:var(--panel)!important;box-shadow:inset 0 0 0 1px var(--line)!important}
+    .shadow-sm,.shadow{box-shadow:inset 0 0 0 1px var(--line)!important}
+    .bg-slate-50,.hover\:bg-slate-50:hover{background:var(--bg2)!important}
+    .bg-slate-100,.hover\:bg-slate-100:hover,.bg-slate-200{background:var(--panel2)!important}
+    .bg-slate-300{background:var(--line2)!important}
+    aside.bg-slate-900,header.bg-slate-900{background:rgba(26,19,22,.92)!important;box-shadow:inset -1px 0 0 var(--line)}
+    aside .bg-slate-700{background:var(--red-soft)!important;color:#fff!important;box-shadow:inset 3px 0 0 var(--red-h)}
+    aside .hover\:bg-slate-800:hover{background:var(--panel)!important}
+    aside input{background:var(--bg)!important;border-color:var(--line2)!important;color:var(--text)!important}
+    /* ana düğmeler: koyu kırmızı */
+    button.bg-slate-900,a.bg-slate-900,.bg-slate-900:not(aside):not(header){background:var(--red)!important;color:#fff!important}
+    .hover\:bg-slate-700:hover:not(aside *){background:var(--red-h)!important}
+    .bg-blue-700{background:var(--red)!important}.hover\:bg-blue-800:hover{background:var(--red-h)!important}
+    .bg-green-700,.bg-green-500{background:#2E9D63!important}.hover\:bg-green-800:hover{background:#25804F!important}
+    .bg-red-700,.bg-red-500{background:#C2384A!important}.hover\:bg-red-800:hover{background:#A52E3E!important}
+    /* metin */
+    .text-slate-900,.text-slate-800,.text-slate-700{color:var(--text)!important}
+    .text-slate-600{color:var(--muted)!important}.text-slate-500{color:var(--muted)!important}.text-slate-400,.text-slate-300{color:var(--muted2)!important}
+    aside .text-slate-300,aside.text-slate-300{color:var(--muted)!important}
+    .text-blue-700,.text-blue-800{color:var(--red-text)!important}
+    a.text-blue-700:hover,.hover\:underline:hover{text-decoration-color:var(--red-text)}
+    .hover\:text-white:hover{color:#fff!important}
+    /* çerçeveler */
+    .border-slate-100,.border-slate-200,.border-slate-700,.border-slate-800,.ring-slate-100{border-color:var(--line)!important;--tw-ring-color:var(--line)!important}
+    .border-slate-300,.border-slate-400{border-color:var(--line2)!important}
+    .hover\:ring-slate-300:hover{--tw-ring-color:var(--red-h)!important}
+    .focus\:border-slate-500:focus,input:focus,select:focus,textarea:focus{border-color:var(--red-h)!important;outline:none;box-shadow:0 0 0 3px var(--red-soft)}
+    input,select,textarea{background:var(--bg2);color:var(--text);border-color:var(--line2)}
+    input::placeholder,textarea::placeholder{color:var(--muted2)}
+    table{color:var(--text)}th{color:var(--muted)}tr{border-color:var(--line)}
+    /* durum kutuları */
+    .bg-green-50,.bg-green-100{background:var(--ok-bg)!important}.text-green-700,.text-green-800{color:var(--ok)!important}
+    .bg-amber-50,.bg-amber-100,.bg-yellow-50,.bg-yellow-100{background:var(--warn-bg)!important}
+    .text-amber-700,.text-amber-800,.text-amber-900,.text-yellow-800{color:var(--warn)!important}
+    .border-amber-300,.border-yellow-400{border-color:rgba(240,195,106,.4)!important}
+    .bg-red-50,.bg-red-100{background:var(--bad-bg)!important}.text-red-700,.text-red-800{color:var(--bad)!important}
+    .border-red-300,.border-red-400{border-color:rgba(255,148,148,.45)!important}
+    .bg-blue-50,.bg-blue-100,.bg-sky-50,.hover\:bg-blue-50:hover{background:var(--info-bg)!important}.text-sky-900{color:var(--text)!important}
+    .border-sky-200,.border-blue-200{border-color:var(--line2)!important}
+    code{background:var(--panel2)!important;color:var(--text)}
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-800">
+<body class="bg-slate-50 text-slate-800 antialiased">
   {% set p = page | default('') %}
   {% set lang = request.state.lang or 'tr' %}
   {% set nxt = request.url.path ~ ('?' ~ request.url.query if request.url.query else '') %}
