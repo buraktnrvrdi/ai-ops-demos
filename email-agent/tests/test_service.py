@@ -441,3 +441,85 @@ def test_sample_company_policies_are_never_used_for_a_real_company(client, monke
     monkeypatch.setenv("KNOWLEDGE_DIR", "/tmp/sirketin-bilgi-tabani")
     client.post("/emails/process", headers=AUTH, json=mail(3) | {"company": COMPANY})
     assert calls == [1, 1]  # şirket kendi klasörünü açıkça verdiyse kullanılır
+
+
+# -- şirketin bilgi tabanı (panelden girilir) ------------------------------------------------------------
+def kb(client, title="Ödeme vadesi", body="Standart ödeme vadesi fatura tarihinden itibaren 30 gündür."):
+    return client.post("/knowledge", headers=AUTH, json={"title": title, "body": body})
+
+
+def test_knowledge_crud_roundtrip_and_validation(client):
+    assert client.get("/knowledge", headers=AUTH).json() == []
+    item = kb(client).json()
+    assert item["id"] and item["title"] == "Ödeme vadesi"
+    r = client.put(
+        f"/knowledge/{item['id']}", headers=AUTH, json={"title": "Vade", "body": "45 gün vade uygulanır."}
+    )
+    assert (
+        r.status_code == 200
+        and client.get("/knowledge", headers=AUTH).json()[0]["body"] == "45 gün vade uygulanır."
+    )
+    assert (
+        client.put("/knowledge/999", headers=AUTH, json={"title": "Vade", "body": "45 gün vade."}).status_code
+        == 404
+    )
+    assert client.delete("/knowledge/999", headers=AUTH).status_code == 404
+    assert client.post("/knowledge", headers=AUTH, json={"title": "x", "body": "kısa"}).status_code == 422
+    assert client.post("/knowledge", headers=AUTH, json={"title": "Boş", "body": "     "}).status_code == 422
+    assert client.delete(f"/knowledge/{item['id']}", headers=AUTH).json() == {"deleted": item["id"]}
+    assert client.get("/knowledge", headers=AUTH).json() == []
+
+
+def test_knowledge_needs_the_service_token(client):
+    assert client.get("/knowledge").status_code == 401
+    assert (
+        client.post("/knowledge", json={"title": "Vade", "body": "30 gün vade uygulanır."}).status_code == 401
+    )
+
+
+def test_knowledge_item_limit(client, monkeypatch):
+    from emailagent import service
+
+    monkeypatch.setattr(service, "MAX_KNOWLEDGE_ITEMS", 2)
+    assert kb(client, "Bir", "ilk madde metni").status_code == 200
+    assert kb(client, "İki", "ikinci madde metni").status_code == 200
+    assert kb(client, "Üç", "üçüncü madde metni").status_code == 422
+
+
+def test_real_company_uses_only_its_own_knowledge_items(client, monkeypatch):
+    from emailagent import analyze
+
+    monkeypatch.delenv("KNOWLEDGE_DIR", raising=False)
+    monkeypatch.setattr(
+        analyze, "get_default_retriever", lambda: pytest.fail("örnek bilgi tabanı kullanılmamalı")
+    )
+    boş = client.post("/emails/process", headers=AUTH, json=mail() | {"company": COMPANY}).json()
+    assert boş["analysis"]["rag_mode"] == "off"  # madde yok: bilgi tabanı yok
+    kb(client)
+    dolu = client.post("/emails/process", headers=AUTH, json=mail(2) | {"company": COMPANY}).json()
+    assert dolu["analysis"]["rag_mode"] in ("keyword", "hybrid")  # şirketin maddeleri kullanıldı
+
+
+def test_retriever_finds_the_companys_item_and_updates_after_edit(client, settings):
+    from emailagent import service
+    from emailagent.db import make_session_factory
+
+    item = kb(
+        client, "İade koşulları", "Hasarlı ürünler 14 gün içinde bildirilirse bedeli iade edilir."
+    ).json()
+    _, sessions = make_session_factory(settings.database_url)
+    with sessions() as s:
+        r = service.knowledge_retriever(s)
+        assert r is service.knowledge_retriever(s)  # değişmedikçe aynı nesne (embedding yeniden hesaplanmaz)
+        hits = r.search("hasarlı ürün iade", k=1)
+        assert hits and hits[0].chunk.id == f"bilgi#{item['id']}" and "14 gün" in hits[0].chunk.text
+    client.put(
+        f"/knowledge/{item['id']}",
+        headers=AUTH,
+        json={"title": "İade koşulları", "body": "Hasarlı ürün 30 gün içinde iade edilir."},
+    )
+    with sessions() as s:
+        assert "30 gün" in service.knowledge_retriever(s).search("hasarlı ürün iade", k=1)[0].chunk.text
+    client.delete(f"/knowledge/{item['id']}", headers=AUTH)
+    with sessions() as s:
+        assert service.knowledge_retriever(s) is None

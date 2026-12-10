@@ -28,6 +28,7 @@
   {% if users_mode and request.state.role == 'admin' and request.app.state.team_enabled %}{% set _ = admin_links.append(('yonetim', '/yonetim/kullanicilar', t('Kullanıcılar'), 'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21c0-4 4-6 8-6s8 2 8 6')) %}{% endif %}
   {% if request.app.state.demo_mode or is_admin %}{% set _ = admin_links.append(('entegrasyon', '/entegrasyonlar', t('Entegrasyonlar'), 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16')) %}{% endif %}
   {% if request.app.state.demo_mode or is_admin %}{% set _ = admin_links.append(('uslup', '/uslup', t('Yazım üslubu'), 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4')) %}{% endif %}
+  {% if users_mode and is_admin %}{% set _ = admin_links.append(('bilgi', '/bilgi-tabani', t('Bilgi tabanı'), 'M4 5a2 2 0 012-2h12v16H6a2 2 0 00-2 2zM8 7h6M8 11h6')) %}{% endif %}
   {% if users_mode and is_admin %}{% set _ = admin_links.append(('sirket', '/sirket', t('Şirket bilgileri'), 'M4 21V7l8-4 8 4v14M9 21v-6h6v6M8 10h2M14 10h2')) %}{% endif %}
   {% if request.app.state.demo_mode or is_admin %}{% set _ = admin_links.append(('sistem', '/sistem', t('Sistem ve demo') if request.app.state.demo_mode else t('Sistem'), 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3')) %}{% endif %}
   <div class="min-h-screen lg:flex">
