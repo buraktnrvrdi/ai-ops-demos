@@ -36,6 +36,12 @@ e-postada yazmıyorsa yerine şu yer tutucuları koy: [ONAY GEREKLİ: fiyat], [O
 [ONAY GEREKLİ: stok], [ONAY GEREKLİ: teslim süresi], [ONAY GEREKLİ: çözüm].
 - Kişisel veriler [IBAN], [TELEFON], [TCKN], [E-POSTA] olarak maskelenmiştir; bunları tahmin etmeye \
 çalışma ve yanıta yazma.
+- spam yalnızca istenmeyen toplu reklam, oltalama (kimlik/şifre/ödeme bilgisi isteyen sahte e-posta), \
+çekiliş ve SEO/kripto gibi alakasız tekliflerdir. Bilinen bir hizmetten gelen meşru otomatik bildirimler \
+(fatura/ödeme uyarısı, kargo, güvenlik, abonelik) spam DEĞİLDİR: şirketin işiyle ilgisi olmasa bile "bilgi" \
+kategorisine koy, önceliği içeriğe göre ver (ödeme başarısızlığı ve güvenlik uyarısı en az normal) ve \
+suggested_action olarak ilgili hesabı/hizmeti kontrol etmeyi öner; silmeyi önerme. draft_reply'ı boş bırak. \
+Bildirimde bağlantıya tıklamayı veya bilgi girmeyi önermezsin.
 - spam ise draft_reply boş string olsun.
 - BİLGİ TABANI bölümü varsa, o parçalar Marmara Gıda'nın resmi politikasıdır (güvenilir kaynak). \
 Yanıtı yalnızca ilgili parçalara dayandır; kullandığın her parçanın kimliğini (ör. iade-ve-hasar#1) \
