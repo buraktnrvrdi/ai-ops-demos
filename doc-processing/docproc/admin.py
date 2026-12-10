@@ -113,7 +113,7 @@ def add_admin_routes(
         return _go("/yonetim/kullanicilar", notice=f"{user.username}: {detail}.")
 
     def _account_ctx(request: Request, session: Session, actor: str, notice: str | None, **extra) -> dict:
-        issuer = request.app.state.company_name or "Operasyon Paneli"
+        issuer = request.app.state.company_name or "docbee"
         user = session.scalar(select(User).where(User.username == actor))
         mfa = None
         if user is not None:

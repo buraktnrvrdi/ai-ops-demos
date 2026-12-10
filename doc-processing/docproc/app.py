@@ -104,7 +104,7 @@ def create_app(
         finally:
             w.stop()
 
-    app = FastAPI(title="Operasyon Paneli", version="0.7.0", lifespan=lifespan)
+    app = FastAPI(title="docbee", version="0.7.0", lifespan=lifespan)
     app.state.worker_ref = worker_ref
     add_language_support(app, TEMPLATES, settings.default_lang)
     llm_client = llm or get_llm()

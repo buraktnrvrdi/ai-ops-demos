@@ -3,21 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{{ t('Operasyon Paneli') }}{% endblock %} · {{ request.app.state.company_name or t('Operasyon') }}</title>
+  <title>{% block title %}docbee{% endblock %} · {{ request.app.state.company_name or t('Operasyon') }}</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 120%22><rect width=%22120%22 height=%22120%22 rx=%2228%22 fill=%22%232B1B17%22/><g stroke=%22%23F7C548%22 stroke-width=%226%22 stroke-linecap=%22round%22 fill=%22none%22><path d=%22M47 36 41 21%22/><path d=%22M73 36 79 21%22/></g><circle cx=%2240%22 cy=%2218%22 r=%225.5%22 fill=%22%23F7C548%22/><circle cx=%2280%22 cy=%2218%22 r=%225.5%22 fill=%22%23F7C548%22/><path d=%22M36 36H78L92 50V98A8 8 0 0 1 84 106H36A8 8 0 0 1 28 98V44A8 8 0 0 1 36 36Z%22 fill=%22%23F7C548%22/><rect x=%2228%22 y=%2272%22 width=%2264%22 height=%229%22 fill=%22%232B1B17%22/><rect x=%2228%22 y=%2289%22 width=%2264%22 height=%229%22 fill=%22%232B1B17%22/><path d=%22M36 36H78L92 50V98A8 8 0 0 1 84 106H36A8 8 0 0 1 28 98V44A8 8 0 0 1 36 36Z%22 fill=%22none%22 stroke=%22%232B1B17%22 stroke-width=%226%22 stroke-linejoin=%22round%22/><path d=%22M78 36V44A6 6 0 0 0 84 50H92Z%22 fill=%22%23FFF4DC%22 stroke=%22%232B1B17%22 stroke-width=%226%22 stroke-linejoin=%22round%22/><rect x=%2245%22 y=%2250%22 width=%228%22 height=%2212%22 rx=%224%22 fill=%22%232B1B17%22/><rect x=%2267%22 y=%2250%22 width=%228%22 height=%2212%22 rx=%224%22 fill=%22%232B1B17%22/></svg>">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    /* Koyu tema + koyu kırmızı vurgu. Tailwind sınıflarının renklerini tek yerden yeniden eşler. */
-    :root{--bg:#120D0F;--bg2:#1A1316;--panel:#221A1E;--panel2:#2A2126;--line:rgba(241,234,236,.09);--line2:rgba(241,234,236,.17);
-      --text:#F1EAEC;--muted:#B3A5AA;--muted2:#8E7F85;--red:#A3182A;--red-h:#BC2236;--red-soft:rgba(188,34,54,.17);--red-text:#F27A8A;
+    /* docbee teması: mürekkep zemin + bal sarısı vurgu. Tailwind sınıflarının renklerini tek yerden yeniden eşler. */
+    :root{--bg:#14100D;--bg2:#1B1612;--panel:#231C17;--panel2:#2C241E;--line:rgba(255,244,220,.09);--line2:rgba(255,244,220,.17);
+      --text:#FFF4DC;--muted:#C2B39C;--muted2:#958774;--red:#F7C548;--red-h:#FFD466;--red-soft:rgba(247,197,72,.15);--red-text:#F7C548;--on-accent:#2B1B17;
       --ok:#7FD6A0;--ok-bg:rgba(60,180,110,.14);--warn:#F0C36A;--warn-bg:rgba(240,180,60,.13);--bad:#FF9494;--bad-bg:rgba(255,95,95,.13);--info-bg:rgba(241,234,236,.07)}
     html{color-scheme:dark}
     body{font-family:Outfit,"Segoe UI",system-ui,sans-serif!important;background:var(--bg)!important;color:var(--text)!important;
-      background-image:radial-gradient(900px 420px at 85% -10%,rgba(163,24,42,.16),transparent 70%)!important;background-attachment:fixed}
+      background-image:radial-gradient(900px 420px at 85% -10%,rgba(247,197,72,.10),transparent 70%)!important;background-attachment:fixed}
     h1,h2,h3{letter-spacing:-.015em}
     main h1{background:linear-gradient(90deg,var(--text) 35%,var(--red-text));-webkit-background-clip:text;background-clip:text;color:transparent!important}
-    ::selection{background:var(--red);color:#fff}
+    ::selection{background:var(--red);color:var(--on-accent)}
     .rounded,.rounded-md{border-radius:10px!important}.rounded-lg{border-radius:14px!important}
     /* yüzeyler */
     .bg-white{background:var(--panel)!important;box-shadow:inset 0 0 0 1px var(--line)!important}
@@ -25,14 +26,14 @@
     .bg-slate-50,.hover\:bg-slate-50:hover{background:var(--bg2)!important}
     .bg-slate-100,.hover\:bg-slate-100:hover,.bg-slate-200{background:var(--panel2)!important}
     .bg-slate-300{background:var(--line2)!important}
-    aside.bg-slate-900,header.bg-slate-900{background:rgba(26,19,22,.92)!important;box-shadow:inset -1px 0 0 var(--line)}
-    aside .bg-slate-700{background:var(--red-soft)!important;color:#fff!important;box-shadow:inset 3px 0 0 var(--red-h)}
+    aside.bg-slate-900,header.bg-slate-900{background:rgba(27,22,18,.94)!important;box-shadow:inset -1px 0 0 var(--line)}
+    aside .bg-slate-700{background:var(--red-soft)!important;color:var(--text)!important;box-shadow:inset 3px 0 0 var(--red-h)}
     aside .hover\:bg-slate-800:hover{background:var(--panel)!important}
     aside input{background:var(--bg)!important;border-color:var(--line2)!important;color:var(--text)!important}
-    /* ana düğmeler: koyu kırmızı */
-    button.bg-slate-900,a.bg-slate-900,.bg-slate-900:not(aside):not(header){background:var(--red)!important;color:#fff!important}
-    .hover\:bg-slate-700:hover:not(aside *){background:var(--red-h)!important}
-    .bg-blue-700{background:var(--red)!important}.hover\:bg-blue-800:hover{background:var(--red-h)!important}
+    /* ana düğmeler: bal sarısı, mürekkep yazı */
+    button.bg-slate-900,a.bg-slate-900,.bg-slate-900:not(aside):not(header){background:var(--red)!important;color:var(--on-accent)!important;font-weight:600}
+    .hover\:bg-slate-700:hover:not(aside *){background:var(--red-h)!important;color:var(--on-accent)!important}
+    .bg-blue-700{background:var(--red)!important;color:var(--on-accent)!important}.hover\:bg-blue-800:hover{background:var(--red-h)!important}
     .bg-green-700,.bg-green-500{background:#2E9D63!important}.hover\:bg-green-800:hover{background:#25804F!important}
     .bg-red-700,.bg-red-500{background:#C2384A!important}.hover\:bg-red-800:hover{background:#A52E3E!important}
     /* metin */
@@ -63,6 +64,7 @@
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased">
+{% macro brand_mark(cls) %}<svg class="{{ cls }}" viewBox="0 0 120 120" aria-hidden="true"><g stroke="#F7C548" stroke-width="6" stroke-linecap="round" fill="none"><path d="M47 36 41 21"/><path d="M73 36 79 21"/></g><circle cx="40" cy="18" r="5.5" fill="#F7C548"/><circle cx="80" cy="18" r="5.5" fill="#F7C548"/><path d="M36 36H78L92 50V98A8 8 0 0 1 84 106H36A8 8 0 0 1 28 98V44A8 8 0 0 1 36 36Z" fill="#F7C548"/><rect x="28" y="72" width="64" height="9" fill="#2B1B17"/><rect x="28" y="89" width="64" height="9" fill="#2B1B17"/><path d="M36 36H78L92 50V98A8 8 0 0 1 84 106H36A8 8 0 0 1 28 98V44A8 8 0 0 1 36 36Z" fill="none" stroke="#2B1B17" stroke-width="6" stroke-linejoin="round"/><path d="M78 36V44A6 6 0 0 0 84 50H92Z" fill="#FFF4DC" stroke="#2B1B17" stroke-width="6" stroke-linejoin="round"/><rect x="45" y="50" width="8" height="12" rx="4" fill="#2B1B17"/><rect x="67" y="50" width="8" height="12" rx="4" fill="#2B1B17"/></svg>{% endmacro %}
   {% set p = page | default('') %}
   {% set lang = request.state.lang or 'tr' %}
   {% set nxt = request.url.path ~ ('?' ~ request.url.query if request.url.query else '') %}
@@ -86,9 +88,11 @@
     {% if logged_in %}
     <aside class="bg-slate-900 text-slate-300 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col">
       <div class="flex items-center justify-between px-4 py-4 lg:block">
-        <a href="/" class="block leading-tight">
-          <span class="block font-semibold text-white">{{ t('Operasyon Paneli') }}</span>
+        <a href="/" class="flex items-center gap-2.5 leading-tight">
+          {{ brand_mark('h-9 w-9 shrink-0') }}<span class="block">
+          <span class="block text-xl font-bold tracking-tight text-white">doc<span style="color:#F7C548">bee</span></span>
           {% if request.app.state.company_name or request.app.state.brand_note %}<span class="block text-xs text-slate-400">{{ request.app.state.company_name }}{% if request.app.state.brand_note %}{{ ' · ' if request.app.state.company_name }}{{ request.app.state.brand_note }}{% endif %}</span>{% endif %}
+          </span>
         </a>
         <div class="flex items-center gap-3 lg:hidden">{{ lang_switch('text-sm') }}<form method="post" action="/logout"><button class="text-sm hover:text-white">{{ t('Çıkış') }}</button></form></div>
       </div>
@@ -116,7 +120,7 @@
     {% endif %}
     <div class="min-w-0 flex-1">
       {% if not logged_in %}
-      <header class="bg-slate-900 px-4 py-3 text-white"><a href="/" class="font-semibold">{{ t('Operasyon Paneli') }} {% if request.app.state.company_name %}<span class="font-normal text-slate-400">· {{ request.app.state.company_name }}</span>{% endif %}</a>{{ lang_switch('float-right text-sm') }}</header>
+      <header class="bg-slate-900 px-4 py-3 text-white"><a href="/" class="inline-flex items-center gap-2 font-semibold">{{ brand_mark('h-7 w-7') }}<span>doc<span style="color:#F7C548">bee</span></span> {% if request.app.state.company_name %}<span class="font-normal text-slate-400">· {{ request.app.state.company_name }}</span>{% endif %}</a>{{ lang_switch('float-right text-sm') }}</header>
       {% endif %}
       {% if request.app.state.demo_mode %}
       <div class="border-b border-amber-300 bg-amber-50 text-amber-900">
