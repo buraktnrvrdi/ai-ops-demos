@@ -22,9 +22,21 @@ make prod-status                    # all services should be "healthy"
 ```
 
 Fill in at least `DOMAIN`, `POSTGRES_PASSWORD` (letters and digits only, it goes into a URL: `openssl rand -hex 24`), `API_TOKEN`
-(`openssl rand -hex 32`), `ADMIN_PASSWORD` and the LLM key. Open `https://<DOMAIN>` and log in as the admin; add the team from the
-**Users** tab (admin / reviewer / viewer). The shared demo password mode is off: production always uses user accounts, secure
+(`openssl rand -hex 32`) and the LLM key. The shared demo password mode is off: production always uses user accounts, secure
 cookies and the proxy headers from Caddy.
+
+### Handing the system to a customer (one installation per customer)
+
+Leave `ADMIN_PASSWORD` and `COMPANY_NAME` empty. You never create the customer's account and never learn their password:
+
+1. After `make prod-up`, run `make prod-kurulum-kodu`. It prints a **one-time setup code** (`=== KURULUM KODU ===`) from the server log.
+2. Send the customer `https://<DOMAIN>/kurulum` and the code. The code is not the `API_TOKEN` (that service secret stays with you).
+3. The customer fills in the company, the reply signature and their own password. The code stops working once setup is complete
+   (and after 10 wrong attempts it is replaced by a new one; a restart before setup also prints a new one).
+4. **Forgotten password:** run `make prod-sifre-sifirla` on the server. It prints a single-use link (valid 24 h) that you send to the
+   customer; they choose a new password and all old sessions are closed. A new link replaces the previous one.
+
+The **Users** menu (admin / reviewer / viewer) is hidden for single-user installs; set `TEAM_ENABLED=1` to show it.
 
 ## What is protected
 

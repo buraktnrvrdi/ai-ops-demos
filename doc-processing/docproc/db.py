@@ -147,6 +147,18 @@ class UserSession(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class PasswordReset(Base):
+    """Tek kullanımlık şifre belirleme/sıfırlama bağlantısı. Bağlantıdaki değerin yalnızca özeti saklanır."""
+
+    __tablename__ = "password_resets"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token_hash: Mapped[str] = mapped_column(unique=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class Company(Base):
     """Kayıtlı firma (tedarikçi). Belgedeki satıcı adı/vergi no buna eşlenir."""
 

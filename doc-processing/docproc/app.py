@@ -122,6 +122,7 @@ def create_app(
     SESSION_COOKIE = "oturum"
     users_mode = settings.auth_mode == "users"
     app.state.auth_mode = "users" if users_mode else "token"
+    app.state.team_enabled = settings.team_enabled
     # "demo (sentetik veri)" etiketi yalnızca herkese açık demoda; gerçek kullanımda hiçbir test izi yok.
     app.state.brand_note = (
         settings.brand_note

@@ -28,6 +28,7 @@ def make_settings(tmp_path, **kw):
         admin_username="yonetici",
         admin_password=ADMIN_PW,
         company_name="Marmara Gıda İthalat A.Ş.",
+        team_enabled=True,
     )
     base.update(kw)
     return Settings(**base)
@@ -369,3 +370,12 @@ def test_company_name_and_note_are_configurable(tmp_path):
     login(c)
     page = c.get("/").text
     assert "Örnek Gıda Ltd. · Satın alma" in page and "<title>Genel bakış · Örnek Gıda Ltd.</title>" in page
+
+
+def test_users_menu_is_hidden_for_single_user_installs_but_can_be_enabled(tmp_path):
+    single = client_for(create_app(make_settings(tmp_path / "a", team_enabled=False), llm=get_llm("mock")))
+    login(single)
+    assert "Kullanıcılar" not in single.get("/").text
+    team = client_for(create_app(make_settings(tmp_path / "b"), llm=get_llm("mock")))
+    login(team)
+    assert "Kullanıcılar" in team.get("/").text
