@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Ayarlar') }}{% endblock %}
+{% block content %}
+<h1 class="text-xl font-semibold">{{ t('Ayarlar') }}</h1>
+<p class="mb-6 max-w-3xl text-sm text-slate-500">{{ t('Günlük işiniz soldaki menüde. Bir kez ayarlanan ve ara sıra bakılan her şey burada.') }}</p>
+{% for title, items in groups %}
+<h2 class="mb-2 mt-6 text-xs font-medium uppercase tracking-wider text-slate-500">{{ t(title) }}</h2>
+<div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+  {% for href, name, desc in items %}
+  <a href="{{ href }}" class="block rounded-lg bg-white p-4 text-sm shadow-sm ring-1 ring-slate-100 hover:ring-slate-300">
+    <span class="block font-semibold">{{ t(name) }}</span>
+    <span class="mt-1 block text-slate-500">{{ t(desc) }}</span>
+  </a>
+  {% endfor %}
+</div>
+{% endfor %}
+{% endblock %}

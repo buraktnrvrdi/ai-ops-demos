@@ -270,6 +270,72 @@ def add_feature_routes(
             "/uslup", error=err, notice=None if err else f"{(res or {}).get('deleted', 0)} örnek silindi."
         )
 
+    # ---- ayarlar: sık kullanılmayan her şeyin tek yerde, ne işe yaradığıyla birlikte ------------------------
+    @app.get("/ayarlar")
+    def settings_hub(request: Request, _: str = Depends(ui_auth)):
+        users_mode = request.app.state.auth_mode == "users"
+        admin = (not users_mode) or request.state.role == "admin"
+        demo = request.app.state.demo_mode
+        groups = []
+        if admin:
+            ai = [
+                (
+                    "/sirket",
+                    "Şirket bilgileri",
+                    "Şirket adı, ne iş yaptığınız ve yanıt imzanız. Yapay zekâ e-postaları buna göre anlar.",
+                ),
+                (
+                    "/bilgi-tabani",
+                    "Bilgi tabanı",
+                    "Ödeme, iade, teslimat gibi koşullarınız. Yanıt taslakları fiyat ve süreyi yalnızca buradan alır.",
+                ),
+                ("/uslup", "Yazım üslubu", "Sistemin sizin gibi yazması: hitap, ton, kapanış ve imza."),
+            ]
+            if not users_mode or demo:
+                ai = [
+                    x for x in ai if x[0] != "/sirket"
+                ]  # şirket bilgisi yalnızca kullanıcı hesaplı kurulumda var
+            if demo:
+                ai = [x for x in ai if x[0] != "/bilgi-tabani"]
+            groups.append(("Yapay zekâ sizin gibi çalışsın", ai))
+        groups.append(
+            (
+                "Kalite",
+                [
+                    (
+                        "/dogruluk",
+                        "Doğruluk",
+                        "Yapay zekânın kararlarından ne kadarını düzeltmek zorunda kaldığınızı gösterir.",
+                    ),
+                    (
+                        "/ogrenilen",
+                        "Öğrenilen kurallar",
+                        "Tekrar eden düzeltmelerinizden sistemin öğrendiği kurallar; yanlışsa kapatabilirsiniz.",
+                    ),
+                    (
+                        "/geri-bildirim",
+                        "Geri bildirim",
+                        "Yanlış okunan bir belge ya da eksik bir özellik varsa buraya yazın.",
+                    ),
+                ],
+            )
+        )
+        if admin:
+            conn = [
+                (
+                    "/entegrasyonlar",
+                    "Entegrasyonlar",
+                    "Posta kutusu, muhasebe aktarımı ve bildirimlerin bağlantı durumu.",
+                ),
+                ("/sistem", "Sistem", "Servislerin durumu, yapay zekâ kullanımı ve sınırlar."),
+            ]
+            if users_mode and request.app.state.team_enabled:
+                conn.append(
+                    ("/yonetim/kullanicilar", "Kullanıcılar", "Ekip arkadaşlarını ve rollerini yönetin.")
+                )
+            groups.append(("Bağlantılar ve sistem", conn))
+        return templates.TemplateResponse(request, "ayarlar.html", {"page": "ayarlar", "groups": groups})
+
     # ---- bilgi tabanı: şirketin politikaları (taslaklar fiyat/süre/koşulu yalnızca buradan alır) ------------
     @app.get("/bilgi-tabani")
     def knowledge_page(

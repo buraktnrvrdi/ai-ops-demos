@@ -54,7 +54,7 @@ def test_setup_creates_company_and_admin_and_logs_in(fresh):
     assert "oturum" in r.headers["set-cookie"] and "HttpOnly" in r.headers["set-cookie"]
     home = c.get("/").text
     assert "Deniz Gıda Ltd." in home and "demo (sentetik veri)" not in home
-    assert "Şirket bilgileri" in home  # yönetici menüsünde
+    assert "/ayarlar" in home and "Şirket bilgileri" in c.get("/ayarlar").text  # Ayarlar sayfasında
     company_page = c.get("/sirket").text
     assert (
         "Zeytinyağı ihracatı." in company_page
