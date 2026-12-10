@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{{ t('Operasyon Paneli') }}{% endblock %} · {{ request.app.state.company_name or t('Operasyon') }}</title>
+  <title>{% block title %}docbee{% endblock %} · {{ request.app.state.company_name or t('Operasyon') }}</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 120%22><rect width=%22120%22 height=%22120%22 rx=%2228%22 fill=%22%232B1B17%22/><g stroke=%22%23F7C548%22 stroke-width=%226%22 stroke-linecap=%22round%22 fill=%22none%22><path d=%22M47 36 41 21%22/><path d=%22M73 36 79 21%22/></g><circle cx=%2240%22 cy=%2218%22 r=%225.5%22 fill=%22%23F7C548%22/><circle cx=%2280%22 cy=%2218%22 r=%225.5%22 fill=%22%23F7C548%22/><path d=%22M36 36H78L92 50V98A8 8 0 0 1 84 106H36A8 8 0 0 1 28 98V44A8 8 0 0 1 36 36Z%22 fill=%22%23F7C548%22/><rect x=%2228%22 y=%2272%22 width=%2264%22 height=%229%22 fill=%22%232B1B17%22/><rect x=%2228%22 y=%2289%22 width=%2264%22 height=%229%22 fill=%22%232B1B17%22/><path d=%22M36 36H78L92 50V98A8 8 0 0 1 84 106H36A8 8 0 0 1 28 98V44A8 8 0 0 1 36 36Z%22 fill=%22none%22 stroke=%22%232B1B17%22 stroke-width=%226%22 stroke-linejoin=%22round%22/><path d=%22M78 36V44A6 6 0 0 0 84 50H92Z%22 fill=%22%23FFF4DC%22 stroke=%22%232B1B17%22 stroke-width=%226%22 stroke-linejoin=%22round%22/><rect x=%2245%22 y=%2250%22 width=%228%22 height=%2212%22 rx=%224%22 fill=%22%232B1B17%22/><rect x=%2267%22 y=%2250%22 width=%228%22 height=%2212%22 rx=%224%22 fill=%22%232B1B17%22/></svg>">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -63,6 +64,7 @@
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased">
+{% macro brand_mark(cls) %}<svg class="{{ cls }}" viewBox="0 0 120 120" aria-hidden="true"><g stroke="#F7C548" stroke-width="6" stroke-linecap="round" fill="none"><path d="M47 36 41 21"/><path d="M73 36 79 21"/></g><circle cx="40" cy="18" r="5.5" fill="#F7C548"/><circle cx="80" cy="18" r="5.5" fill="#F7C548"/><path d="M36 36H78L92 50V98A8 8 0 0 1 84 106H36A8 8 0 0 1 28 98V44A8 8 0 0 1 36 36Z" fill="#F7C548"/><rect x="28" y="72" width="64" height="9" fill="#2B1B17"/><rect x="28" y="89" width="64" height="9" fill="#2B1B17"/><path d="M36 36H78L92 50V98A8 8 0 0 1 84 106H36A8 8 0 0 1 28 98V44A8 8 0 0 1 36 36Z" fill="none" stroke="#2B1B17" stroke-width="6" stroke-linejoin="round"/><path d="M78 36V44A6 6 0 0 0 84 50H92Z" fill="#FFF4DC" stroke="#2B1B17" stroke-width="6" stroke-linejoin="round"/><rect x="45" y="50" width="8" height="12" rx="4" fill="#2B1B17"/><rect x="67" y="50" width="8" height="12" rx="4" fill="#2B1B17"/></svg>{% endmacro %}
   {% set p = page | default('') %}
   {% set lang = request.state.lang or 'tr' %}
   {% set nxt = request.url.path ~ ('?' ~ request.url.query if request.url.query else '') %}
@@ -86,9 +88,11 @@
     {% if logged_in %}
     <aside class="bg-slate-900 text-slate-300 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col">
       <div class="flex items-center justify-between px-4 py-4 lg:block">
-        <a href="/" class="block leading-tight">
-          <span class="block font-semibold text-white">{{ t('Operasyon Paneli') }}</span>
+        <a href="/" class="flex items-center gap-2.5 leading-tight">
+          {{ brand_mark('h-9 w-9 shrink-0') }}<span class="block">
+          <span class="block text-xl font-bold tracking-tight text-white">doc<span style="color:#F7C548">bee</span></span>
           {% if request.app.state.company_name or request.app.state.brand_note %}<span class="block text-xs text-slate-400">{{ request.app.state.company_name }}{% if request.app.state.brand_note %}{{ ' · ' if request.app.state.company_name }}{{ request.app.state.brand_note }}{% endif %}</span>{% endif %}
+          </span>
         </a>
         <div class="flex items-center gap-3 lg:hidden">{{ lang_switch('text-sm') }}<form method="post" action="/logout"><button class="text-sm hover:text-white">{{ t('Çıkış') }}</button></form></div>
       </div>
@@ -116,7 +120,7 @@
     {% endif %}
     <div class="min-w-0 flex-1">
       {% if not logged_in %}
-      <header class="bg-slate-900 px-4 py-3 text-white"><a href="/" class="font-semibold">{{ t('Operasyon Paneli') }} {% if request.app.state.company_name %}<span class="font-normal text-slate-400">· {{ request.app.state.company_name }}</span>{% endif %}</a>{{ lang_switch('float-right text-sm') }}</header>
+      <header class="bg-slate-900 px-4 py-3 text-white"><a href="/" class="inline-flex items-center gap-2 font-semibold">{{ brand_mark('h-7 w-7') }}<span>doc<span style="color:#F7C548">bee</span></span> {% if request.app.state.company_name %}<span class="font-normal text-slate-400">· {{ request.app.state.company_name }}</span>{% endif %}</a>{{ lang_switch('float-right text-sm') }}</header>
       {% endif %}
       {% if request.app.state.demo_mode %}
       <div class="border-b border-amber-300 bg-amber-50 text-amber-900">

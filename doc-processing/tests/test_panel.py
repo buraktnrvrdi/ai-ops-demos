@@ -275,3 +275,18 @@ def test_settings_hub_groups_rarely_used_pages_and_sidebar_stays_short(client):
     assert "Kalite" in hub and "Bağlantılar ve sistem" in hub
     assert "← Ayarlar" in client.get("/dogruluk").text  # alt sayfada geri bağlantısı
     assert "← Ayarlar" not in hub
+
+
+def test_docbee_brand_and_favicon_render_cleanly(tmp_path):
+    import re
+
+    from fastapi.testclient import TestClient
+
+    from docproc.app import create_app
+    from docproc.settings import Settings
+
+    s = Settings(database_url=f"sqlite:///{tmp_path}/a.db", upload_dir=str(tmp_path / "u"), api_token="t")
+    page = TestClient(create_app(s)).get("/login").text
+    icon = re.search(r'<link rel="icon" type="image/svg\+xml" href="([^"]*)">', page)
+    assert icon and icon.group(1).startswith("data:image/svg+xml,")  # tırnak içermez, HTML'i bozmaz
+    assert "doc<span" in page and "Operasyon Paneli" not in page
