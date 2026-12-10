@@ -120,6 +120,12 @@
     {% endif %}
   </section>
 </div>
+  {% if can_reanalyze %}
+  <form method="post" action="/eposta/{{ e.id }}/yeniden-analiz" class="mt-6 text-right"
+        onsubmit="return confirm('{{ t('E-posta posta kutusundan yeniden okunup yapay zekâ ile tekrar analiz edilecek (1 model çağrısı). Düzeltilmiş veya onaylanmış taslağınıza dokunulmaz. Devam edilsin mi?') }}')">
+    <button class="text-sm text-blue-700 underline">{{ t('Yeniden analiz et') }}</button>
+  </form>
+  {% endif %}
   {% if can_delete %}
   <form method="post" action="/eposta/{{ e.id }}/sil" class="mt-6 text-right"
         onsubmit="return confirm('{{ t('Bu e-posta kaydı, yanıt taslağı ve .eml dosyası KALICI olarak silinecek. Geri alınamaz. Devam edilsin mi?') }}')">

@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 from shared.limits import client_ip, get_budget
 from shared.llm import get_llm
 
-from . import mailflow, mailimport, service, walkthrough
+from . import mailbox, mailflow, mailimport, service, walkthrough
 from .db import APPROVED, AUTO_APPROVED, FAILED, PENDING, Document, LineItemRow
 from .integrations import EmailAgentClient, ServiceUnavailable, mailpit_info, n8n_ok, send_sample_emails
 from .localagent import InProcessEmailAgent
@@ -324,7 +324,38 @@ def add_panel_routes(
             request, "email_detail.html", page="eposta", e=email, error=error, notice=notice,
             invoice_ids=invoice_ids,
             can_delete=getattr(request.state, "role", "") == "admin" and not settings.demo_mode,
+            can_reanalyze=not settings.demo_mode and mailbox.MailboxConfig.from_settings(settings).configured,
         )  # fmt: skip
+
+    @app.post("/eposta/{email_id}/yeniden-analiz")
+    def reanalyze_email(email_id: int, _: str = Depends(ui_write)):
+        """E-postayı posta kutusundan (salt okunur) yeniden okuyup güncel kurallarla yeniden analiz eder."""
+        back = f"/eposta/{email_id}"
+        cfg = mailbox.MailboxConfig.from_settings(settings)
+        if settings.demo_mode or not cfg.configured:
+            return _go(back, notice="Yeniden analiz için gerçek posta kutusu (IMAP) bağlı olmalıdır.")
+        email, error = try_call(email_client.email, email_id)
+        if error or not email:
+            return _go(back, notice=error or "E-posta bulunamadı.")
+        try:
+            raw = mailbox.fetch_by_message_id(cfg, email.get("message_id") or "")
+        except mailbox.MailboxError as exc:
+            return _go(back, notice=f"Posta sunucusuna bağlanılamadı: {exc}")
+        if raw is None:
+            return _go(
+                back,
+                notice="E-posta gelen kutusunda bulunamadı (taşınmış/silinmiş ya da elle içe aktarılmış olabilir).",
+            )
+        payload = mailimport.parse_eml(raw).payload()
+        payload["account"] = cfg.user
+        res, error = try_call(email_client.reanalyze_email, email_id, payload)
+        if error:
+            return _go(back, notice=error)
+        old, new = res["onceki"], res["yeni"]
+        msg = f"Yeniden analiz edildi: kategori {old['kategori']} → {new['kategori']}."
+        if res["taslak_korundu"]:
+            msg += " Düzeltilmiş/onaylanmış taslağınıza dokunulmadı."
+        return _go(back, notice=msg)
 
     @app.post("/eposta/{email_id}/taslak")
     def save_draft(email_id: int, metin: str = Form(...), _: str = Depends(ui_write)):
