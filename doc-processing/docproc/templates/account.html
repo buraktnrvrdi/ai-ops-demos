@@ -32,7 +32,7 @@
   {% elif mfa.secret %}
   <ol class="mb-3 mt-2 list-decimal space-y-1 pl-5 text-slate-600">
     <li>{{ t('Telefonunuza bir doğrulama uygulaması kurun (Google Authenticator, Microsoft Authenticator, Authy…).') }}</li>
-    <li>{{ t('Uygulamada «anahtar girerek ekle» deyip şu anahtarı yazın:') }} <code class="select-all rounded bg-slate-100 px-1 text-base tracking-wider">{{ mfa.secret }}</code> <span class="text-xs">({{ t('Telefondan açıyorsanız') }} <a href="{{ mfa.uri }}" class="underline">{{ t('bu bağlantıya dokunun') }}</a>)</span></li>
+    {% if mfa.qr %}<li>{{ t('Uygulamada «QR kod tara» deyip aşağıdaki kodu okutun:') }}<div class="my-2 h-44 w-44 overflow-hidden rounded bg-white p-1 [&>svg]:h-full [&>svg]:w-full">{{ mfa.qr|safe }}</div>{{ t('Okutamıyorsanız «anahtar girerek ekle» deyip şu anahtarı yazın:') }}{% else %}<li>{{ t('Uygulamada «anahtar girerek ekle» deyip şu anahtarı yazın:') }}{% endif %} <code class="select-all rounded bg-slate-100 px-1 text-base tracking-wider">{{ mfa.secret }}</code> <span class="text-xs">({{ t('Telefondan açıyorsanız') }} <a href="{{ mfa.uri }}" class="underline">{{ t('bu bağlantıya dokunun') }}</a>)</span></li>
     <li>{{ t('Uygulamanın gösterdiği 6 haneli kodu aşağıya yazın.') }}</li>
   </ol>
   <form method="post" action="/hesabim/2fa/ac" class="flex gap-2">

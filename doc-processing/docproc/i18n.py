@@ -169,6 +169,8 @@ EN: dict[str, str] = {
     ),
     "E-posta kaydını kalıcı olarak sil": "Permanently delete the e-mail record",
     "Yeniden analiz et": "Re-analyze",
+    "Uygulamada «QR kod tara» deyip aşağıdaki kodu okutun:": "In the app choose “scan QR code” and scan the code below:",
+    "Okutamıyorsanız «anahtar girerek ekle» deyip şu anahtarı yazın:": "If you can't scan it, choose “enter a setup key” and type this key:",
     "Hesabım ve güvenlik": "My account and security",
     "Şifre değiştirme, iki adımlı doğrulama ve son giriş denemeleri.": "Change password, two-step verification and recent sign-in attempts.",
     "Doğrulama kodu": "Verification code",
