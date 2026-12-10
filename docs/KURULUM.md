@@ -27,6 +27,12 @@ cookies and the proxy headers from Caddy.
 
 ### Handing the system to a customer (one installation per customer)
 
+**Shortcut:** on the customer's server run `GEMINI_API_KEY=... make yeni-musteri ALAN=deniz.example.com` (or
+`python3 deploy/yeni_musteri.py --alan-adi deniz.example.com --baslat`). It generates `.env.prod` with random
+database/service secrets (never printed, file mode 600, never overwritten), starts the stack and prints the URL and setup code to
+send. Provider keys and the mailbox password are read from the environment or a hidden prompt, never from command-line flags. The manual
+steps below do the same thing by hand.
+
 Leave `ADMIN_PASSWORD` and `COMPANY_NAME` empty. You never create the customer's account and never learn their password:
 
 1. After `make prod-up`, run `make prod-kurulum-kodu`. It prints a **one-time setup code** (`=== KURULUM KODU ===`) from the server log.

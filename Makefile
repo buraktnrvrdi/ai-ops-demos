@@ -6,7 +6,7 @@ PYPATH := PYTHONPATH=.:doc-processing:email-agent
 -include .env
 export
 
-.PHONY: prod-sifre-sifirla prod-kurulum-kodu prod-up prod-down prod-logs prod-status prod-backup prod-update eval-injection-v2-model eval-injection-v2 eval-doc-injection eval-injection eval-rag setup test lint fmt up down clean samples run demo eval samples-regen run-email emails eval-doc eval-email seed-mail n8n-build n8n-import n8n-digest backup retention
+.PHONY: yeni-musteri prod-sifre-sifirla prod-kurulum-kodu prod-up prod-down prod-logs prod-status prod-backup prod-update eval-injection-v2-model eval-injection-v2 eval-doc-injection eval-injection eval-rag setup test lint fmt up down clean samples run demo eval samples-regen run-email emails eval-doc eval-email seed-mail n8n-build n8n-import n8n-digest backup retention
 
 setup:
 	$(PYTHON) -m venv $(VENV)
@@ -117,3 +117,5 @@ prod-sifre-sifirla: ## Unutulan şifre için tek kullanımlık bağlantı üreti
 	$(PROD) exec doc-processing python -m docproc.sifre_sifirla
 prod-kurulum-kodu: ## Müşterinin ilk kurulumu için kurulum kodunu gösterir
 	$(PROD) logs doc-processing | grep -A3 "KURULUM KODU" | tail -4
+yeni-musteri:   ## Yeni müşteri: .env.prod üretir ve başlatır. Örn: make yeni-musteri ALAN=deniz.seninalanadin.com
+	python3 deploy/yeni_musteri.py --alan-adi $(ALAN) --baslat
