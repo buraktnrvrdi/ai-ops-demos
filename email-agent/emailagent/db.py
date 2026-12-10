@@ -9,10 +9,12 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-from sqlalchemy import DateTime, ForeignKey, Text, create_engine, inspect, text
+from sqlalchemy import DateTime, ForeignKey, Text, inspect, text
 from sqlalchemy.engine import Engine
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
+
+from shared.dburl import is_race_error, make_engine
 
 
 def utcnow() -> datetime:
@@ -130,8 +132,8 @@ def _create_tables(engine: Engine) -> None:
         try:
             Base.metadata.create_all(engine)
             return
-        except OperationalError as exc:
-            if "already exists" not in str(exc) or attempt == 2:
+        except DBAPIError as exc:
+            if not is_race_error(exc) or attempt == 2:
                 raise
             time.sleep(0.2)
 
@@ -139,8 +141,7 @@ def _create_tables(engine: Engine) -> None:
 def make_session_factory(database_url: str) -> tuple[Engine, sessionmaker]:
     if database_url.startswith("sqlite:///") and ":memory:" not in database_url:
         Path(database_url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
-    kwargs = {"connect_args": {"check_same_thread": False}} if database_url.startswith("sqlite") else {}
-    engine = create_engine(database_url, **kwargs)
+    engine = make_engine(database_url)
     _create_tables(engine)
     _add_missing_columns(engine)
     return engine, sessionmaker(engine, expire_on_commit=False)
@@ -151,7 +152,7 @@ _ADDED_COLUMNS = {
     "email_log": [
         ("sources_json", "TEXT NOT NULL DEFAULT '[]'"),
         ("usage_json", "TEXT NOT NULL DEFAULT '{}'"),
-        ("style_applied", "BOOLEAN NOT NULL DEFAULT 0"),
+        ("style_applied", "BOOLEAN NOT NULL DEFAULT FALSE"),
     ]
 }
 

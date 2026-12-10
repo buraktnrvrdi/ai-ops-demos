@@ -246,7 +246,7 @@ make eval       # evaluation of both projects -> EVAL.md files
 
 ### Preparing for real use
 
-User accounts and roles, document/e-mail deletion, a retention period, backups, multi-PDF and `.eml` import, an accuracy report and a feedback screen have been added. Setup and known gaps: **[docs/GERCEK_KULLANIM.md](docs/GERCEK_KULLANIM.md)** ; the guide to give to the person who will test: **[docs/TEST_REHBERI.md](docs/TEST_REHBERI.md)**.
+User accounts and roles, document/e-mail deletion, a retention period, backups, multi-PDF and `.eml` import, an accuracy report and a feedback screen have been added. Setup and known gaps: **[docs/GERCEK_KULLANIM.md](docs/GERCEK_KULLANIM.md)**; production install on one server (HTTPS, PostgreSQL, automatic backup): **[docs/KURULUM.md](docs/KURULUM.md)** ; the guide to give to the person who will test: **[docs/TEST_REHBERI.md](docs/TEST_REHBERI.md)**.
 
 ### Publishing online (live demo)
 

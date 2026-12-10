@@ -1,0 +1,24 @@
+# HTTPS: Caddy, DOMAIN için Let's Encrypt sertifikasını kendiliğinden alır ve yeniler.
+# Gerekenler: DOMAIN'in A kaydı bu sunucuyu göstermeli; 80 ve 443 portları internete açık olmalı.
+{$DOMAIN} {
+	encode zstd gzip
+
+	# Yalnızca panel dışarı açılır; e-posta servisi, veritabanı ve yedek konteyneri iç ağdadır.
+	reverse_proxy doc-processing:8000 {
+		health_uri /health
+		health_interval 30s
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# Yüklenen PDF'ler için üst sınır (uygulamanın kendi sınırı 10 MB/dosya; ZIP için pay bırakılır).
+	request_body {
+		max_size 320MB
+	}
+}
