@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Şifre belirle') }}{% endblock %}
+{% block content %}
+<div class="mx-auto mt-12 max-w-sm">
+{% if not valid %}
+  <div class="rounded-lg bg-white p-6 shadow">
+    <h1 class="mb-2 text-lg font-semibold">{{ t('Bağlantı geçersiz') }}</h1>
+    <p class="text-sm text-slate-600">{{ t('Bu bağlantı daha önce kullanılmış ya da süresi dolmuş. Size gönderen kişiden yeni bir bağlantı isteyin.') }}</p>
+  </div>
+{% else %}
+  <form method="post" class="space-y-4 rounded-lg bg-white p-6 shadow">
+    <h1 class="text-lg font-semibold">{{ t('Şifre belirle') }}</h1>
+    <p class="text-sm text-slate-500">{{ t('Hesap:') }} <b>{{ username }}</b></p>
+    {% if error %}<p class="rounded bg-red-50 p-2 text-sm text-red-700">{{ error }}</p>{% endif %}
+    <label class="block text-sm"><span class="font-medium">{{ t('Yeni şifre') }}</span>
+      <input type="password" name="sifre" required autofocus autocomplete="new-password" minlength="{{ min_password }}" class="mt-1 w-full rounded border border-slate-300 px-3 py-2"></label>
+    <label class="block text-sm"><span class="font-medium">{{ t('Şifre (tekrar)') }}</span>
+      <input type="password" name="sifre2" required autocomplete="new-password" minlength="{{ min_password }}" class="mt-1 w-full rounded border border-slate-300 px-3 py-2"></label>
+    <p class="text-xs text-slate-500">{{ t('Şifre en az {0} karakter olmalı.', min_password) }} {{ t('Bu bağlantı yalnızca bir kez kullanılabilir.') }}</p>
+    <button class="w-full rounded bg-slate-900 py-2 text-white hover:bg-slate-700">{{ t('Şifreyi kaydet ve giriş yap') }}</button>
+  </form>
+{% endif %}
+</div>
+{% endblock %}

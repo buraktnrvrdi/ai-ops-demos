@@ -19,7 +19,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .db import User, UserSession
+from .db import PasswordReset, User, UserSession
 
 ROLES = ("admin", "reviewer", "viewer")
 ROLE_LABELS = {
@@ -117,6 +117,54 @@ def ensure_admin(session: Session, username: str, password: str | None) -> tuple
     if not password:
         generated = password = secrets.token_urlsafe(12)
     return create_user(session, username, password, "admin"), generated
+
+
+RESET_HOURS = 24
+
+
+def create_reset(session: Session, user: User, hours: int = RESET_HOURS) -> str:
+    """Tek kullanımlık şifre belirleme bağlantısı değerini döndürür (yalnızca özeti saklanır).
+
+    Kullanıcının önceki açık bağlantıları iptal edilir: aynı anda tek geçerli bağlantı vardır."""
+    for old in session.scalars(select(PasswordReset).where(PasswordReset.user_id == user.id)):
+        session.delete(old)
+    raw = secrets.token_urlsafe(32)
+    session.add(
+        PasswordReset(
+            token_hash=_hash_token(raw), user_id=user.id, expires_at=_now() + timedelta(hours=hours)
+        )
+    )
+    session.commit()
+    return raw
+
+
+def reset_target(session: Session, raw: str | None) -> User | None:
+    """Bağlantı geçerliyse (var, süresi dolmamış, kullanıcı etkin) ilgili kullanıcı; değilse ``None``."""
+    if not raw:
+        return None
+    row = session.scalar(select(PasswordReset).where(PasswordReset.token_hash == _hash_token(raw)))
+    if row is None:
+        return None
+    if _as_utc(row.expires_at) < _now():
+        session.delete(row)
+        session.commit()
+        return None
+    user = session.get(User, row.user_id)
+    return user if user and user.active else None
+
+
+def consume_reset(session: Session, raw: str, new_password: str) -> User:
+    """Yeni şifreyi belirler, bağlantıyı yakar ve eski oturumları kapatır."""
+    user = reset_target(session, raw)
+    if user is None:
+        raise AccountError(
+            "Bağlantı geçersiz ya da süresi dolmuş. Size bağlantıyı gönderen kişiden yenisini isteyin."
+        )
+    set_password(session, user, new_password)  # şifre kurallarını doğrular; hata verirse bağlantı yanmaz
+    for row in session.scalars(select(PasswordReset).where(PasswordReset.user_id == user.id)):
+        session.delete(row)
+    session.commit()
+    return user
 
 
 def authenticate(session: Session, username: str, password: str) -> User | None:

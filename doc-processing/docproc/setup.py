@@ -2,8 +2,10 @@
 """İlk kurulum sihirbazı ve şirket bilgileri sayfası (``AUTH_MODE=users``).
 
 İlk açılışta hiç kullanıcı yoksa ``/kurulum``: şirket + ilk yönetici hesabı tek formda oluşturulur. Bu sayfa
-sunucuya ilk ulaşana açık kalmasın diye, yerel (127.0.0.1) olmayan erişimde ``.env``'deki ``API_TOKEN``
-"kurulum anahtarı" olarak istenir. Sonradan şirket bilgileri ``/sirket`` sayfasından (yönetici) düzenlenir.
+sunucuya ilk ulaşana açık kalmasın diye, yerel (127.0.0.1) olmayan erişimde sunucu günlüğüne yazılan
+**tek kullanımlık kurulum kodu** istenir (servis anahtarı ``API_TOKEN`` müşteriye verilmez). Kurulum bitince kod
+geçersizdir. Sonradan şirket bilgileri ``/sirket`` sayfasından (yönetici) düzenlenir. Unutulan şifre için
+``python -m docproc.sifre_sifirla`` tek kullanımlık bağlantı üretir (``/sifre-sifirla/<kod>``).
 """
 
 from __future__ import annotations
@@ -22,13 +24,36 @@ from . import accounts, company
 from .settings import Settings
 
 _TR = str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosuCGIOSU")
-EXEMPT = ("/kurulum", "/dil/", "/health", "/login", "/logout", "/static", "/docs", "/openapi.json")
+EXEMPT = (
+    "/kurulum",
+    "/sifre-sifirla",
+    "/dil/",
+    "/health",
+    "/login",
+    "/logout",
+    "/static",
+    "/docs",
+    "/openapi.json",
+)
 
 
 def username_from(full_name: str) -> str:
     """ "Burak Tanrıverdi" -> "burak.tanriverdi" (kullanıcı adı boş bırakılırsa önerilir)."""
     ascii_name = unicodedata.normalize("NFKD", full_name.translate(_TR)).encode("ascii", "ignore").decode()
     return re.sub(r"[^a-z0-9]+", ".", ascii_name.lower()).strip(".")[:40]
+
+
+MAX_CODE_FAILURES = 10
+
+
+def new_setup_code() -> str:
+    """Okunaklı tek kullanımlık kod: ``A1B2-C3D4-E5F6`` (48 bit)."""
+    raw = secrets.token_hex(6).upper()
+    return "-".join(raw[i : i + 4] for i in range(0, 12, 4))
+
+
+def _norm(code: str) -> str:
+    return "".join(ch for ch in (code or "").upper() if ch.isalnum())
 
 
 def _local(request: Request) -> bool:
@@ -74,6 +99,34 @@ def add_setup_routes(
     app.state.refresh_company = refresh
     if not users_mode or settings.demo_mode:
         return  # sihirbaz yalnızca gerçek (kullanıcı hesaplı) kullanımda
+
+    code_state = {"code": None, "failures": 0}
+    base_url = settings.public_base_url or "http://localhost:8000"
+
+    def issue_code() -> None:
+        """Yeni kurulum kodu üretir ve sunucu günlüğüne yazar (docker compose logs ... | grep KURULUM)."""
+        code_state.update(code=new_setup_code(), failures=0)
+        app.state.setup_code = code_state["code"]
+        print(
+            f"\n=== KURULUM KODU ===\nAdres: {base_url}/kurulum\nKod:   {code_state['code']}\n"
+            "Bu kodu yalnızca kurulumu yapacak kişiye verin; kurulum bitince geçersiz olur.\n"
+            "====================\n",
+            flush=True,
+        )
+
+    def code_ok(given: str) -> bool:
+        if not code_state["code"]:
+            return False
+        if secrets.compare_digest(_norm(given), _norm(code_state["code"])):
+            return True
+        code_state["failures"] += 1
+        if code_state["failures"] >= MAX_CODE_FAILURES:  # kaba kuvvet: kod yenilenir, eskisi ölür
+            issue_code()
+        return False
+
+    with session_factory() as boot:
+        if accounts.count_users(boot) == 0:
+            issue_code()
 
     def stage(session: Session) -> str:
         """'account' (hiç kullanıcı yok) | 'company' (hesap var, şirket bilgisi yok) | 'done'."""
@@ -151,14 +204,8 @@ def add_setup_routes(
                 status_code=status,
             )  # fmt: skip
 
-        if key_needed(request):
-            if settings.api_token == "change-me":
-                return again(
-                    "Güvenlik için önce .env dosyasında API_TOKEN değerini değiştirin (varsayılan 'change-me' ile uzaktan kurulum yapılamaz).",
-                    403,
-                )
-            if not secrets.compare_digest(anahtar.strip(), settings.api_token):
-                return again("Kurulum anahtarı hatalı. Anahtar, .env dosyasındaki API_TOKEN değeridir.", 403)
+        if key_needed(request) and not code_ok(anahtar):
+            return again("Kurulum kodu hatalı. Kodu, sunucuyu kuran kişiden alın.", 403)
         if not v["ad_soyad"]:
             return again("Adınızı ve soyadınızı yazın.")
         if sifre != sifre2:
@@ -182,6 +229,8 @@ def add_setup_routes(
         except (accounts.AccountError, company.ProfileError) as exc:
             return again(str(exc))
         refresh()
+        code_state["code"] = None  # tek kullanımlık: kurulum bitti, kod artık geçersiz
+        app.state.setup_code = None
         raw = accounts.start_session(session, user, settings.session_hours)
         resp = RedirectResponse("/?hosgeldin=1", status_code=303)
         resp.set_cookie(
@@ -255,3 +304,50 @@ def add_setup_routes(
             "/sirket?notice=Kaydedildi.+Yapay+zek%C3%A2+bu+bilgileri+bundan+sonraki+analizlerde+kullanacak.",
             status_code=303,
         )
+
+    # ---- şifre belirleme/sıfırlama (tek kullanımlık bağlantı) -----------------------------------------
+    @app.get("/sifre-sifirla/{token}")
+    def reset_page(request: Request, token: str, session: Session = Depends(get_session)):
+        user = accounts.reset_target(session, token)
+        return templates.TemplateResponse(
+            request, "sifre_sifirla.html",
+            {"valid": user is not None, "username": user.username if user else "", "error": None, "min_password": accounts.MIN_PASSWORD},
+            status_code=200 if user else 410,
+        )  # fmt: skip
+
+    @app.post("/sifre-sifirla/{token}")
+    def reset_submit(
+        request: Request,
+        token: str,
+        sifre: str = Form(""),
+        sifre2: str = Form(""),
+        session: Session = Depends(get_session),
+    ):
+        user = accounts.reset_target(session, token)
+
+        def again(message: str, status: int):
+            return templates.TemplateResponse(
+                request, "sifre_sifirla.html",
+                {"valid": user is not None, "username": user.username if user else "", "error": message, "min_password": accounts.MIN_PASSWORD},
+                status_code=status,
+            )  # fmt: skip
+
+        if user is None:
+            return again("", 410)
+        if sifre != sifre2:
+            return again("Şifreler aynı değil.", 400)
+        try:
+            user = accounts.consume_reset(session, token, sifre)
+        except accounts.AccountError as exc:
+            return again(str(exc), 400)
+        raw = accounts.start_session(session, user, settings.session_hours)
+        resp = RedirectResponse("/", status_code=303)
+        resp.set_cookie(
+            session_cookie,
+            raw,
+            httponly=True,
+            samesite="strict",
+            secure=cookie_secure(request),
+            max_age=settings.session_hours * 3600,
+        )
+        return resp

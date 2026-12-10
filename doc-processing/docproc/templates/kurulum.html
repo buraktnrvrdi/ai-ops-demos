@@ -49,9 +49,9 @@
     </div>
     <p class="text-xs text-slate-500">{{ t('Şifre en az {0} karakter olmalı.', min_password) }}</p>
     {% if key_needed %}
-    <label class="block text-sm"><span class="font-medium">{{ t('Kurulum anahtarı') }}</span>
+    <label class="block text-sm"><span class="font-medium">{{ t('Kurulum kodu') }}</span>
       <input type="password" name="anahtar" required autocomplete="off" class="mt-1 w-full rounded border border-slate-300 px-3 py-2"></label>
-    <p class="text-xs text-slate-500">{{ t('Sunucuya başkası ilk ulaşıp kurulumu yapmasın diye gerekir. Anahtar, sunucudaki .env dosyasında API_TOKEN satırının değeridir.') }}</p>
+    <p class="text-xs text-slate-500">{{ t('Sunucuya başkası ilk ulaşıp kurulumu yapmasın diye gerekir. Kodu, sunucuyu kuran kişiden alın; kurulum bitince geçersiz olur.') }}</p>
     {% endif %}
   </section>
   {% endif %}

@@ -30,6 +30,9 @@ class Settings:
     trust_proxy: bool = False
     auth_mode: str = "token"  # token: tek paylaşımlı şifre (demo) | users: kullanıcı hesapları ve roller
     session_hours: int = 12
+    team_enabled: bool = (
+        False  # True: menüde "Kullanıcılar" (ekip/rol yönetimi); varsayılan tek kullanıcılı kurulum
+    )
     default_lang: str = "tr"  # tarayıcı dili yoksa ve çerez seçilmemişse: "tr" | "en"
     company_name: str = ""  # boşsa ilk kurulumda girilen şirket adı kullanılır (demo kipinde örnek şirket)
     brand_note: str | None = None  # None: yalnızca demo kipinde "demo (sentetik veri)"
@@ -98,6 +101,7 @@ class Settings:
                 or ("token" if env("DEMO_MODE", "0").lower() in ("1", "true", "yes") else "users")
             ).lower(),
             session_hours=int(env("SESSION_HOURS", "12") or 12),
+            team_enabled=env("TEAM_ENABLED", "0").lower() in ("1", "true", "yes"),
             admin_username=env("ADMIN_USERNAME", "yonetici") or "yonetici",
             admin_password=env("ADMIN_PASSWORD", ""),
             cookie_secure=env("COOKIE_SECURE", "auto").lower(),

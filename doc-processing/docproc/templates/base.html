@@ -25,7 +25,7 @@
     (t('Kalite'), [('dogruluk', '/dogruluk', t('Doğruluk'), 'M5 20V10M12 20V4M19 20v-7'), ('ogrenilen', '/ogrenilen', t('Öğrenilen kurallar'), 'M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z'), ('geri', '/geri-bildirim', t('Geri bildirim'), 'M4 5h16v11H9l-5 4z')]),
   ] %}
   {% set admin_links = [] %}
-  {% if users_mode and request.state.role == 'admin' %}{% set _ = admin_links.append(('yonetim', '/yonetim/kullanicilar', t('Kullanıcılar'), 'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21c0-4 4-6 8-6s8 2 8 6')) %}{% endif %}
+  {% if users_mode and request.state.role == 'admin' and request.app.state.team_enabled %}{% set _ = admin_links.append(('yonetim', '/yonetim/kullanicilar', t('Kullanıcılar'), 'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21c0-4 4-6 8-6s8 2 8 6')) %}{% endif %}
   {% if request.app.state.demo_mode or is_admin %}{% set _ = admin_links.append(('entegrasyon', '/entegrasyonlar', t('Entegrasyonlar'), 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16')) %}{% endif %}
   {% if request.app.state.demo_mode or is_admin %}{% set _ = admin_links.append(('uslup', '/uslup', t('Yazım üslubu'), 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4')) %}{% endif %}
   {% if users_mode and is_admin %}{% set _ = admin_links.append(('sirket', '/sirket', t('Şirket bilgileri'), 'M4 21V7l8-4 8 4v14M9 21v-6h6v6M8 10h2M14 10h2')) %}{% endif %}
