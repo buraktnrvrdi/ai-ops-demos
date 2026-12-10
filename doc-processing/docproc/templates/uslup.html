@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Yazım üslubu') }}{% endblock %}
+{% block content %}
+<h1 class="text-xl font-semibold">{{ t('Yazım üslubu') }}</h1>
+<p class="mb-4 max-w-3xl text-sm text-slate-500">{{ t('Sistem, bir kullanıcının geçmiş yanıtlarından hitabını, tonunu, kapanışını ve imzasını öğrenir; sonraki yanıt taslaklarını o üslupla hazırlar. Yalnızca biçim saklanır, e-posta metni saklanmaz. Bilgi (fiyat, tarih, söz) her zaman bilgi tabanından gelir; hiçbir e-posta otomatik gönderilmez.') }}</p>
+{% if notice %}<p class="mb-4 rounded bg-green-50 p-3 text-sm text-green-800">{{ notice }}</p>{% endif %}
+{% if error %}<p class="mb-4 rounded bg-red-50 p-3 text-sm text-red-800">{{ error }}</p>{% endif %}
+<section class="mb-4 rounded-lg bg-white p-4 text-sm shadow-sm">
+  <h2 class="mb-2 font-semibold">{{ t('Nasıl öğreniyor?') }}</h2>
+  <ul class="list-disc space-y-1 pl-5 text-slate-600">
+    <li>{% if sent_on %}<span class="text-green-700">{{ t('Açık') }}</span>{% else %}<span class="text-slate-500">{{ t('Kapalı') }}</span>{% endif %} · {{ t('Gönderilmiş klasörü: IMAP_SENT_FOLDER=auto ile posta kutusunun gönderilmiş e-postalarından öğrenir.') }}{% if not imap_on %} {{ t('(Önce IMAP gelen kutusu bağlanmalı.)') }}{% endif %}</li>
+    <li>{{ t('Düzenleyip onayladığınız taslaklar da örnek sayılır: taslağı kendi üslubunuza çevirip «Onayla» dediğinizde sistem bunu öğrenir. Değiştirmeden onayladığınız taslak öğretmez.') }}</li>
+    <li>{{ t('Genel profil için en az {0} örnek gerekir; daha önce yazdığınız bir alıcıya aynı hitapla yazılır (1 örnek yeter).', min_samples) }}</li>
+  </ul>
+</section>
+{% for o in owners %}
+{% set p = o.profile %}
+<section class="mb-4 rounded-lg bg-white p-4 text-sm shadow-sm">
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <h2 class="font-semibold"><code class="rounded bg-slate-100 px-1">{{ o.owner }}</code>
+      {% if o.enabled %}<span class="ml-2 text-green-700">{{ t('Öğrenme açık') }}</span>{% else %}<span class="ml-2 text-amber-700">{{ t('Öğrenme kapalı') }}</span>{% endif %}</h2>
+    <span class="text-slate-500">{{ t('{0} örnek ({1} taslak düzeltmesinden)', o.samples, o.from_drafts) }}{% if o.last_at %} · {{ t('son: {0}', o.last_at[:10]) }}{% endif %}</span>
+  </div>
+  <div class="grid gap-4 md:grid-cols-2">
+    <div>
+      <h3 class="mb-1 font-medium">{{ t('Öğrenilen') }}</h3>
+      {% if not o.enabled %}<p class="text-slate-500">{{ t('Kapalıyken öğrenilmez ve uygulanmaz; mevcut veri silinmez.') }}</p>
+      {% elif p and (p.samples or p.forced) %}
+      <dl class="grid grid-cols-[8rem_1fr] gap-y-1">
+        <dt class="text-slate-500">{{ t('Hitap') }}</dt><dd>{% if p.greeting_pattern %}<code class="rounded bg-slate-100 px-1">{{ p.greeting_pattern }}</code>{% elif p.plain_greeting %}<code class="rounded bg-slate-100 px-1">{{ p.plain_greeting }}</code>{% else %}—{% endif %}</dd>
+        <dt class="text-slate-500">{{ t('Ton') }}</dt><dd>{% if p.formal is none %}—{% elif p.formal %}{{ t('Resmi') }}{% else %}{{ t('Samimi') }}{% endif %}</dd>
+        <dt class="text-slate-500">{{ t('Uzunluk') }}</dt><dd>{% if p.median_words %}{{ t('yaklaşık {0} kelime', p.median_words) }}{% else %}—{% endif %}</dd>
+        <dt class="text-slate-500">{{ t('Kapanış') }}</dt><dd>{{ p.closing or '—' }}</dd>
+        <dt class="text-slate-500">{{ t('İmza') }}</dt><dd>{{ p.signature or '—' }}</dd>
+      </dl>
+      {% if not p.usable %}<p class="mt-2 text-amber-700">{{ t('Henüz yeterli örnek yok: genel profil {0} örnekten sonra uygulanır.', min_samples) }}</p>{% endif %}
+      {% else %}<p class="text-slate-500">{{ t('Henüz bir şey öğrenilmedi.') }}</p>{% endif %}
+    </div>
+    <form method="post" action="/uslup/ayar" class="space-y-2">
+      <h3 class="font-medium">{{ t('Elle belirle (öğrenileni ezer)') }}</h3>
+      <input type="hidden" name="owner" value="{{ o.owner }}">
+      <label class="block"><span class="text-slate-500">{{ t('Hitap') }}</span> <input name="greeting" value="{{ o.settings.greeting_override or '' }}" placeholder="{{ t('örn. Sayın {0} Bey,', '{soyad}') }}" class="mt-1 w-full rounded border border-slate-300 px-2 py-1"></label>
+      <label class="block"><span class="text-slate-500">{{ t('Kapanış') }}</span> <input name="closing" value="{{ o.settings.closing_override or '' }}" placeholder="{{ t('örn. Saygılarımla') }}" class="mt-1 w-full rounded border border-slate-300 px-2 py-1"></label>
+      <label class="block"><span class="text-slate-500">{{ t('İmza') }}</span> <textarea name="signature" rows="3" placeholder="{{ t('örn. Ad Soyad') }}&#10;{{ t('Satın Alma Müdürü') }}" class="mt-1 w-full rounded border border-slate-300 px-2 py-1">{{ (o.settings.signature_override or '').replace(' / ', '\n') }}</textarea></label>
+      <p class="text-xs text-slate-500">{{ t('Boş bırakılan alan için öğrenilen değer kullanılır. {0} ve {1}, alıcının adı ve soyadıyla değişir.', '{ad}', '{soyad}') }}</p>
+      <input type="hidden" name="enabled" value="0">
+      <label class="flex items-center gap-2"><input type="checkbox" name="enabled" value="1" {{ 'checked' if o.enabled }}> {{ t('Bu kullanıcı için öğren ve uygula') }}</label>
+      <button class="rounded bg-blue-700 px-3 py-1 text-white hover:bg-blue-800">{{ t('Kaydet') }}</button>
+    </form>
+  </div>
+  {% if o.recipients %}
+  <h3 class="mb-1 mt-4 font-medium">{{ t('En sık yazılan kişiler') }}</h3>
+  <table class="w-full text-left"><thead class="text-xs uppercase text-slate-500"><tr><th class="py-1">{{ t('Alıcı') }}</th><th>{{ t('Son hitap') }}</th><th>{{ t('Son kapanış') }}</th><th class="text-right">{{ t('Örnek') }}</th></tr></thead>
+    <tbody>{% for r in o.recipients %}<tr class="border-t"><td class="py-1">{{ r.name or '' }} <span class="text-slate-500">{{ r.address }}</span></td><td>{{ r.greeting or '—' }}</td><td>{{ r.closing or '—' }}</td><td class="text-right">{{ r.count }}</td></tr>{% endfor %}</tbody></table>
+  {% endif %}
+  <form method="post" action="/uslup/sil" class="mt-4" onsubmit="return confirm('{{ t('Bu kullanıcının öğrenilmiş tüm üslup verisi silinecek. Emin misiniz?') }}')">
+    <input type="hidden" name="owner" value="{{ o.owner }}">
+    <button class="text-red-700 underline">{{ t('Öğrenilenleri sil') }}</button>
+  </form>
+</section>
+{% else %}
+<section class="rounded-lg bg-white p-6 text-center text-sm text-slate-500 shadow-sm">{{ t('Henüz öğrenilmiş bir üslup yok. Gönderilmiş klasörü bağlandığında ya da düzenleyip onayladığınız ilk taslakla burada görünür.') }}</section>
+{% endfor %}
+{% endblock %}

@@ -732,6 +732,7 @@ def create_app(
         ui_write=ui_write,
         ui_admin=ui_admin,
         settings=settings,
+        email_client=email_client or EmailAgentClient(settings.email_agent_url, settings.api_token),
     )
     add_admin_routes(
         app,

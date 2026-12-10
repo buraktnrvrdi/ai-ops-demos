@@ -100,6 +100,7 @@ def test_switch_endpoint_sets_cookie_and_only_redirects_to_local_paths(tmp_path)
         "/firmalar",
         "/ogrenilen",
         "/entegrasyonlar",
+        "/uslup",
     ],
 )
 def test_english_pages_have_no_leftover_turkish_ui_text(tmp_path, path):

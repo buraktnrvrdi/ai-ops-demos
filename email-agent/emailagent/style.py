@@ -152,13 +152,23 @@ class StyleProfile:
     median_words: int = 0
     formal: bool | None = None
     languages: dict[str, int] = field(default_factory=dict)
+    forced: set[str] = field(
+        default_factory=set
+    )  # elle yazılmış, öğrenileni ezen alanlar: greeting/closing/signature
+    enabled: bool = True
 
     @property
     def usable(self) -> bool:
-        return self.recipient_samples >= 1 or self.samples >= MIN_SAMPLES_FOR_GENERAL
+        if not self.enabled:
+            return False
+        return bool(self.forced) or self.recipient_samples >= 1 or self.samples >= MIN_SAMPLES_FOR_GENERAL
 
     def as_dict(self) -> dict:
-        return {k: getattr(self, k) for k in self.__dataclass_fields__} | {"usable": self.usable}
+        out = {}
+        for k in self.__dataclass_fields__:
+            v = getattr(self, k)
+            out[k] = sorted(v) if isinstance(v, set) else v
+        return out | {"usable": self.usable}
 
 
 def _top(values: list[str | None]) -> str | None:
@@ -196,6 +206,28 @@ def build_profile(rows: list, recipient: str | None = None) -> StyleProfile:
     return p
 
 
+def apply_overrides(
+    p: StyleProfile, greeting: str | None, closing: str | None, signature: str | None
+) -> StyleProfile:
+    """Elle yazılmış değerler öğrenileni ezer (alıcıya özel hitap ve kapanış dahil)."""
+    if greeting:
+        p.greeting_for_recipient, p.greeting_pattern, p.plain_greeting = None, greeting, None
+        p.forced.add("greeting")
+    if closing:
+        p.closing_for_recipient, p.closing = None, closing
+        p.forced.add("closing")
+    if signature:
+        p.signature = signature
+        p.forced.add("signature")
+    return p
+
+
+def clean_override(text: str | None, limit: int = MAX_LINE) -> str | None:
+    """Kullanıcının yazdığı değeri tek satıra indirir; satır sonları " / " olur."""
+    t = sanitize(re.sub(r"[\r\n]+", " / ", text or ""), limit)
+    return t or None
+
+
 def style_block(p: StyleProfile, language: str | None = None) -> str:
     """Modele verilecek kısa üslup notu; yalnızca biçim içerir."""
     if not p.usable:
@@ -205,7 +237,11 @@ def style_block(p: StyleProfile, language: str | None = None) -> str:
         "(Bu kişinin geçmiş yanıtlarından öğrenildi. YALNIZCA biçim içindir: hitap, ton, uzunluk, kapanış, imza. "
         "Bilgi, rakam veya söz içermez; içerik için bilgi tabanına dayan.)",
     ]
-    if p.greeting_for_recipient:
+    if "greeting" in p.forced:
+        lines.append(
+            f"Hitap (her zaman bunu kullan): «{p.greeting_pattern}» ({{ad}} yerine alıcının adı, {{soyad}} yerine soyadı)"
+        )
+    elif p.greeting_for_recipient:
         lines.append(f"Bu alıcıya önceki hitap: «{p.greeting_for_recipient}»")
     elif p.greeting_pattern:
         lines.append(
@@ -219,7 +255,7 @@ def style_block(p: StyleProfile, language: str | None = None) -> str:
         lines.append(f"Tipik uzunluk: yaklaşık {p.median_words} kelime")
     closing = p.closing_for_recipient or p.closing
     if closing:
-        lines.append(f"Kapanış: «{closing}»")
+        lines.append(f"Kapanış{' (her zaman bunu kullan)' if 'closing' in p.forced else ''}: «{closing}»")
     if p.signature:
-        lines.append(f"İmza: «{p.signature}»")
+        lines.append(f"İmza{' (her zaman bunu kullan)' if 'signature' in p.forced else ''}: «{p.signature}»")
     return "\n".join(lines)

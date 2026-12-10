@@ -20,9 +20,16 @@ from shared.masking import MaskingFilter
 
 from . import style
 from .analyze import analyze_email, sender_display_name
-from .db import AttachmentLink, Draft, EmailLog, ErrorLog, StyleSample
+from .db import AttachmentLink, Draft, EmailLog, ErrorLog, StyleSample, StyleSetting
 from .htmltext import html_to_visible_text
-from .schemas import AttachmentResult, ErrorReport, ProcessRequest, ProcessResponse, StyleSampleIn
+from .schemas import (
+    AttachmentResult,
+    ErrorReport,
+    ProcessRequest,
+    ProcessResponse,
+    StyleSampleIn,
+    StyleSettingsIn,
+)
 
 log = logging.getLogger("emailagent")
 log.addFilter(MaskingFilter())
@@ -92,7 +99,8 @@ def process_email(session: Session, req: ProcessRequest, llm: LLMClient, draft_d
         )
 
     _, address = parseaddr(req.sender or "")
-    profile = style_profile(session, resolve_owner(session, req.account), address)
+    owner = resolve_owner(session, req.account)
+    profile = style_profile(session, owner, address)
     result = analyze_email(req, llm, style=profile)
     email = EmailLog(
         message_id=req.message_id,
@@ -115,6 +123,7 @@ def process_email(session: Session, req: ProcessRequest, llm: LLMClient, draft_d
         sources_json=json.dumps([x.model_dump() for x in result.sources], ensure_ascii=False),
         usage_json=result.usage.model_dump_json() if result.usage else "{}",
         has_attachments=result.has_attachments,
+        style_owner=owner,
         style_applied=result.style_applied,
         provider=result.provider,
     )
@@ -148,6 +157,8 @@ def process_email(session: Session, req: ProcessRequest, llm: LLMClient, draft_d
 def add_style_sample(session: Session, item: StyleSampleIn) -> dict:
     """Gönderilmiş yanıtın biçimini kaydeder (gövde saklanmaz). ``status``: stored | duplicate | skipped."""
     owner = item.owner.strip().lower()
+    if not _enabled(session, owner):
+        return {"status": "skipped", "reason": "öğrenme kapalı"}
     if session.scalar(select(StyleSample.id).where(StyleSample.message_id == item.message_id)):
         return {"status": "duplicate"}
     name, address = parseaddr(item.to.split(",")[0])
@@ -189,16 +200,105 @@ def resolve_owner(session: Session, account: str | None) -> str | None:
     return owners[0] if len(owners) == 1 else None
 
 
+def _setting(session: Session, owner: str) -> StyleSetting | None:
+    return session.scalar(select(StyleSetting).where(StyleSetting.owner == owner))
+
+
+def _enabled(session: Session, owner: str) -> bool:
+    s = _setting(session, owner)
+    return s is None or s.enabled
+
+
 def style_profile(session: Session, owner: str | None, recipient: str | None = None) -> style.StyleProfile:
     if not owner:
         return style.StyleProfile()
+    setting = _setting(session, owner)
+    if setting is not None and not setting.enabled:
+        return style.StyleProfile(enabled=False)  # kapalıyken ne öğrenilir ne uygulanır
     rows = session.scalars(
         select(StyleSample)
         .where(StyleSample.owner == owner)
         .order_by(StyleSample.sent_at.desc())
         .limit(style.KEEP_PER_OWNER)
     ).all()
-    return style.build_profile(list(rows), recipient)
+    profile = style.build_profile(list(rows), recipient)
+    if setting is not None:
+        style.apply_overrides(
+            profile, setting.greeting_override, setting.closing_override, setting.signature_override
+        )
+    return profile
+
+
+def save_style_settings(session: Session, item: StyleSettingsIn) -> StyleSetting:
+    owner = item.owner.strip().lower()
+    row = _setting(session, owner)
+    if row is None:
+        row = StyleSetting(owner=owner)
+        session.add(row)
+    row.enabled = item.enabled
+    row.greeting_override = style.clean_override(item.greeting_override)
+    row.closing_override = style.clean_override(item.closing_override)
+    row.signature_override = style.clean_override(item.signature_override, 160)
+    row.updated_at = datetime.now(UTC)
+    session.commit()
+    return row
+
+
+def learn_from_draft(session: Session, email: EmailLog) -> str:
+    """İnsanın düzenleyip onayladığı taslak, o kişinin gerçek üslubunun en güvenilir örneğidir."""
+    if not email.style_owner or email.draft is None or not email.draft.edited or not email.sender_address:
+        return "skipped"
+    out = add_style_sample(
+        session,
+        StyleSampleIn(
+            owner=email.style_owner, message_id=f"taslak:{email.id}",
+            to=f"{email.sender_name} <{email.sender_address}>", subject="", body=email.draft.body,
+            sent_at=datetime.now(UTC).isoformat(),
+        ),
+    )  # fmt: skip
+    return out["status"]
+
+
+def style_overview(session: Session) -> dict:
+    """Panel sayfası için: hesap başına örnek sayısı, profil, ayarlar, en sık yazılan alıcılar."""
+    owners = sorted(
+        set(session.scalars(select(StyleSample.owner).distinct()).all())
+        | set(session.scalars(select(StyleSetting.owner)).all())
+    )
+    out = []
+    for owner in owners:
+        rows = session.scalars(
+            select(StyleSample).where(StyleSample.owner == owner).order_by(StyleSample.sent_at.desc())
+        ).all()
+        setting = _setting(session, owner)
+        enabled = setting is None or setting.enabled
+        by_rcpt: dict[str, list] = {}
+        for r in rows:
+            by_rcpt.setdefault(r.recipient_address, []).append(r)
+        recipients = [
+            {
+                "address": a, "name": v[0].recipient_name, "greeting": v[0].greeting,
+                "closing": v[0].closing, "count": len(v),
+            }
+            for a, v in sorted(by_rcpt.items(), key=lambda kv: -len(kv[1]))[:8]
+        ]  # fmt: skip
+        out.append(
+            {
+                "owner": owner,
+                "enabled": enabled,
+                "samples": len(rows),
+                "from_drafts": sum(r.message_id.startswith("taslak:") for r in rows),
+                "last_at": rows[0].sent_at.isoformat() if rows else None,
+                "settings": {
+                    "greeting_override": setting.greeting_override if setting else None,
+                    "closing_override": setting.closing_override if setting else None,
+                    "signature_override": setting.signature_override if setting else None,
+                },
+                "profile": style_profile(session, owner).as_dict() if enabled else None,
+                "recipients": recipients,
+            }
+        )  # fmt: skip
+    return {"owners": out, "min_samples": style.MIN_SAMPLES_FOR_GENERAL}
 
 
 def delete_style_samples(session: Session, owner: str) -> int:
@@ -379,6 +479,8 @@ def update_draft(session: Session, email: EmailLog, body: str, draft_dir: Path) 
 
     if email.draft is None:
         raise ValueError("Bu e-posta için taslak yok (ör. spam).")
+    if body.strip() != email.draft.body.strip():
+        email.draft.edited = True
     email.draft.body = body
     email.draft.placeholders = ",".join(placeholders(body))
     email.draft.eml_path = str(_write_eml(draft_dir, email, body))
@@ -391,6 +493,8 @@ def set_draft_status(session: Session, email: EmailLog, status: str) -> Draft:
         raise ValueError("Bu e-posta için taslak yok (ör. spam).")
     email.draft.status = status
     session.commit()
+    if status == "onaylandi":
+        learn_from_draft(session, email)
     return email.draft
 
 

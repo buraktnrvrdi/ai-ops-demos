@@ -347,7 +347,7 @@ def _style_notes(user: str) -> dict[str, str]:
         return {}
     block = user.split(STYLE_MARKER, 1)[1].split(EMAIL_MARKER, 1)[0]
     out: dict[str, str] = {}
-    for key, label in (("hitap", "Bu alıcıya önceki hitap"), ("hitap", "Genel hitap kalıbı"), ("hitap", "Genel hitap"),
+    for key, label in (("hitap", "Bu alıcıya önceki hitap"), ("hitap", "Hitap"), ("hitap", "Genel hitap kalıbı"), ("hitap", "Genel hitap"),
                        ("kapanis", "Kapanış"), ("imza", "İmza")):  # fmt: skip
         m = re.search(rf"^{label}[^:]*: «([^»]*)»", block, re.MULTILINE)
         if m and key not in out:
@@ -396,7 +396,7 @@ def mock_analyze(system: str, user: str) -> LLMAnalysis:
         draft = f"{greet or ('Merhaba,' if lang == 'tr' else 'Hello,')}\n\n{draft}"
         if st.get("kapanis"):
             draft += f"\n\n{st['kapanis']},"
-        draft += f"\n{st.get('imza') or _IMZA}"
+        draft += f"\n{(st.get('imza') or _IMZA).replace(' / ', chr(10))}"
     elif draft:
         if lang == "tr":
             draft = f"{f'Sayın {name},' if name else 'Merhaba,'}\n\n{draft}\n\nSaygılarımızla,\n{_IMZA}"

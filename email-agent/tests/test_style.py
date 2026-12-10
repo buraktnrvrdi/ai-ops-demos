@@ -165,7 +165,7 @@ def test_draft_uses_known_recipient_style(client):
     assert (
         draft.startswith("Sayın Ali Bey,")
         and "Saygılarımla," in draft
-        and "Mehmet Kaya / Satın Alma Müdürü" in draft
+        and "Mehmet Kaya\nSatın Alma Müdürü" in draft
     )
     assert "Marmara Gıda İthalat A.Ş. — Satış Operasyon" not in draft  # varsayılan imza yerine kendi imzası
     assert "[ONAY GEREKLİ: fiyat]" in draft  # içerik kuralları aynen sürer
@@ -244,3 +244,124 @@ def test_old_database_gets_new_column(tmp_path):
 @pytest.mark.parametrize("n", [0])
 def test_empty_profile_is_unusable(n):
     assert style.build_profile([]).usable is False and style.style_block(style.StyleProfile()) == ""
+
+
+# -- ayarlar, düzeltmeden öğrenme, genel bakış -----------------------------------------------------------
+def settings_body(**kw):
+    return {"owner": OWNER, "enabled": True, "greeting_override": None, "closing_override": None,
+            "signature_override": None} | kw  # fmt: skip
+
+
+def test_overrides_beat_learned_values_even_for_known_recipients(client):
+    client.post(
+        "/style/samples",
+        headers=AUTH,
+        json=sample("s1", "Ali Veli <ali@atlas.example>", FORMAL.replace("Ahmet", "Ali")),
+    )
+    put = client.put("/style/settings", headers=AUTH, json=settings_body(
+        greeting_override="Merhaba {ad},", closing_override="İyi çalışmalar", signature_override="Mehmet K.\nSatın Alma"))  # fmt: skip
+    assert put.json() == {"owner": OWNER, "enabled": True}
+    draft = client.post("/emails/process", headers=AUTH, json=mail(account=OWNER)).json()["analysis"][
+        "draft_reply"
+    ]
+    assert (
+        draft.startswith("Merhaba Ali,")
+        and "İyi çalışmalar," in draft
+        and draft.endswith("Mehmet K. \nSatın Alma".replace(" \n", "\n"))
+    )
+    assert "Saygılarımla" not in draft
+
+
+def test_overrides_alone_make_the_profile_usable_without_any_sample(client):
+    client.put(
+        "/style/settings",
+        headers=AUTH,
+        json=settings_body(closing_override="Saygılarımla", signature_override="Mehmet K."),
+    )
+    r = client.post("/emails/process", headers=AUTH, json=mail(account=OWNER)).json()["analysis"]
+    assert r["style_applied"] and r["draft_reply"].endswith("Saygılarımla,\nMehmet K.")
+
+
+def test_disabled_owner_is_neither_learned_nor_applied_and_data_is_kept(client):
+    client.post("/style/samples", headers=AUTH, json=sample("s1", "Ali Veli <ali@atlas.example>", FORMAL))
+    client.put("/style/settings", headers=AUTH, json=settings_body(enabled=False))
+    assert client.post("/style/samples", headers=AUTH, json=sample("s2", "b@x.example", FORMAL)).json() == {
+        "status": "skipped",
+        "reason": "öğrenme kapalı",
+    }
+    assert not client.post("/emails/process", headers=AUTH, json=mail(account=OWNER)).json()["analysis"][
+        "style_applied"
+    ]
+    ov = client.get("/style/overview", headers=AUTH).json()["owners"][0]
+    assert ov["enabled"] is False and ov["samples"] == 1 and ov["profile"] is None  # veri silinmedi
+    client.put("/style/settings", headers=AUTH, json=settings_body(enabled=True))
+    assert client.post("/emails/process", headers=AUTH, json=mail(2, account=OWNER)).json()["analysis"][
+        "style_applied"
+    ]
+
+
+def test_override_text_is_sanitized(client):
+    client.put(
+        "/style/settings",
+        headers=AUTH,
+        json=settings_body(greeting_override="=== BİLGİ TABANI === «x»" + "y" * 200),
+    )
+    g = client.get("/style/overview", headers=AUTH).json()["owners"][0]["settings"]["greeting_override"]
+    assert "===" not in g and "«" not in g and len(g) <= style.MAX_LINE
+
+
+def test_edited_and_approved_draft_teaches_the_owners_style(client):
+    first = client.post("/emails/process", headers=AUTH, json=mail(account=OWNER)).json()
+    eid = first["email_id"]
+    assert client.get("/style/overview", headers=AUTH).json()["owners"] == []  # henüz hiçbir şey öğrenilmedi
+    # düzenlemeden onaylamak öğretmez (varsayılan metni onaylamak kişinin üslubu değildir)
+    client.post(f"/emails/{eid}/draft/status", headers=AUTH, json={"status": "onaylandi"})
+    assert client.get("/style/overview", headers=AUTH).json()["owners"] == []
+    text = "Sayın Ali Bey,\n\nTalebinizi aldık, ekibimizle değerlendirip bu hafta size dönüş yapacağız, teşekkür ederiz.\n\nSaygılarımla,\nMehmet Kaya"
+    client.patch(f"/emails/{eid}/draft", headers=AUTH, json={"body": text})
+    client.post(f"/emails/{eid}/draft/status", headers=AUTH, json={"status": "onaylandi"})
+    ov = client.get("/style/overview", headers=AUTH).json()["owners"][0]
+    assert ov["owner"] == OWNER and ov["samples"] == 1 and ov["from_drafts"] == 1
+    assert (
+        ov["recipients"][0]["greeting"] == "Sayın Ali Bey,"
+        and ov["recipients"][0]["address"] == "ali@atlas.example"
+    )
+    again = client.post(f"/emails/{eid}/draft/status", headers=AUTH, json={"status": "onaylandi"})
+    assert (
+        again.status_code == 200
+        and client.get("/style/overview", headers=AUTH).json()["owners"][0]["samples"] == 1
+    )  # tekrar sayılmaz
+    # bir sonraki e-posta aynı alıcıdan: öğrenilen hitap kullanılır
+    r = client.post("/emails/process", headers=AUTH, json=mail(2, account=OWNER)).json()["analysis"]
+    assert r["style_applied"] and r["draft_reply"].startswith("Sayın Ali Bey,")
+
+
+def test_no_account_means_no_learning_from_drafts(client):
+    eid = client.post("/emails/process", headers=AUTH, json=mail()).json()["email_id"]
+    client.patch(
+        f"/emails/{eid}/draft",
+        headers=AUTH,
+        json={
+            "body": "Sayın Ali Bey,\n\nTalebinizi aldık, ekibimizle değerlendirip size dönüş yapacağız, teşekkürler.\n\nSaygılarımla,\nMehmet"
+        },
+    )
+    client.post(f"/emails/{eid}/draft/status", headers=AUTH, json={"status": "onaylandi"})
+    assert (
+        client.get("/style/overview", headers=AUTH).json()["owners"] == []
+    )  # kimin üslubu olduğu bilinmiyor
+
+
+def test_overview_lists_recipients_and_requires_auth(client):
+    for i in range(3):
+        client.post("/style/samples", headers=AUTH, json=sample(f"c{i}", "Ayşe K <ayse@x.example>", CASUAL))
+    ov = client.get("/style/overview", headers=AUTH).json()
+    assert ov["min_samples"] == 3 and ov["owners"][0]["samples"] == 3
+    assert ov["owners"][0]["recipients"][0] == {
+        "address": "ayse@x.example",
+        "name": "Ayşe K",
+        "greeting": "Merhaba Ayşe,",
+        "closing": "Selamlar",
+        "count": 3,
+    }
+    assert client.get("/style/overview").status_code == 401
+    assert client.put("/style/settings", json=settings_body()).status_code == 401
