@@ -22,9 +22,18 @@ INVOICE = (DOCS / "doc_06_commercial_invoice.pdf").read_bytes()
 NOW = datetime(2026, 12, 9, 10, 0, tzinfo=UTC)
 
 
-def make_mail(subject="Fatura", sender="Ayşe <ayse@tedarikci.example>", pdf=None, mid=None, size_pad=0):
+def make_mail(
+    subject="Fatura",
+    sender="Ayşe <ayse@tedarikci.example>",
+    pdf=None,
+    mid=None,
+    size_pad=0,
+    to="satis@firmam.example",
+):
     m = EmailMessage()
-    m["Subject"], m["From"], m["To"] = subject, sender, "satis@firmam.example"
+    m["Subject"], m["From"] = subject, sender
+    if to:
+        m["To"] = to
     m["Message-ID"] = mid or "<" + hashlib.sha1(f"{subject}|{sender}".encode()).hexdigest()[:16] + "@x>"
     m["Date"] = "Tue, 08 Dec 2026 09:00:00 +0000"
     m.set_content("Merhaba, ekte faturamız var." + "x" * size_pad)
@@ -57,6 +66,12 @@ class FakeImap:
     def select(self, folder, readonly=False):
         self.selected = (folder, readonly)
         return "OK", [str(len(self.messages)).encode()]
+
+    def list(self):
+        return "OK", [
+            b'(\\HasNoChildren) "/" "INBOX"',
+            b'(\\HasNoChildren \\Sent) "/" "[Gmail]/G&APY-nderilmi&AV8- Postalar"',
+        ]
 
     def response(self, name):
         return ("UIDVALIDITY", [str(self.validity).encode()]) if name == "UIDVALIDITY" else (name, [None])
@@ -97,16 +112,26 @@ class Agent:
 
     def __init__(self):
         self.seen, self.processed, self.linked, self.down = {}, [], [], False
+        self.styles, self.payloads = [], []
 
     def process_email(self, payload):
         if self.down:
             raise ServiceUnavailable("Servise ulaşılamadı")
+        self.payloads.append(payload)
         mid = payload["message_id"]
         if mid in self.seen:
             return {"email_id": self.seen[mid], "duplicate": True}
         self.seen[mid] = len(self.seen) + 1
         self.processed.append(payload["subject"])
         return {"email_id": self.seen[mid], "duplicate": False}
+
+    def add_style_sample(self, payload):
+        if self.down:
+            raise ServiceUnavailable("Servise ulaşılamadı")
+        if payload["message_id"] in {x["message_id"] for x in self.styles}:
+            return {"status": "duplicate"}
+        self.styles.append(payload)
+        return {"status": "stored"}
 
     def link_attachment(self, email_id, payload):
         self.linked.append((email_id, payload["filename"]))
@@ -311,3 +336,109 @@ def test_repeated_failures_send_one_notification_per_day(env, monkeypatch):
         assert len(jobs) == 1 and "Gelen kutusu okunamıyor" in jobs[0].payload
     finally:
         outbox.configure(Settings("sqlite://", Path("."), "x"))
+
+
+# -- Gönderilmiş klasörü: kullanıcının üslubunu öğrenmek için ---------------------------------------------
+SENT = "[Gmail]/G&APY-nderilmi&AV8- Postalar"
+
+
+def run_sent(env, server, agent, **kw):
+    s, sf = env
+    with sf() as session:
+        return mailbox.poll_sent(
+            session,
+            cfg(sent_folder=kw.pop("folder", "auto")),
+            email_client=agent,
+            factory=lambda: server,
+            now=NOW,
+        )
+
+
+def test_utf7_encodes_turkish_folder_names():
+    assert mailbox._utf7("Gönderilmiş Postalar") == "G&APY-nderilmi&AV8- Postalar"
+    assert mailbox._utf7("INBOX") == "INBOX" and mailbox._utf7("A&B") == "A&-B"
+
+
+def test_auto_finds_the_sent_folder_by_flag_and_opens_it_read_only(env):
+    msgs = {
+        1: (
+            old(3),
+            make_mail("Re: teklif", sender="satis@firmam.example", to="Ahmet Yılmaz <ahmet@atlas.example>"),
+        )
+    }
+    server = FakeImap(msgs)
+    res = run_sent(env, server, Agent())
+    assert res.ok and server.selected == (f'"{SENT}"', True)
+
+
+def test_sent_mail_teaches_style_and_is_not_analyzed_as_incoming(env):
+    body_mail = make_mail(
+        "Re: teklif", sender="satis@firmam.example", to="Ahmet Yılmaz <ahmet@atlas.example>"
+    )
+    msgs = {
+        1: (old(3), body_mail),
+        2: (old(2), make_mail("Re: sipariş", sender="satis@firmam.example", to=None)),
+    }
+    agent = Agent()
+    res = run_sent(env, FakeImap(msgs), agent)
+    assert res.ok and res.new_emails == 1 and res.skipped == 1  # Kime başlığı olmayan atlandı
+    assert agent.processed == [] and agent.linked == []  # gelen kutusu gibi analiz/belge üretilmedi
+    p = agent.styles[0]
+    assert (
+        p["owner"] == "satis@firmam.example"
+        and p["to"].startswith("Ahmet Yılmaz")
+        and "ekte faturamız" in p["body"]
+    )
+    s, sf = env
+    with sf() as session:  # gelen kutusu durumundan ayrı bir kayıt
+        st = session.scalars(select(MailboxState)).one()
+        assert st.key.endswith("|gonderilmis") and st.last_uid == 2
+
+
+def test_sent_poll_resumes_and_respects_service_outage(env):
+    msgs = {
+        1: (old(3), make_mail("Re: a", sender="satis@firmam.example", to="a@x.example")),
+        2: (old(2), make_mail("Re: b", sender="satis@firmam.example", to="b@x.example")),
+    }
+    agent = Agent()
+    agent.down = True
+    assert not run_sent(env, FakeImap(msgs), agent).ok
+    agent.down = False
+    assert run_sent(env, FakeImap(msgs), agent).new_emails == 2
+    server = FakeImap(msgs)
+    assert run_sent(env, server, agent).fetched == 0 and not server.fetch_calls
+
+
+def test_sent_poll_is_off_by_default_and_for_explicit_names(env):
+    s, sf = env
+    with sf() as session:
+        assert (
+            mailbox.poll_sent(session, cfg(), email_client=Agent(), factory=lambda: FakeImap({})).fetched == 0
+        )
+    server = FakeImap({1: (old(1), make_mail("Re: a", sender="satis@firmam.example", to="a@x.example"))})
+    assert (
+        run_sent(env, server, Agent(), folder="Gönderilmiş").ok
+        and server.selected[0] == '"G&APY-nderilmi&AV8-"'
+    )
+
+
+def test_incoming_mail_carries_the_account_for_style_profile(env):
+    agent = Agent()
+    run(env, FakeImap({1: (old(1), make_mail("Fatura"))}), agent)
+    assert agent.payloads[0]["account"] == "satis@firmam.example"
+
+
+def test_worker_reads_sent_folder_only_when_configured(env, monkeypatch):
+    s, sf = env
+    calls = []
+    monkeypatch.setattr(mailbox, "poll_sent", lambda *a, **k: calls.append(1))
+    monkeypatch.setattr(mailbox, "poll", lambda *a, **k: mailbox.PollResult())
+    for k, v in {"IMAP_HOST": "h", "IMAP_USER": "u@x.c", "IMAP_PASSWORD": "p"}.items():
+        monkeypatch.setenv(k, v)
+    w = Worker(Settings.from_env(), sf, get_llm("mock"), Agent())
+    w.run_once()
+    assert calls == []
+    monkeypatch.setenv("IMAP_SENT_FOLDER", "auto")
+    w2 = Worker(Settings.from_env(), sf, get_llm("mock"), Agent())
+    w2.run_once()
+    assert calls == [1]

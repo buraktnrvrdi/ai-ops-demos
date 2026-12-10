@@ -16,6 +16,7 @@ from .injection import clean_subject, is_suspicious, neutralize
 from .prompts import SYSTEM_PROMPT, build_user_message
 from .rag import Retriever, get_default_retriever
 from .schemas import AnalyzeRequest, AnalyzeResponse, Entities, LLMAnalysis, SourceRef, UsageInfo
+from .style import StyleProfile, style_block
 
 log = logging.getLogger("emailagent")
 log.addFilter(MaskingFilter())
@@ -50,6 +51,7 @@ def analyze_email(
     llm: LLMClient | None = None,
     retriever: Retriever | None = None,
     use_rag: bool = True,
+    style: StyleProfile | None = None,
 ) -> AnalyzeResponse:
     """``use_rag=False`` bilgi tabanını kapatır (RAG'li/RAG'siz karşılaştırma ve eval için)."""
     llm = llm or get_llm()
@@ -97,6 +99,7 @@ def analyze_email(
         body,
         attachments,
         context=[h.chunk.as_context() for h in hits],
+        style=style_block(style) if style else "",
     )
     with capture() as used:
         result: LLMAnalysis = llm.complete(system=SYSTEM_PROMPT, user=user, schema=LLMAnalysis)
@@ -149,6 +152,7 @@ def analyze_email(
         provider=llm.name,
         sources=[SourceRef(id=c.id, title=c.title, text=c.text) for c in cited],
         rag_mode=retriever.mode if retriever else "off",
+        style_applied=bool(style and style.usable and draft),
         usage=UsageInfo(
             model=str(getattr(llm, "model", llm.name)),
             input_tokens=used.input_tokens,

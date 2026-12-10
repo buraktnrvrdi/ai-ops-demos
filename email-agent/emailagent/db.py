@@ -49,11 +49,34 @@ class EmailLog(Base):
     # LLM kullanımı: {"model","input_tokens","output_tokens","seconds","calls","measured","cost_usd"}
     usage_json: Mapped[str] = mapped_column(Text, default="{}", server_default="{}")
     has_attachments: Mapped[bool]
+    style_applied: Mapped[bool] = mapped_column(
+        default=False, server_default="0"
+    )  # taslak kullanıcı üslubuyla yazıldı
     provider: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     draft: Mapped[Draft | None] = relationship(back_populates="email", uselist=False)
     attachments: Mapped[list[AttachmentLink]] = relationship(back_populates="email")
+
+
+class StyleSample(Base):
+    """Bir kullanıcının gönderdiği yanıtın *biçim* özellikleri (hitap, kapanış, imza). Gövde saklanmaz."""
+
+    __tablename__ = "style_samples"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner: Mapped[str] = mapped_column(index=True)  # yanıtı yazan hesap (posta kutusu adresi)
+    message_id: Mapped[str] = mapped_column(unique=True)
+    recipient_address: Mapped[str] = mapped_column(index=True)
+    recipient_name: Mapped[str | None]
+    greeting: Mapped[str | None]
+    closing: Mapped[str | None]
+    signature: Mapped[str | None]
+    words: Mapped[int]
+    language: Mapped[str]
+    formal: Mapped[bool | None]
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class Draft(Base):
@@ -128,6 +151,7 @@ _ADDED_COLUMNS = {
     "email_log": [
         ("sources_json", "TEXT NOT NULL DEFAULT '[]'"),
         ("usage_json", "TEXT NOT NULL DEFAULT '{}'"),
+        ("style_applied", "BOOLEAN NOT NULL DEFAULT 0"),
     ]
 }
 

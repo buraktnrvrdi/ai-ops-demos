@@ -46,6 +46,32 @@ configuring; it only counts messages. This replaces the Mailpit + n8n path for r
 **Getting an app password:** Gmail: Google Account → Security → 2-Step Verification → App passwords (IMAP must be enabled).
 Outlook/Microsoft 365: the admin must allow IMAP and app passwords (or basic auth) for the mailbox; OAuth is not supported.
 
+## Learning each user's writing style
+
+Reply drafts normally use one generic corporate style. With `IMAP_SENT_FOLDER=auto` (or the folder's name) the system also
+reads the mailbox's **Sent** folder, read-only like the inbox, and learns *how this person writes*: how they greet
+("Sayın Ahmet Bey," vs "Merhaba Ayşe,"), how formal they are, how long their replies are, how they sign off and sign.
+Later drafts for that user follow the same form: a recipient they have written to before gets the greeting used last
+time; for a new recipient the user's usual greeting pattern is used with the recipient's name filled in.
+
+* **Only form is stored, never content.** For every sent e-mail the system keeps the greeting line, closing phrase, signature
+  (lines with phone numbers, e-mail addresses or links are dropped), word count, language and formality. The body is read once
+  in memory and discarded; the table has no column for it. Quoted old threads and forwards/auto-replies are ignored.
+* **No model call, no cost.** Extraction is rule-based, so nothing about past mail is sent to an LLM provider. The profile
+  reaches the model only as a short note ("greeting: …, closing: …, about 45 words") when a draft is written.
+* **Facts still come from the knowledge base.** Prices, dates and promises are never learned from old mail; the
+  `[ONAY GEREKLİ: …]` guard and the 120-word limit apply as before. The style note is marked as form-only data.
+* **It needs enough evidence.** A recipient-specific greeting is used after one sent mail; the general profile needs at least
+  3 samples. Up to 300 samples per user are kept; older ones are dropped. The first run reads the last
+  `IMAP_SENT_SINCE_DAYS` (default 90) days, 50 mails per round.
+* **Several users:** each mailbox account has its own profile. A draft for an e-mail that arrived in a connected mailbox uses
+  that mailbox owner's style. For e-mails without a known account (manual import, n8n) the style is applied only if exactly one
+  account has been learned.
+* **Delete:** `DELETE /style/samples?owner=address` on the e-mail service removes everything learned about one user.
+  Only learn from mailboxes whose owner knows and agrees (data protection rules apply to staff mail too).
+* Check what was learned: `GET /style/profile?owner=address&to=recipient` on the e-mail service. The panel page for viewing,
+  editing and switching the learning off, and learning from your own edits of drafts, come next.
+
 ## Folder watch
 
 ```bash

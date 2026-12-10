@@ -21,6 +21,7 @@ class ParsedMail:
     message_id: str
     pdfs: list[tuple[str, bytes]] = field(default_factory=list)  # (dosya adı, içerik)
     other_attachments: list[str] = field(default_factory=list)  # PDF dışı ekler (yalnızca ad)
+    to: str | None = None  # alıcı (Kime başlığı); gönderilmiş e-postalardan üslup öğrenmek için
 
     def payload(self) -> dict:
         return {
@@ -75,6 +76,7 @@ def parse_eml(raw: bytes) -> ParsedMail:
         message_id=mid[:300],
         pdfs=pdfs,
         other_attachments=others,
+        to=str(msg["to"]) if msg["to"] else None,
     )
 
 
