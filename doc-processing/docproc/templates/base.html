@@ -9,16 +9,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    /* Koyu tema + koyu kırmızı vurgu. Tailwind sınıflarının renklerini tek yerden yeniden eşler. */
-    :root{--bg:#120D0F;--bg2:#1A1316;--panel:#221A1E;--panel2:#2A2126;--line:rgba(241,234,236,.09);--line2:rgba(241,234,236,.17);
-      --text:#F1EAEC;--muted:#B3A5AA;--muted2:#8E7F85;--red:#A3182A;--red-h:#BC2236;--red-soft:rgba(188,34,54,.17);--red-text:#F27A8A;
+    /* docbee teması: mürekkep zemin + bal sarısı vurgu. Tailwind sınıflarının renklerini tek yerden yeniden eşler. */
+    :root{--bg:#14100D;--bg2:#1B1612;--panel:#231C17;--panel2:#2C241E;--line:rgba(255,244,220,.09);--line2:rgba(255,244,220,.17);
+      --text:#FFF4DC;--muted:#C2B39C;--muted2:#958774;--red:#F7C548;--red-h:#FFD466;--red-soft:rgba(247,197,72,.15);--red-text:#F7C548;--on-accent:#2B1B17;
       --ok:#7FD6A0;--ok-bg:rgba(60,180,110,.14);--warn:#F0C36A;--warn-bg:rgba(240,180,60,.13);--bad:#FF9494;--bad-bg:rgba(255,95,95,.13);--info-bg:rgba(241,234,236,.07)}
     html{color-scheme:dark}
     body{font-family:Outfit,"Segoe UI",system-ui,sans-serif!important;background:var(--bg)!important;color:var(--text)!important;
-      background-image:radial-gradient(900px 420px at 85% -10%,rgba(163,24,42,.16),transparent 70%)!important;background-attachment:fixed}
+      background-image:radial-gradient(900px 420px at 85% -10%,rgba(247,197,72,.10),transparent 70%)!important;background-attachment:fixed}
     h1,h2,h3{letter-spacing:-.015em}
     main h1{background:linear-gradient(90deg,var(--text) 35%,var(--red-text));-webkit-background-clip:text;background-clip:text;color:transparent!important}
-    ::selection{background:var(--red);color:#fff}
+    ::selection{background:var(--red);color:var(--on-accent)}
     .rounded,.rounded-md{border-radius:10px!important}.rounded-lg{border-radius:14px!important}
     /* yüzeyler */
     .bg-white{background:var(--panel)!important;box-shadow:inset 0 0 0 1px var(--line)!important}
@@ -26,14 +26,14 @@
     .bg-slate-50,.hover\:bg-slate-50:hover{background:var(--bg2)!important}
     .bg-slate-100,.hover\:bg-slate-100:hover,.bg-slate-200{background:var(--panel2)!important}
     .bg-slate-300{background:var(--line2)!important}
-    aside.bg-slate-900,header.bg-slate-900{background:rgba(26,19,22,.92)!important;box-shadow:inset -1px 0 0 var(--line)}
-    aside .bg-slate-700{background:var(--red-soft)!important;color:#fff!important;box-shadow:inset 3px 0 0 var(--red-h)}
+    aside.bg-slate-900,header.bg-slate-900{background:rgba(27,22,18,.94)!important;box-shadow:inset -1px 0 0 var(--line)}
+    aside .bg-slate-700{background:var(--red-soft)!important;color:var(--text)!important;box-shadow:inset 3px 0 0 var(--red-h)}
     aside .hover\:bg-slate-800:hover{background:var(--panel)!important}
     aside input{background:var(--bg)!important;border-color:var(--line2)!important;color:var(--text)!important}
-    /* ana düğmeler: koyu kırmızı */
-    button.bg-slate-900,a.bg-slate-900,.bg-slate-900:not(aside):not(header){background:var(--red)!important;color:#fff!important}
-    .hover\:bg-slate-700:hover:not(aside *){background:var(--red-h)!important}
-    .bg-blue-700{background:var(--red)!important}.hover\:bg-blue-800:hover{background:var(--red-h)!important}
+    /* ana düğmeler: bal sarısı, mürekkep yazı */
+    button.bg-slate-900,a.bg-slate-900,.bg-slate-900:not(aside):not(header){background:var(--red)!important;color:var(--on-accent)!important;font-weight:600}
+    .hover\:bg-slate-700:hover:not(aside *){background:var(--red-h)!important;color:var(--on-accent)!important}
+    .bg-blue-700{background:var(--red)!important;color:var(--on-accent)!important}.hover\:bg-blue-800:hover{background:var(--red-h)!important}
     .bg-green-700,.bg-green-500{background:#2E9D63!important}.hover\:bg-green-800:hover{background:#25804F!important}
     .bg-red-700,.bg-red-500{background:#C2384A!important}.hover\:bg-red-800:hover{background:#A52E3E!important}
     /* metin */
