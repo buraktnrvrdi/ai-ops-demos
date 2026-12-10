@@ -1,8 +1,9 @@
 {% extends "base.html" %}
-{% block title %}{{ t('Sistem ve demo') }}{% endblock %}
+{% set demo = request.app.state.demo_mode %}
+{% block title %}{{ t('Sistem ve demo') if demo else t('Sistem') }}{% endblock %}
 {% block content %}
-<h1 class="mb-1 text-xl font-semibold">{{ t('Sistem ve demo') }}</h1>
-<p class="mb-6 text-sm text-slate-500">{{ t('Arka planda çalışan servislerin durumu ve demoyu denemek için düğmeler.') }}</p>
+<h1 class="mb-1 text-xl font-semibold">{{ t('Sistem ve demo') if request.app.state.demo_mode else t('Sistem') }}</h1>
+<p class="mb-6 text-sm text-slate-500">{{ t('Arka planda çalışan servislerin durumu ve demoyu denemek için düğmeler.') if request.app.state.demo_mode else t('Arka planda çalışan servislerin durumu, yapay zekâ kullanımı ve sınırlar.') }}</p>
 {% if notice %}<p class="mb-4 rounded bg-blue-50 p-3 text-sm text-blue-800">{{ notice }}</p>{% endif %}
 
 <div class="grid gap-6 lg:grid-cols-2">
@@ -12,7 +13,7 @@
       {% for c in checks %}
       <li class="flex items-start gap-3">
         <span class="mt-0.5 inline-block h-3 w-3 shrink-0 rounded-full {{ 'bg-slate-300' if c.ok is none else ('bg-green-500' if c.ok else 'bg-red-500') }}"></span>
-        <div><div class="font-medium">{{ c.ad }} — {{ t('bu demoda kapalı') if c.ok is none else (t('çalışıyor') if c.ok else t('ulaşılamıyor')) }}</div><div class="text-slate-500">{{ c.detay }}</div></div>
+        <div><div class="font-medium">{{ c.ad }} — {{ (t('bu demoda kapalı') if request.app.state.demo_mode else t('ayarlı değil')) if c.ok is none else (t('çalışıyor') if c.ok else t('ulaşılamıyor')) }}</div><div class="text-slate-500">{{ c.detay }}</div></div>
       </li>
       {% endfor %}
     </ul>
@@ -21,6 +22,7 @@
     {% endif %}
   </section>
 
+  {% if request.app.state.demo_mode %}
   <section id="ornek-akis" class="rounded-lg bg-white p-5 shadow-sm">
     <h2 class="mb-2 font-semibold">{{ t('Tek faturalık demo') }}</h2>
     <p class="mb-3 text-sm text-slate-600">{{ t('Tedarikçi e-postasını açın, ekli faturadaki toplam uyuşmazlığını inceleyin ve yanıt taslağına dönün.') }}</p>
@@ -37,8 +39,9 @@
     <form method="post" action="/sistem/ornek-epostalar" {% if not request.app.state.demo_mode %}onsubmit="return confirm('{{ t('Test gelen kutusu temizlenip 60 örnek e-posta gönderilecek. Devam edilsin mi?') }}')"{% endif %}>
       <button class="rounded bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-700">{{ t('Örnek e-postaları yükle') }}</button>
     </form>
-    <p class="mt-2 text-xs text-slate-500">{% if request.app.state.demo_mode %}{{ t('Örnekler doğrudan işlenir ve zaten yüklü olanlar tekrar eklenmez.') }}{% else %}{{ t('E-postalar yalnızca yerel test sunucusuna (Mailpit) gider.') }}{% endif %} {{ t('Dışarı hiçbir e-posta çıkmaz. Belgeler için Belgeler sayfasından PDF yükleyebilirsiniz.') }}</p>
+    <p class="mt-2 text-xs text-slate-500">{{ t('Örnekler doğrudan işlenir ve zaten yüklü olanlar tekrar eklenmez.') }} {{ t('Dışarı hiçbir e-posta çıkmaz. Belgeler için Belgeler sayfasından PDF yükleyebilirsiniz.') }}</p>
   </section>
+  {% endif %}
 </div>
 
 {% if email_stats and email_stats.llm %}
@@ -64,7 +67,7 @@
 {% endif %}
 
 <section class="mt-6 rounded-lg bg-white p-5 text-sm shadow-sm" id="kullanim-sinirlari">
-  <h2 class="mb-2 font-semibold">{{ t('Kullanım sınırları') }} <span class="font-normal text-slate-500">{{ t('(canlı demo koruması)') }}</span></h2>
+  <h2 class="mb-2 font-semibold">{{ t('Kullanım sınırları') }}{% if request.app.state.demo_mode %} <span class="font-normal text-slate-500">{{ t('(canlı demo koruması)') }}</span>{% endif %}</h2>
   {% if budget %}
   <p class="text-slate-700">{{ t('Günlük yapay zekâ bütçesi ({0}): çağrı', budget.gun) }} <b>{{ budget.cagri }}</b>{% if budget.cagri_siniri %} / {{ budget.cagri_siniri }}{% endif %}
     {{ t('· token') }} <b>{{ budget.token }}</b>{% if budget.token_siniri %} / {{ budget.token_siniri }}{% endif %}
@@ -81,12 +84,8 @@
 </section>
 
 <section class="mt-6 rounded-lg bg-white p-5 text-sm shadow-sm">
-  <h2 class="mb-2 font-semibold">{{ t('Geliştirici araçları') }} <span class="font-normal text-slate-500">{{ t('(günlük kullanımda gerekmez)') }}</span></h2>
+  <h2 class="mb-2 font-semibold">{{ t('Dışa aktarma ve API') }}</h2>
   <ul class="list-disc space-y-1 pl-5 text-slate-700">
-    {% if not request.app.state.demo_mode %}
-    <li><a href="{{ settings.public_mailpit_url }}" target="_blank" rel="noopener" class="text-blue-700 underline">{{ t('Mailpit') }}</a> {{ t('— test e-posta sunucusu; gerçek kullanımda şirketin Outlook/Gmail hesabı olur.') }}</li>
-    <li><a href="{{ settings.public_n8n_url }}" target="_blank" rel="noopener" class="text-blue-700 underline">{{ t('n8n') }}</a> {{ t('— otomasyon akışları; ilk açılışta yerel bir hesap oluşturmanızı ister.') }}</li>
-    {% endif %}
     <li><a href="/docs" target="_blank" rel="noopener" class="text-blue-700 underline">{{ t('Panel API dokümanı') }}</a> · <a href="/export.xlsx" class="text-blue-700 underline">{{ t('Excel çıktısı') }}</a> · <a href="/export.csv" class="text-blue-700 underline">{{ t('CSV çıktısı') }}</a></li>
   </ul>
 </section>

@@ -43,12 +43,19 @@ def _request(method: str, url: str, token: str | None = None, body: Any = None, 
         raise ServiceUnavailable("Servise ulaşılamadı") from exc
 
 
+def with_company(source, payload: dict) -> dict:
+    """Şirket bilgisini (panelin ilk kurulumunda girilen) e-posta ajanına giden isteğe ekler."""
+    company = source() if source else None
+    return {**payload, "company": company} if company else payload
+
+
 class EmailAgentClient:
     """E-posta servisi (email-agent) için küçük istemci."""
 
     def __init__(self, base_url: str, token: str):
         self.base = base_url.rstrip("/")
         self.token = token
+        self.company_source = None  # panel şirket bilgisini buradan verir (bkz. app.py)
 
     def _json(self, method: str, path: str, body: Any = None, **params) -> Any:
         query = urllib.parse.urlencode({k: v for k, v in params.items() if v not in (None, "")})
@@ -68,13 +75,13 @@ class EmailAgentClient:
         return self._json("GET", f"/emails/{email_id}")
 
     def process_email(self, payload: dict) -> dict:
-        return self._json("POST", "/emails/process", payload)
+        return self._json("POST", "/emails/process", with_company(self.company_source, payload))
 
     def link_attachment(self, email_id: int, payload: dict) -> dict:
         return self._json("POST", f"/emails/{email_id}/attachments", payload)
 
     def reanalyze_email(self, email_id: int, payload: dict) -> dict:
-        return self._json("POST", f"/emails/{email_id}/reanalyze", payload)
+        return self._json("POST", f"/emails/{email_id}/reanalyze", with_company(self.company_source, payload))
 
     def add_style_sample(self, payload: dict) -> dict:
         return self._json("POST", "/style/samples", payload)
@@ -101,7 +108,8 @@ class EmailAgentClient:
         return self._json("DELETE", f"/emails/{email_id}")
 
     def digest(self, tarih: str | None = None) -> dict:
-        return self._json("GET", "/digest", tarih=tarih)
+        company = self.company_source() if self.company_source else None
+        return self._json("GET", "/digest", tarih=tarih, sirket=(company or {}).get("name"))
 
 
 def mailpit_info(settings: Settings) -> dict:

@@ -12,7 +12,7 @@
   </form>
 </div>
 {% if error or not d %}
-<p class="rounded bg-amber-50 p-3 text-sm text-amber-800">{{ t('Özet alınamadı: {0}.', error) }} <a href="/sistem" class="underline">{{ t('Sistem ve demo') }}</a> {{ t('sayfasını kontrol edin.') }}</p>
+<p class="rounded bg-amber-50 p-3 text-sm text-amber-800">{{ t('Özet alınamadı: {0}.', error) }} <a href="/sistem" class="underline">{{ t('Sistem') }}</a> {{ t('sayfasını kontrol edin.') }}</p>
 {% else %}
 <iframe title="{{ t('Günlük özet raporu') }}" sandbox srcdoc="{{ d.html }}" class="h-[80vh] w-full rounded-lg border border-slate-200 bg-white shadow-sm"></iframe>
 {% endif %}

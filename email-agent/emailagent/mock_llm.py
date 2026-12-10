@@ -355,6 +355,12 @@ def _style_notes(user: str) -> dict[str, str]:
     return out
 
 
+def _signature_from(system: str) -> str:
+    """Sistem isteminde ``"…" imzasıyla bitir`` biçiminde verilen imza (yoksa örnek şirket imzası)."""
+    m = re.search(r'"([^"\n]+)" imzasıyla bitir', system)
+    return m.group(1).replace(" / ", chr(10)) if m else _IMZA
+
+
 def mock_analyze(system: str, user: str) -> LLMAnalysis:
     sender, subject, attachments, body = _parse(user)
     scores = _scores(subject, body)
@@ -387,6 +393,7 @@ def mock_analyze(system: str, user: str) -> LLMAnalysis:
     draft = "" if top_cat == "spam" else _TASLAK[lang]["belirsiz" if ambiguous else top_cat]
     name = sender if sender and sender != "Bilinmiyor" else ""
     st = _style_notes(user)
+    signature = _signature_from(system)
     if draft and st:
         greet = st.get("hitap")
         if greet and "{" in greet:
@@ -396,12 +403,12 @@ def mock_analyze(system: str, user: str) -> LLMAnalysis:
         draft = f"{greet or ('Merhaba,' if lang == 'tr' else 'Hello,')}\n\n{draft}"
         if st.get("kapanis"):
             draft += f"\n\n{st['kapanis']},"
-        draft += f"\n{(st.get('imza') or _IMZA).replace(' / ', chr(10))}"
+        draft += f"\n{(st.get('imza') or signature).replace(' / ', chr(10))}"
     elif draft:
         if lang == "tr":
-            draft = f"{f'Sayın {name},' if name else 'Merhaba,'}\n\n{draft}\n\nSaygılarımızla,\n{_IMZA}"
+            draft = f"{f'Sayın {name},' if name else 'Merhaba,'}\n\n{draft}\n\nSaygılarımızla,\n{signature}"
         else:
-            draft = f"{f'Dear {name},' if name else 'Hello,'}\n\n{draft}\n\nKind regards,\n{_IMZA}"
+            draft = f"{f'Dear {name},' if name else 'Hello,'}\n\n{draft}\n\nKind regards,\n{signature}"
 
     desc = _OZET["tr"][top_cat]  # özet her zaman Türkçe (iç ekip için)
     who = name or "Gönderen"

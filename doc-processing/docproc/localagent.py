@@ -14,12 +14,15 @@ from emailagent.schemas import AttachmentResult, ProcessRequest, StyleSampleIn, 
 from emailagent.settings import EmailSettings
 from shared.llm import LLMClient, get_llm
 
+from .integrations import with_company
+
 
 class InProcessEmailAgent:
     def __init__(self, settings: EmailSettings | None = None, llm: LLMClient | None = None):
         self._settings = settings or EmailSettings.from_env()
         self._llm = llm or get_llm("mock")
         _, self._sessions = make_session_factory(self._settings.database_url)
+        self.company_source = None
 
     def health(self) -> dict:
         return {"status": "ok", "llm_provider": self._llm.name}
@@ -27,7 +30,10 @@ class InProcessEmailAgent:
     def process_email(self, payload: dict) -> dict:
         with self._sessions() as session:
             result = email_service.process_email(
-                session, ProcessRequest(**payload), self._llm, self._settings.draft_dir
+                session,
+                ProcessRequest(**with_company(self.company_source, payload)),
+                self._llm,
+                self._settings.draft_dir,
             )
         return result.model_dump()
 

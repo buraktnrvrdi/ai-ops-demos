@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Kurulum') if first_run else t('Şirket bilgileri') }}{% endblock %}
+{% block content %}
+<div class="mx-auto {{ 'max-w-xl' if first_run else 'max-w-2xl' }}">
+{% if first_run %}
+<h1 class="mb-1 mt-4 text-2xl font-semibold">{{ t('Hoş geldiniz') }}</h1>
+<p class="mb-6 text-sm text-slate-600">{{ t('Birkaç bilgiyle başlayalım: şirketinizi tanıtın ve yönetici hesabınızı oluşturun. Yapay zekâ, yanıt taslaklarını bu bilgilere göre hazırlar.') }}</p>
+{% else %}
+<h1 class="mb-1 text-xl font-semibold">{{ t('Şirket bilgileri') }}</h1>
+<p class="mb-4 text-sm text-slate-500">{{ t('Panelde görünen ad ve yapay zekânın yanıt taslaklarında kullandığı şirket bilgileri.') }}</p>
+{% if ilk %}<p class="mb-4 rounded bg-blue-50 p-3 text-sm text-blue-800">{{ t('Devam etmeden önce şirket bilgilerinizi girin.') }}</p>{% endif %}
+{% if notice %}<p class="mb-4 rounded bg-green-50 p-3 text-sm text-green-800">{{ notice }}</p>{% endif %}
+{% endif %}
+{% if error %}<p class="mb-4 rounded bg-red-50 p-3 text-sm text-red-700">{{ error }}</p>{% endif %}
+
+<form method="post" action="{{ '/kurulum' if first_run else '/sirket' }}" class="space-y-6">
+  <section class="space-y-3 rounded-lg bg-white p-5 shadow-sm">
+    <h2 class="font-semibold">{{ t('Şirket') }}</h2>
+    <label class="block text-sm"><span class="font-medium">{{ t('Şirket adı') }}</span>
+      <input name="sirket" value="{{ v.sirket or '' }}" required maxlength="120" autofocus class="mt-1 w-full rounded border border-slate-300 px-3 py-2"></label>
+    <label class="block text-sm"><span class="font-medium">{{ t('Ne iş yapıyorsunuz?') }}</span> <span class="text-slate-500">{{ t('(isteğe bağlı)') }}</span>
+      <textarea name="faaliyet" rows="3" maxlength="600" placeholder="{{ t('Örn: Gıda ürünleri ithalatı ve toptan satışı. Müşterilerimiz market zincirleri ve restoranlar.') }}" class="mt-1 w-full rounded border border-slate-300 px-3 py-2">{{ v.faaliyet or '' }}</textarea></label>
+    <p class="text-xs text-slate-500">{{ t('Bu açıklama yapay zekâya şirketinizi tanıtır: e-postaları sizin işinize göre sınıflar, yanıtları şirket adınızla yazar. Kısa ve net olsun; gizli bilgi yazmayın.') }}</p>
+  </section>
+
+  <section class="space-y-3 rounded-lg bg-white p-5 shadow-sm">
+    <h2 class="font-semibold">{{ t('Yanıt imzası') }}</h2>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <label class="block text-sm"><span class="font-medium">{{ t('Ad soyad') }}</span>
+        <input name="ad_soyad" value="{{ v.ad_soyad or '' }}" {{ 'required' if first_run }} maxlength="80" autocomplete="name" class="mt-1 w-full rounded border border-slate-300 px-3 py-2"></label>
+      <label class="block text-sm"><span class="font-medium">{{ t('Ünvan') }}</span> <span class="text-slate-500">{{ t('(isteğe bağlı)') }}</span>
+        <input name="unvan" value="{{ v.unvan or '' }}" maxlength="80" placeholder="{{ t('Örn: Satın Alma Müdürü') }}" class="mt-1 w-full rounded border border-slate-300 px-3 py-2"></label>
+    </div>
+    <label class="block text-sm"><span class="font-medium">{{ t('Şirket e-posta adresi') }}</span> <span class="text-slate-500">{{ t('(isteğe bağlı)') }}</span>
+      <input type="email" name="eposta" value="{{ v.eposta or '' }}" maxlength="200" placeholder="satis@sirketiniz.com" class="mt-1 w-full rounded border border-slate-300 px-3 py-2"></label>
+    <p class="text-xs text-slate-500">{{ t('Taslak yanıtlar bu ad ve ünvanla imzalanır. Gönderilmiş e-postalarınızdan öğrenilen yazım üslubu varsa o önceliklidir. Sistem hiçbir e-posta göndermez.') }}</p>
+  </section>
+
+  {% if first_run %}
+  <section class="space-y-3 rounded-lg bg-white p-5 shadow-sm">
+    <h2 class="font-semibold">{{ t('Yönetici hesabı') }}</h2>
+    <label class="block text-sm"><span class="font-medium">{{ t('Kullanıcı adı') }}</span> <span class="text-slate-500">{{ t('(boş bırakırsanız adınızdan oluşturulur)') }}</span>
+      <input name="kullanici" value="{{ v.kullanici or '' }}" maxlength="40" autocomplete="username" placeholder="ad.soyad" class="mt-1 w-full rounded border border-slate-300 px-3 py-2"></label>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <label class="block text-sm"><span class="font-medium">{{ t('Şifre') }}</span>
+        <input type="password" name="sifre" required autocomplete="new-password" minlength="{{ min_password }}" class="mt-1 w-full rounded border border-slate-300 px-3 py-2"></label>
+      <label class="block text-sm"><span class="font-medium">{{ t('Şifre (tekrar)') }}</span>
+        <input type="password" name="sifre2" required autocomplete="new-password" minlength="{{ min_password }}" class="mt-1 w-full rounded border border-slate-300 px-3 py-2"></label>
+    </div>
+    <p class="text-xs text-slate-500">{{ t('Şifre en az {0} karakter olmalı.', min_password) }}</p>
+    {% if key_needed %}
+    <label class="block text-sm"><span class="font-medium">{{ t('Kurulum anahtarı') }}</span>
+      <input type="password" name="anahtar" required autocomplete="off" class="mt-1 w-full rounded border border-slate-300 px-3 py-2"></label>
+    <p class="text-xs text-slate-500">{{ t('Sunucuya başkası ilk ulaşıp kurulumu yapmasın diye gerekir. Anahtar, sunucudaki .env dosyasında API_TOKEN satırının değeridir.') }}</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <button class="rounded bg-slate-900 px-5 py-2 text-white hover:bg-slate-700">{{ t('Kurulumu tamamla') if first_run else t('Kaydet') }}</button>
+</form>
+</div>
+{% endblock %}

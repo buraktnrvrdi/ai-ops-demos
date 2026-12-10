@@ -164,6 +164,7 @@ def test_only_admins_can_open_or_change_it_in_users_mode(tmp_path):
         TOKEN,
         auth_mode="users",
         admin_password="Sifre-12345",
+        company_name="Test A.Ş.",
     )
     es = EmailSettings(
         api_token=TOKEN, database_url=f"sqlite:///{tmp_path / 'e.db'}", draft_dir=tmp_path / "t"

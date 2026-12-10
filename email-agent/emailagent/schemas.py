@@ -17,6 +17,21 @@ Language = Literal["tr", "en"]
 CATEGORIES: tuple[str, ...] = Category.__args__  # type: ignore[attr-defined]
 
 
+class CompanyInfo(BaseModel):
+    """Şirket bilgisi (ilk kurulumda girilir): yapay zekâ şirketi tanır, yanıtı şirket adıyla imzalar."""
+
+    name: str = Field(default="", max_length=120)
+    about: str = Field(default="", max_length=600)  # ne iş yapıyoruz
+    sender_name: str = Field(default="", max_length=80)  # imzadaki kişi
+    sender_title: str = Field(default="", max_length=80)
+    sender_email: str = Field(default="", max_length=200)
+
+    @property
+    def signature(self) -> str:
+        parts = [p for p in (self.sender_name, self.sender_title, self.name) if p]
+        return " / ".join(parts)
+
+
 class AnalyzeRequest(BaseModel):
     subject: str = Field(max_length=500)
     body: str = Field(max_length=20_000)  # düz metin (text/plain)
@@ -28,6 +43,7 @@ class AnalyzeRequest(BaseModel):
     message_id: str | None = Field(default=None, max_length=300)
     attachments: list[str] = Field(default_factory=list, max_length=20)  # yalnızca dosya adları
     account: str | None = Field(default=None, max_length=300)  # yanıtı yazacak hesap (üslup profili için)
+    company: CompanyInfo | None = None  # yoksa örnek (demo) şirket metni kullanılır
 
 
 class Entities(BaseModel):

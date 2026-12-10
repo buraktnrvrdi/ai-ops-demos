@@ -51,7 +51,7 @@ def create_app(
         raise RuntimeError("API_TOKEN tanımlı olmalı (bkz. .env.example).")
     llm_client = llm or get_llm()
     _, SessionLocal = make_session_factory(settings.database_url)
-    app = FastAPI(title="Marmara Gıda — E-posta Analiz Servisi", version="0.5.0")
+    app = FastAPI(title="E-posta Analiz Servisi", version="0.5.0")
     # n8n doğru token ile çağırdığı için hatalı-token korumasından etkilenmez; hız sınırı varsayılan kapalı.
     install_http_limits(
         app,
@@ -216,13 +216,13 @@ def create_app(
         return service.stats(session)
 
     @app.get("/digest", dependencies=[Depends(auth)])
-    def digest(tarih: str | None = None, session: Session = Depends(get_session)):
+    def digest(tarih: str | None = None, sirket: str = "", session: Session = Depends(get_session)):
         """Günlük özet: JSON + aynı içeriğin HTML hâli (n8n bunu dosyaya ve Mailpit'e yazar)."""
         d = service.build_digest(session, parse_day(tarih))
-        return d | {"html": service.render_digest_html(d)}
+        return d | {"html": service.render_digest_html(d, sirket[:120])}
 
     @app.get("/digest.html", response_class=HTMLResponse, dependencies=[Depends(auth)])
-    def digest_html(tarih: str | None = None, session: Session = Depends(get_session)):
-        return service.render_digest_html(service.build_digest(session, parse_day(tarih)))
+    def digest_html(tarih: str | None = None, sirket: str = "", session: Session = Depends(get_session)):
+        return service.render_digest_html(service.build_digest(session, parse_day(tarih)), sirket[:120])
 
     return app
