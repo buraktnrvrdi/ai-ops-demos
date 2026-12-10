@@ -9,17 +9,22 @@ Roller: ``admin`` (her şey + kullanıcı yönetimi + silme), ``reviewer`` (yük
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
+import json
 import os
 import re
 import secrets
+import struct
+import time
 from datetime import UTC, datetime, timedelta
+from urllib.parse import quote
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .db import PasswordReset, User, UserSession
+from .db import LoginEvent, PasswordReset, User, UserSession
 
 ROLES = ("admin", "reviewer", "viewer")
 ROLE_LABELS = {
@@ -120,6 +125,131 @@ def ensure_admin(session: Session, username: str, password: str | None) -> tuple
 
 
 RESET_HOURS = 24
+
+# -- iki adımlı doğrulama (TOTP, RFC 6238: SHA-1, 6 hane, 30 sn; Google Authenticator ile uyumlu) --
+TOTP_STEP = 30
+TOTP_WINDOW = 1  # saat farkı payı: bir önceki/sonraki 30 sn'lik kod da kabul edilir
+RECOVERY_CODES = 10
+MFA_PENDING_SECONDS = 300
+
+
+def new_totp_secret() -> str:
+    return base64.b32encode(secrets.token_bytes(20)).decode().rstrip("=")
+
+
+def totp_code(secret: str, step: int) -> str:
+    key = base64.b32decode(secret + "=" * (-len(secret) % 8))
+    digest = hmac.new(key, struct.pack(">Q", step), "sha1").digest()
+    offset = digest[-1] & 0x0F
+    value = struct.unpack(">I", digest[offset : offset + 4])[0] & 0x7FFFFFFF
+    return f"{value % 10**6:06d}"
+
+
+def totp_uri(secret: str, account: str, issuer: str) -> str:
+    label = quote(f"{issuer}:{account}")
+    return f"otpauth://totp/{label}?secret={secret}&issuer={quote(issuer)}&algorithm=SHA1&digits=6&period=30"
+
+
+def match_totp(secret: str, code: str, after_step: int = 0, now: float | None = None) -> int | None:
+    """Kod geçerliyse eşleşen adımı döndürür; ``after_step`` ve öncesi (yeniden kullanım) reddedilir."""
+    code = "".join(ch for ch in (code or "") if ch.isdigit())
+    if len(code) != 6:
+        return None
+    current = int((time.time() if now is None else now) // TOTP_STEP)
+    found = None
+    for step in range(current - TOTP_WINDOW, current + TOTP_WINDOW + 1):
+        if hmac.compare_digest(totp_code(secret, step), code) and step > after_step:
+            found = step
+    return found
+
+
+def _recovery_hash(code: str) -> str:
+    return hashlib.sha256("".join(ch for ch in code.lower() if ch.isalnum()).encode()).hexdigest()
+
+
+def new_recovery_codes() -> list[str]:
+    return [
+        f"{secrets.token_hex(2)}-{secrets.token_hex(2)}-{secrets.token_hex(2)}" for _ in range(RECOVERY_CODES)
+    ]
+
+
+def begin_totp(session: Session, user: User) -> str:
+    """Yeni bir gizli anahtar üretir (henüz etkin değil; kullanıcı ilk kodu doğrulayınca açılır)."""
+    user.totp_secret = new_totp_secret()
+    user.totp_enabled = False
+    session.commit()
+    return user.totp_secret
+
+
+def enable_totp(session: Session, user: User, code: str) -> list[str]:
+    """İlk kodu doğrular, doğrulamayı açar ve **bir kez gösterilecek** kurtarma kodlarını döndürür."""
+    step = match_totp(user.totp_secret, code) if user.totp_secret else None
+    if step is None:
+        raise AccountError("Kod hatalı. Uygulamadaki güncel 6 haneli kodu yazın.")
+    codes = new_recovery_codes()
+    user.totp_enabled, user.totp_last_step = True, step
+    user.recovery_json = json.dumps([_recovery_hash(c) for c in codes])
+    session.commit()
+    return codes
+
+
+def disable_totp(session: Session, user: User) -> None:
+    user.totp_secret, user.totp_enabled, user.totp_last_step, user.recovery_json = None, False, 0, "[]"
+    session.commit()
+
+
+def check_second_factor(session: Session, user: User, code: str) -> str | None:
+    """Kod geçerliyse hangisi olduğunu ("kod" | "kurtarma"), değilse ``None`` döndürür."""
+    if not (user.totp_enabled and user.totp_secret):
+        return None
+    step = match_totp(user.totp_secret, code, user.totp_last_step)
+    if step is not None:
+        user.totp_last_step = step
+        session.commit()
+        return "kod"
+    hashes = json.loads(user.recovery_json or "[]")
+    digest = _recovery_hash(code or "")
+    if digest in hashes:
+        hashes.remove(digest)  # kurtarma kodu tek kullanımlıktır
+        user.recovery_json = json.dumps(hashes)
+        session.commit()
+        return "kurtarma"
+    return None
+
+
+def recovery_left(user: User) -> int:
+    return len(json.loads(user.recovery_json or "[]"))
+
+
+def pending_token(user: User, now: float | None = None) -> str:
+    """Şifre doğrulandı, ikinci adım bekleniyor: 5 dk geçerli, kullanıcıya bağlı, imzalı (DB'siz) belirteç.
+
+    İmza anahtarı kullanıcının şifre özetidir: şifre değişince eski belirteçler ölür."""
+    exp = int(time.time() if now is None else now) + MFA_PENDING_SECONDS
+    msg = f"{user.id}.{exp}"
+    return f"{msg}.{hmac.new(user.password_hash.encode(), msg.encode(), 'sha256').hexdigest()}"
+
+
+def user_from_pending(session: Session, token: str | None, now: float | None = None) -> User | None:
+    try:
+        uid, exp, sig = (token or "").split(".")
+        user = session.get(User, int(uid))
+        if user is None or not user.active or int(exp) < (time.time() if now is None else now):
+            return None
+        good = hmac.new(user.password_hash.encode(), f"{uid}.{exp}".encode(), "sha256").hexdigest()
+        return user if hmac.compare_digest(good, sig) else None
+    except ValueError:
+        return None
+
+
+def record_login(session: Session, username: str, ip: str, ok: bool, detail: str = "") -> None:
+    session.add(LoginEvent(username=(username or "")[:80].lower(), ip=ip[:60], ok=ok, detail=detail[:60]))
+    session.commit()
+
+
+def recent_logins(session: Session, username: str, limit: int = 15) -> list[LoginEvent]:
+    stmt = select(LoginEvent).where(LoginEvent.username == username.lower()).order_by(LoginEvent.id.desc())
+    return list(session.scalars(stmt.limit(limit)))
 
 
 def create_reset(session: Session, user: User, hours: int = RESET_HOURS) -> str:

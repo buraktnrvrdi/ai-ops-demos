@@ -8,6 +8,7 @@ from urllib.parse import urlencode
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import accounts, service
@@ -99,13 +100,88 @@ def add_admin_routes(
         session.commit()
         return _go("/yonetim/kullanicilar", notice=f"{user.username}: {detail}.")
 
+    def _account_ctx(request: Request, session: Session, actor: str, notice: str | None, **extra) -> dict:
+        issuer = request.app.state.company_name or "Operasyon Paneli"
+        user = session.scalar(select(User).where(User.username == actor))
+        mfa = None
+        if user is not None:
+            secret = None if user.totp_enabled else user.totp_secret
+            mfa = {
+                "enabled": user.totp_enabled,
+                "recovery_left": accounts.recovery_left(user),
+                "secret": " ".join(secret[i : i + 4] for i in range(0, len(secret), 4)) if secret else None,
+                "uri": accounts.totp_uri(secret, user.username, issuer) if secret else None,
+            }
+        logins = accounts.recent_logins(session, actor) if user is not None else []
+        return {
+            "page": "hesabim", "notice": notice, "min_password": accounts.MIN_PASSWORD,
+            "mfa": mfa, "logins": logins, "codes": None, **extra,
+        }  # fmt: skip
+
     @app.get("/hesabim")
-    def account_page(request: Request, notice: str | None = None, _: str = Depends(ui_auth)):
+    def account_page(
+        request: Request,
+        notice: str | None = None,
+        actor: str = Depends(ui_auth),
+        session: Session = Depends(get_session),
+    ):
+        return templates.TemplateResponse(
+            request, "account.html", _account_ctx(request, session, actor, notice)
+        )
+
+    def _me(session: Session, actor: str) -> User | None:
+        return session.scalar(select(User).where(User.username == actor))
+
+    @app.post("/hesabim/2fa/baslat")
+    def mfa_begin(actor: str = Depends(ui_auth), session: Session = Depends(get_session)):
+        user = _me(session, actor)
+        if user is None:
+            return _go("/hesabim", notice="Bu kurulumda hesap yok.")
+        if not user.totp_enabled:
+            accounts.begin_totp(session, user)
+        return _go("/hesabim")
+
+    @app.post("/hesabim/2fa/ac")
+    def mfa_enable(
+        request: Request,
+        kod: str = Form(""),
+        actor: str = Depends(ui_auth),
+        session: Session = Depends(get_session),
+    ):
+        user = _me(session, actor)
+        if user is None or not user.totp_secret or user.totp_enabled:
+            return _go("/hesabim")
+        try:
+            codes = accounts.enable_totp(session, user, kod)
+        except accounts.AccountError as exc:
+            return _go("/hesabim", notice=str(exc))
+        service.audit(session, actor, "mfa_enabled", None, user.username)
+        session.commit()
         return templates.TemplateResponse(
             request,
             "account.html",
-            {"page": "hesabim", "notice": notice, "min_password": accounts.MIN_PASSWORD},
-        )
+            _account_ctx(request, session, actor, "İki adımlı doğrulama açıldı.", codes=codes),
+        )  # kurtarma kodları yalnızca burada, bir kez gösterilir
+
+    @app.post("/hesabim/2fa/kapat")
+    def mfa_disable(
+        password: str = Form(""),
+        kod: str = Form(""),
+        actor: str = Depends(ui_auth),
+        session: Session = Depends(get_session),
+    ):
+        user = _me(session, actor)
+        if user is None or not user.totp_enabled:
+            return _go("/hesabim")
+        if (
+            accounts.authenticate(session, actor, password) is None
+            or accounts.check_second_factor(session, user, kod) is None
+        ):
+            return _go("/hesabim", notice="Şifre ya da kod hatalı; doğrulama kapatılmadı.")
+        accounts.disable_totp(session, user)
+        service.audit(session, actor, "mfa_disabled", None, user.username)
+        session.commit()
+        return _go("/hesabim", notice="İki adımlı doğrulama kapatıldı.")
 
     @app.post("/hesabim/sifre")
     def change_password(

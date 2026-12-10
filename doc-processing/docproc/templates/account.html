@@ -11,4 +11,48 @@
   <button class="rounded bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-700">{{ t('Değiştir') }}</button>
   <p class="text-xs text-slate-500">{{ t('Değiştirince tüm oturumlarınız kapanır, yeniden giriş yaparsınız.') }}</p>
 </form>
+{% if codes %}
+<section class="mt-6 max-w-lg rounded-lg bg-white p-5 text-sm shadow-sm">
+  <h2 class="font-semibold">{{ t('Kurtarma kodlarınız') }}</h2>
+  <p class="mb-3 mt-1 text-amber-800">{{ t('Bunları şimdi güvenli bir yere kaydedin; bir daha gösterilmez. Telefonunuza erişemezseniz her kod bir kez giriş yaptırır.') }}</p>
+  <ul class="grid grid-cols-2 gap-2 font-mono text-base">{% for c in codes %}<li><code>{{ c }}</code></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% if mfa %}
+<section class="mt-6 max-w-lg rounded-lg bg-white p-5 text-sm shadow-sm">
+  <h2 class="font-semibold">{{ t('İki adımlı doğrulama') }}
+    {% if mfa.enabled %}<span class="ml-2 text-green-700">{{ t('Açık') }}</span>{% else %}<span class="ml-2 text-slate-500">{{ t('Kapalı') }}</span>{% endif %}</h2>
+  {% if mfa.enabled %}
+  <p class="mb-3 mt-1 text-slate-500">{{ t('Girişte şifrenin yanında telefonunuzdaki 6 haneli kod istenir. Kalan kurtarma kodu: {0}', mfa.recovery_left) }}</p>
+  <form method="post" action="/hesabim/2fa/kapat" class="space-y-2">
+    <input type="password" name="password" placeholder="{{ t('Şifreniz') }}" required autocomplete="current-password" class="w-full rounded border border-slate-300 px-3 py-2">
+    <input name="kod" placeholder="{{ t('Doğrulama ya da kurtarma kodu') }}" required autocomplete="one-time-code" class="w-full rounded border border-slate-300 px-3 py-2">
+    <button class="rounded border border-slate-300 px-4 py-2 text-red-700">{{ t('Doğrulamayı kapat') }}</button>
+  </form>
+  {% elif mfa.secret %}
+  <ol class="mb-3 mt-2 list-decimal space-y-1 pl-5 text-slate-600">
+    <li>{{ t('Telefonunuza bir doğrulama uygulaması kurun (Google Authenticator, Microsoft Authenticator, Authy…).') }}</li>
+    <li>{{ t('Uygulamada «anahtar girerek ekle» deyip şu anahtarı yazın:') }} <code class="select-all rounded bg-slate-100 px-1 text-base tracking-wider">{{ mfa.secret }}</code> <span class="text-xs">({{ t('Telefondan açıyorsanız') }} <a href="{{ mfa.uri }}" class="underline">{{ t('bu bağlantıya dokunun') }}</a>)</span></li>
+    <li>{{ t('Uygulamanın gösterdiği 6 haneli kodu aşağıya yazın.') }}</li>
+  </ol>
+  <form method="post" action="/hesabim/2fa/ac" class="flex gap-2">
+    <input name="kod" inputmode="numeric" placeholder="123456" required autocomplete="one-time-code" class="w-40 rounded border border-slate-300 px-3 py-2 text-center tracking-widest">
+    <button class="rounded bg-slate-900 px-4 py-2 text-white hover:bg-slate-700">{{ t('Doğrula ve aç') }}</button>
+  </form>
+  {% else %}
+  <p class="mb-3 mt-1 text-slate-500">{{ t('Şifreniz ele geçirilse bile hesabınıza girilemesin: girişte telefonunuzdaki 6 haneli kod da istenir. Önerilir.') }}</p>
+  <form method="post" action="/hesabim/2fa/baslat"><button class="rounded bg-slate-900 px-4 py-2 text-white hover:bg-slate-700">{{ t('Etkinleştir') }}</button></form>
+  {% endif %}
+</section>
+{% endif %}
+{% if logins %}
+<section class="mt-6 max-w-lg rounded-lg bg-white p-5 text-sm shadow-sm">
+  <h2 class="mb-2 font-semibold">{{ t('Son giriş denemeleri') }}</h2>
+  <ul class="space-y-1">
+    {% for l in logins %}
+    <li class="flex justify-between gap-3"><span>{% if l.ok %}<span class="text-green-700">{{ t('Başarılı') }}</span>{% else %}<span class="text-red-700">{{ t('Başarısız') }}</span>{% endif %}{% if l.detail %} · {{ l.detail }}{% endif %}</span><span class="text-slate-500">{{ l.at.strftime('%d.%m.%Y %H:%M') }} · {{ l.ip }}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
 {% endblock %}

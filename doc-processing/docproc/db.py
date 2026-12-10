@@ -119,6 +119,24 @@ class User(Base):
     active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # İki adımlı doğrulama (TOTP, RFC 6238). Etkinleştirilene kadar ``totp_enabled`` yanlıştır.
+    totp_secret: Mapped[str | None]
+    totp_enabled: Mapped[bool] = mapped_column(default=False)
+    totp_last_step: Mapped[int] = mapped_column(default=0)  # aynı kodun ikinci kez kullanılmasını önler
+    recovery_json: Mapped[str] = mapped_column(Text, default="[]")  # kurtarma kodlarının yalnızca özetleri
+
+
+class LoginEvent(Base):
+    """Giriş denemesi kaydı (başarılı/başarısız). Şifre ve kod hiçbir zaman saklanmaz."""
+
+    __tablename__ = "login_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    username: Mapped[str] = mapped_column(index=True)
+    ip: Mapped[str]
+    ok: Mapped[bool]
+    detail: Mapped[str] = mapped_column(default="")  # ör. "şifre", "doğrulama kodu", "kurtarma kodu"
 
 
 class CompanyProfile(Base):
@@ -227,7 +245,15 @@ class MailboxState(Base):
 
 
 # Sonradan eklenen sütunlar: eski veritabanlarına açılışta eklenir (create_all var olan tabloyu değiştirmez).
-_ADDED_COLUMNS = {"documents": {"company_id": "INTEGER", "learn_key": "VARCHAR"}}
+_ADDED_COLUMNS = {
+    "documents": {"company_id": "INTEGER", "learn_key": "VARCHAR"},
+    "users": {
+        "totp_secret": "VARCHAR",
+        "totp_enabled": "BOOLEAN NOT NULL DEFAULT FALSE",
+        "totp_last_step": "INTEGER NOT NULL DEFAULT 0",
+        "recovery_json": "TEXT NOT NULL DEFAULT '[]'",
+    },
+}
 
 
 def _add_missing_columns(engine: Engine) -> None:

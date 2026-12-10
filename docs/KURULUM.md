@@ -42,6 +42,10 @@ Leave `ADMIN_PASSWORD` and `COMPANY_NAME` empty. You never create the customer's
 4. **Forgotten password:** run `make prod-sifre-sifirla` on the server. It prints a single-use link (valid 24 h) that you send to the
    customer; they choose a new password and all old sessions are closed. A new link replaces the previous one.
 
+**Two-step verification:** each user can turn it on under *Settings → My account and security* (authenticator app + 10 one-time
+recovery codes; every sign-in attempt is listed there). If a customer loses the phone **and** the recovery codes, run
+`make prod-2fa-kapat` on the server: it turns verification off (the password is untouched) and the customer can turn it on again.
+
 The **Users** menu (admin / reviewer / viewer) is hidden for single-user installs; set `TEAM_ENABLED=1` to show it.
 
 ## What is protected
