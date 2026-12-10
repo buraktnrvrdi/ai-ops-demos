@@ -270,6 +270,45 @@ def add_feature_routes(
             "/uslup", error=err, notice=None if err else f"{(res or {}).get('deleted', 0)} örnek silindi."
         )
 
+    # ---- bilgi tabanı: şirketin politikaları (taslaklar fiyat/süre/koşulu yalnızca buradan alır) ------------
+    @app.get("/bilgi-tabani")
+    def knowledge_page(
+        request: Request,
+        duzenle: int | None = None,
+        notice: str | None = None,
+        error: str | None = None,
+        _: str = Depends(ui_admin),
+    ):
+        items, err = _style_call("knowledge_list")
+        items = items or []
+        editing = next((i for i in items if i["id"] == duzenle), None)
+        return templates.TemplateResponse(
+            request,
+            "bilgi_tabani.html",
+            {"page": "bilgi", "items": items, "editing": editing, "notice": notice, "error": error or err},
+        )
+
+    @app.post("/bilgi-tabani")
+    def knowledge_save(
+        baslik: str = Form(""),
+        metin: str = Form(""),
+        madde: str = Form(""),
+        _: str = Depends(ui_admin),
+    ):
+        payload = {"title": baslik.strip(), "body": metin.strip()}
+        if len(payload["title"]) < 2 or len(payload["body"]) < 5:
+            return _go("/bilgi-tabani", error="Başlık ve metin boş olamaz.")
+        if madde.isdigit():
+            _res, err = _style_call("knowledge_update", int(madde), payload)
+        else:
+            _res, err = _style_call("knowledge_add", payload)
+        return _go("/bilgi-tabani", error=err, notice=None if err else "Madde kaydedildi.")
+
+    @app.post("/bilgi-tabani/{item_id}/sil")
+    def knowledge_remove(item_id: int, _: str = Depends(ui_admin)):
+        _res, err = _style_call("knowledge_delete", item_id)
+        return _go("/bilgi-tabani", error=err, notice=None if err else "Madde silindi.")
+
     # ---- entegrasyonlar: durum, deneme gönderimi, yeniden deneme ---------------------------------------
     def _watch_info() -> dict | None:
         if not settings.watch_dir:

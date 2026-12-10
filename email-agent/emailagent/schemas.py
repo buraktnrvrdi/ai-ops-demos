@@ -125,6 +125,13 @@ class StyleSampleIn(BaseModel):
     sent_at: str | None = None
 
 
+class KnowledgeIn(BaseModel):
+    """Bilgi tabanı maddesi: kısa başlık + serbest metin (ör. 'Ödeme vadesi' / '60 gün ...')."""
+
+    title: str = Field(min_length=2, max_length=120)
+    body: str = Field(min_length=5, max_length=4000)
+
+
 class StyleSettingsIn(BaseModel):
     """Üslup ayarı. Dolu alan öğrenilenin yerine her zaman kullanılır; boş = öğrenileni kullan."""
 

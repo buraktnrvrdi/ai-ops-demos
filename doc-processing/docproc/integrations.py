@@ -98,6 +98,18 @@ class EmailAgentClient:
             timeout=AI_TIMEOUT,
         )
 
+    def knowledge_list(self) -> list[dict]:
+        return self._json("GET", "/knowledge")
+
+    def knowledge_add(self, payload: dict) -> dict:
+        return self._json("POST", "/knowledge", payload)
+
+    def knowledge_update(self, item_id: int, payload: dict) -> dict:
+        return self._json("PUT", f"/knowledge/{item_id}", payload)
+
+    def knowledge_delete(self, item_id: int) -> dict:
+        return self._json("DELETE", f"/knowledge/{item_id}")
+
     def add_style_sample(self, payload: dict) -> dict:
         return self._json("POST", "/style/samples", payload)
 

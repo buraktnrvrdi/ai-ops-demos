@@ -97,6 +97,17 @@ class StyleSetting(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class KnowledgeItem(Base):
+    """Şirketin bilgi tabanı maddesi (politika, koşul, SSS); taslaklar fiyat/süre/koşulu buradan alır."""
+
+    __tablename__ = "knowledge_items"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str]
+    body: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class Draft(Base):
     """Yanıt taslağı. Sistem bunu asla göndermez; yalnızca kaydeder."""
 

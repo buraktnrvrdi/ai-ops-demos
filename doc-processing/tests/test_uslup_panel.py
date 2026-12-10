@@ -200,3 +200,61 @@ def test_draft_approval_flow_teaches_through_the_panel_page(stack):
         email_service.set_draft_status(session, email, "onaylandi")
     html = c.get("/uslup").text
     assert "1 örnek (1 taslak düzeltmesinden)" in html and "Sayın Ali Bey," in html
+
+
+# -- bilgi tabanı sayfası ---------------------------------------------------------------------------
+def test_knowledge_page_add_edit_delete(stack):
+    c, agent, *_ = stack
+    page = c.get("/bilgi-tabani").text
+    assert "Bilgi tabanı" in page and "Henüz madde yok" in page and "[ONAY GEREKLİ]" in page
+    r = c.post(
+        "/bilgi-tabani",
+        data={"baslik": "Ödeme vadesi", "metin": "Vade fatura tarihinden itibaren 30 gündür."},
+    )
+    assert r.status_code == 303 and "kaydedildi" in r.headers["location"].replace("%20", " ")
+    (item,) = agent.knowledge_list()
+    html = c.get("/bilgi-tabani").text
+    assert "Ödeme vadesi" in html and "30 gündür" in html and "Henüz madde yok" not in html
+    assert f"duzenle={item['id']}" in html
+    edit = c.get(f"/bilgi-tabani?duzenle={item['id']}").text
+    assert "Maddeyi düzenle" in edit and 'value="Ödeme vadesi"' in edit
+    c.post(
+        "/bilgi-tabani",
+        data={
+            "madde": str(item["id"]),
+            "baslik": "Ödeme vadesi",
+            "metin": "Vade 45 gündür, gecikmede faiz işler.",
+        },
+    )
+    assert [i["body"] for i in agent.knowledge_list()] == ["Vade 45 gündür, gecikmede faiz işler."]
+    assert c.post("/bilgi-tabani", data={"baslik": "", "metin": ""}).status_code == 303
+    assert len(agent.knowledge_list()) == 1  # boş madde kaydedilmez
+    r = c.post(f"/bilgi-tabani/{item['id']}/sil")
+    assert r.status_code == 303 and agent.knowledge_list() == []
+
+
+def test_knowledge_page_is_admin_only_in_users_mode_and_english(tmp_path):
+    s = Settings(
+        f"sqlite:///{tmp_path / 'u.db'}", tmp_path / "up", TOKEN,
+        auth_mode="users", admin_password="Sifre-12345-abc", company_name="Test A.Ş.", team_enabled=True,
+    )  # fmt: skip
+    es = EmailSettings(
+        api_token=TOKEN, database_url=f"sqlite:///{tmp_path / 'e.db'}", draft_dir=tmp_path / "t"
+    )
+    app = create_app(s, llm=get_llm("mock"), email_client=Agent(es, get_llm("mock")))
+    with make_session_factory(s.database_url)[1]() as session:
+        accounts.create_user(session, "inceleyici", "Inceleyici-12345", "reviewer")
+    rev = TestClient(app, follow_redirects=False)
+    rev.post("/login", data={"username": "inceleyici", "password": "Inceleyici-12345"})
+    assert rev.get("/bilgi-tabani").status_code == 403
+    assert (
+        rev.post("/bilgi-tabani", data={"baslik": "Vade", "metin": "30 gün vade uygulanır."}).status_code
+        == 403
+    )
+    assert rev.post("/bilgi-tabani/1/sil").status_code == 403
+    admin = TestClient(app, follow_redirects=False)
+    admin.post("/login", data={"username": "yonetici", "password": "Sifre-12345-abc"})
+    assert admin.get("/bilgi-tabani").status_code == 200 and "/bilgi-tabani" in admin.get("/").text
+    admin.cookies.set("dil", "en")
+    html = admin.get("/bilgi-tabani").text
+    assert "Knowledge base" in html and "Yeni madde" not in html

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from collections import Counter
 from datetime import UTC, date, datetime, time, timedelta
 from email.message import EmailMessage
@@ -12,7 +13,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from shared.llm import LLMClient
@@ -20,8 +21,9 @@ from shared.masking import MaskingFilter
 
 from . import style
 from .analyze import analyze_email, sender_display_name
-from .db import AttachmentLink, Draft, EmailLog, ErrorLog, StyleSample, StyleSetting
+from .db import AttachmentLink, Draft, EmailLog, ErrorLog, KnowledgeItem, StyleSample, StyleSetting
 from .htmltext import html_to_visible_text
+from .rag import Chunk, Retriever, build_embedder
 from .schemas import (
     AttachmentResult,
     ErrorReport,
@@ -109,7 +111,7 @@ def process_email(session: Session, req: ProcessRequest, llm: LLMClient, draft_d
     _, address = parseaddr(req.sender or "")
     owner = resolve_owner(session, req.account)
     profile = style_profile(session, owner, address)
-    result = analyze_email(req, llm, style=profile)
+    result = analyze_email(req, llm, retriever=knowledge_retriever(session), style=profile)
     email = EmailLog(
         message_id=req.message_id,
         mailpit_id=req.mailpit_id,
@@ -171,7 +173,9 @@ def reanalyze_email(
     yeni analize göre yenilenir. Analiz bozuk gelirse (LLM hatası) eski kayıt olduğu gibi kalır."""
     _, address = parseaddr(req.sender or "")
     owner = resolve_owner(session, req.account) or email.style_owner
-    result = analyze_email(req, llm, style=style_profile(session, owner, address))
+    result = analyze_email(
+        req, llm, retriever=knowledge_retriever(session), style=style_profile(session, owner, address)
+    )
     old = (email.category, email.priority, email.needs_human)
     email.category = result.category
     email.secondary_category = result.secondary_category
@@ -320,6 +324,63 @@ def learn_from_draft(session: Session, email: EmailLog) -> str:
         ),
     )  # fmt: skip
     return out["status"]
+
+
+# -- şirketin bilgi tabanı (panelden girilir) ----------------------------------------------------------
+MAX_KNOWLEDGE_ITEMS = 200
+_RETRIEVER_CACHE: dict[str, object] = {"sig": None, "retriever": None}
+
+
+def _knowledge_dict(row: KnowledgeItem) -> dict:
+    return {"id": row.id, "title": row.title, "body": row.body, "updated_at": row.updated_at.isoformat()}
+
+
+def list_knowledge(session: Session) -> list[dict]:
+    rows = session.scalars(select(KnowledgeItem).order_by(KnowledgeItem.title, KnowledgeItem.id)).all()
+    return [_knowledge_dict(r) for r in rows]
+
+
+def save_knowledge(session: Session, item, item_id: int | None = None) -> dict:
+    title, body = item.title.strip(), item.body.strip()
+    if len(title) < 2 or len(body) < 5:
+        raise ValueError("Başlık ve metin boş olamaz.")
+    if item_id is None:
+        if session.scalar(select(func.count()).select_from(KnowledgeItem)) >= MAX_KNOWLEDGE_ITEMS:
+            raise ValueError(f"En fazla {MAX_KNOWLEDGE_ITEMS} madde eklenebilir.")
+        row = KnowledgeItem(title=title, body=body)
+        session.add(row)
+    else:
+        row = session.get(KnowledgeItem, item_id)
+        if row is None:
+            raise LookupError(f"Madde bulunamadı: {item_id}")
+        row.title, row.body, row.updated_at = title, body, datetime.now(UTC)
+    session.commit()
+    return _knowledge_dict(row)
+
+
+def delete_knowledge(session: Session, item_id: int) -> bool:
+    row = session.get(KnowledgeItem, item_id)
+    if row is None:
+        return False
+    session.delete(row)
+    session.commit()
+    return True
+
+
+def knowledge_retriever(session: Session) -> Retriever | None:
+    """Şirketin maddelerinden arama nesnesi; madde yoksa ``None`` (eski davranış: örnek/klasör bilgi tabanı).
+
+    Madde değişmedikçe aynı nesne yeniden kullanılır (embedding'ler tekrar hesaplanmaz)."""
+    rows = session.scalars(select(KnowledgeItem).order_by(KnowledgeItem.id)).all()
+    if not rows:
+        _RETRIEVER_CACHE.update(sig=None, retriever=None)
+        return None
+    sig = hash(tuple((r.id, r.title, r.body) for r in rows))
+    if _RETRIEVER_CACHE["sig"] != sig:
+        chunks = [Chunk(id=f"bilgi#{r.id}", source="bilgi", title=r.title, text=r.body) for r in rows]
+        cache = Path(os.environ.get("RAG_CACHE_DIR", "./data/rag-cache"))
+        _RETRIEVER_CACHE.update(sig=sig, retriever=Retriever(chunks, build_embedder(None, cache)))
+    return _RETRIEVER_CACHE["retriever"]
 
 
 def style_overview(session: Session) -> dict:

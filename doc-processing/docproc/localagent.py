@@ -10,7 +10,13 @@ from __future__ import annotations
 
 from emailagent import service as email_service
 from emailagent.db import EmailLog, make_session_factory
-from emailagent.schemas import AttachmentResult, ProcessRequest, StyleSampleIn, StyleSettingsIn
+from emailagent.schemas import (
+    AttachmentResult,
+    KnowledgeIn,
+    ProcessRequest,
+    StyleSampleIn,
+    StyleSettingsIn,
+)
 from emailagent.settings import EmailSettings
 from shared.llm import LLMClient, get_llm
 
@@ -36,6 +42,24 @@ class InProcessEmailAgent:
                 self._settings.draft_dir,
             )
         return result.model_dump()
+
+    def knowledge_list(self) -> list[dict]:
+        with self._sessions() as session:
+            return email_service.list_knowledge(session)
+
+    def knowledge_add(self, payload: dict) -> dict:
+        with self._sessions() as session:
+            return email_service.save_knowledge(session, KnowledgeIn(**payload))
+
+    def knowledge_update(self, item_id: int, payload: dict) -> dict:
+        with self._sessions() as session:
+            return email_service.save_knowledge(session, KnowledgeIn(**payload), item_id)
+
+    def knowledge_delete(self, item_id: int) -> dict:
+        with self._sessions() as session:
+            if not email_service.delete_knowledge(session, item_id):
+                raise LookupError(f"Madde bulunamadı: {item_id}")
+            return {"deleted": item_id}
 
     def add_style_sample(self, payload: dict) -> dict:
         with self._sessions() as session:

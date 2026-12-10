@@ -29,6 +29,7 @@ from .schemas import (
     DraftStatus,
     DraftUpdate,
     ErrorReport,
+    KnowledgeIn,
     ProcessRequest,
     ProcessResponse,
     StyleSampleIn,
@@ -120,6 +121,33 @@ def create_app(
         """Öğrenilmiş üslup profili; ``to`` verilirse o alıcıya özel hitap da döner."""
         _, address = parseaddr(to or "")
         return service.style_profile(session, owner.strip().lower(), address or to).as_dict()
+
+    @app.get("/knowledge", dependencies=[Depends(auth)])
+    def knowledge_list(session: Session = Depends(get_session)):
+        """Şirketin bilgi tabanı maddeleri (panelden yönetilir)."""
+        return service.list_knowledge(session)
+
+    @app.post("/knowledge", dependencies=[Depends(auth)])
+    def knowledge_add(item: KnowledgeIn, session: Session = Depends(get_session)):
+        try:
+            return service.save_knowledge(session, item)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.put("/knowledge/{item_id}", dependencies=[Depends(auth)])
+    def knowledge_update(item_id: int, item: KnowledgeIn, session: Session = Depends(get_session)):
+        try:
+            return service.save_knowledge(session, item, item_id)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.delete("/knowledge/{item_id}", dependencies=[Depends(auth)])
+    def knowledge_delete(item_id: int, session: Session = Depends(get_session)):
+        if not service.delete_knowledge(session, item_id):
+            raise HTTPException(404, f"Madde bulunamadı: {item_id}")
+        return {"deleted": item_id}
 
     @app.get("/style/overview", dependencies=[Depends(auth)])
     def style_overview(session: Session = Depends(get_session)):
