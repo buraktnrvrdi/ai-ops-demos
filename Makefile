@@ -6,7 +6,7 @@ PYPATH := PYTHONPATH=.:doc-processing:email-agent
 -include .env
 export
 
-.PHONY: eval-injection-v2-model eval-injection-v2 eval-doc-injection eval-injection eval-rag setup test lint fmt up down clean samples run demo eval samples-regen run-email emails eval-doc eval-email seed-mail n8n-build n8n-import n8n-digest backup retention
+.PHONY: prod-up prod-down prod-logs prod-status prod-backup prod-update eval-injection-v2-model eval-injection-v2 eval-doc-injection eval-injection eval-rag setup test lint fmt up down clean samples run demo eval samples-regen run-email emails eval-doc eval-email seed-mail n8n-build n8n-import n8n-digest backup retention
 
 setup:
 	$(PYTHON) -m venv $(VENV)
@@ -93,6 +93,23 @@ n8n-digest:
 
 backup:
 	$(PYPATH) $(BIN)/python -m docproc.backup
+
+# --- Üretim (docker-compose.prod.yml; ayrıntı docs/KURULUM.md) ---
+PROD = docker compose --env-file .env.prod -f docker-compose.prod.yml
+prod-up:        ## HTTPS + PostgreSQL + yedek ile başlatır (ilk kurulumda imajı da derler)
+	$(PROD) up -d --build
+prod-down:      ## Durdurur (veri korunur)
+	$(PROD) down
+prod-status:    ## Servislerin sağlık durumu
+	$(PROD) ps
+prod-logs:
+	$(PROD) logs -f --tail 100
+prod-backup:    ## Hemen bir yedek alır (backups/ klasörüne)
+	$(PROD) exec backup /backup.sh once
+prod-update:    ## Yeni sürümü çeker, yedek alır, yeniden başlatır
+	git pull --ff-only
+	$(PROD) exec backup /backup.sh once
+	$(PROD) up -d --build
 
 retention:
 	$(PYPATH) $(BIN)/python -m docproc.retention

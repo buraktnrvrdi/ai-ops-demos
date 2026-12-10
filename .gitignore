@@ -9,3 +9,7 @@ __pycache__/
 data/
 .DS_Store
 n8n_data/
+
+# üretim sırları ve yedekler
+.env.prod
+backups/

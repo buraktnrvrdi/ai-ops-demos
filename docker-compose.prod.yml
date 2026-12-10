@@ -1,0 +1,148 @@
+# Üretim: tek sunucuda Docker. HTTPS (Caddy) + PostgreSQL + otomatik yedek + sağlık kontrolleri.
+#   cp .env.prod.example .env.prod   # doldurun (DOMAIN, şifreler, LLM anahtarı, IMAP)
+#   docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+# Ayrıntı: docs/KURULUM.md. Demo kurulumu (Mailpit + n8n) için docker-compose.yml kullanılır; ikisi birlikte çalıştırılmaz.
+
+name: aiops-prod # demo kurulumuyla (docker-compose.yml) aynı proje adını paylaşmasın
+
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "5"}
+
+x-app: &app
+  build: .
+  image: ai-ops-demos-python:latest
+  restart: unless-stopped
+  init: true
+  security_opt: ["no-new-privileges:true"]
+  logging: *logging
+  env_file: .env.prod
+  volumes:
+    - appdata:/app/data # yüklenen PDF'ler, yanıt taslakları, LLM bütçe dosyası
+  environment: &app-env
+    LLM_BUDGET_FILE: /app/data/llm_budget.json
+    AUTH_MODE: users
+    COOKIE_SECURE: "1"
+    TRUST_PROXY: "1" # önümüzde yalnızca Caddy var
+    TRUST_PROXY_HOPS: "1"
+    PUBLIC_BASE_URL: https://${DOMAIN:?DOMAIN gerekli}
+
+services:
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN gerekli}
+    volumes:
+      - ./deploy/prod/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data # sertifikalar; silinirse yeniden alınır (Let's Encrypt sınırına dikkat)
+      - caddy_config:/config
+    depends_on:
+      doc-processing:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-aiops}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD gerekli}
+      POSTGRES_DB: app
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/prod/postgres-init.sh:/docker-entrypoint-initdb.d/10-email-db.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d app"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # Port yayınlanmaz: yalnızca iç ağdaki servisler erişir.
+
+  doc-processing:
+    <<: *app
+    command: uvicorn docproc.app:create_app --factory --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=*
+    environment:
+      <<: *app-env
+      DATABASE_URL: postgresql://${POSTGRES_USER:-aiops}:${POSTGRES_PASSWORD}@postgres:5432/app
+      UPLOAD_DIR: /app/data/uploads
+      EMAIL_AGENT_URL: http://email-agent:8001
+    depends_on:
+      postgres:
+        condition: service_healthy
+      email-agent:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 20s
+      timeout: 6s
+      retries: 5
+      start_period: 30s
+
+  email-agent:
+    <<: *app
+    command: uvicorn emailagent.app:create_app --factory --host 0.0.0.0 --port 8001
+    environment:
+      <<: *app-env
+      EMAIL_DATABASE_URL: postgresql://${POSTGRES_USER:-aiops}:${POSTGRES_PASSWORD}@postgres:5432/email
+      DRAFT_DIR: /app/data/taslaklar
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/health', timeout=4)"]
+      interval: 20s
+      timeout: 6s
+      retries: 5
+      start_period: 30s
+
+  backup:
+    image: postgres:16-alpine # pg_dump / pg_restore burada
+    restart: unless-stopped
+    logging: *logging
+    entrypoint: ["/bin/sh"]
+    command: ["/backup.sh"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-aiops}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_AT: ${BACKUP_AT:-03:30}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    volumes:
+      - ./deploy/prod/backup.sh:/backup.sh:ro
+      - ./deploy/prod/restore.sh:/restore.sh:ro
+      - appdata:/data:ro
+      - ./backups:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck: # son 36 saatte başarılı yedek alındı mı (ilk yedekten önce sağlıklı sayılır)
+      test: ["CMD-SHELL", "[ ! -f /backups/.son-basarili-yedek ] || [ $$(( $$(date +%s) - $$(cat /backups/.son-basarili-yedek) )) -lt 129600 ]"]
+      interval: 1h
+      timeout: 10s
+      retries: 1
+
+  restore: # yalnızca geri yüklerken: docker compose --profile restore run --rm restore /backups/yedek-....tar
+    image: postgres:16-alpine
+    profiles: ["restore"]
+    entrypoint: ["/bin/sh", "/restore.sh"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-aiops}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./deploy/prod/restore.sh:/restore.sh:ro
+      - appdata:/data # geri yüklemede yazılabilir
+      - ./backups:/backups:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  appdata:
+  pgdata:
+  caddy_data:
+  caddy_config:
