@@ -468,3 +468,31 @@ def test_fetch_by_message_id_returns_none_when_missing_or_unsearchable():
         untouched = FakeImap({})
         assert mailbox.fetch_by_message_id(cfg(), bad, factory=lambda u=untouched: u) is None
         assert untouched.selected is None  # geçersiz kimlikle sunucuya hiç gidilmedi
+
+
+def test_ai_calls_get_a_long_timeout_and_a_timeout_has_its_own_message(monkeypatch):
+    from docproc import integrations as ig
+
+    seen = {}
+
+    def fake(method, url, token=None, body=None, timeout=10):
+        seen[url.rsplit("/", 1)[-1]] = timeout
+        return b"{}"
+
+    monkeypatch.setattr(ig, "_request", fake)
+    client = ig.EmailAgentClient("http://x", "t")
+    client.reanalyze_email(1, {})
+    client.process_email({})
+    client.stats()
+    assert (
+        seen["reanalyze"] == ig.AI_TIMEOUT >= 60 and seen["process"] == ig.AI_TIMEOUT and seen["stats"] == 10
+    )
+
+    class Slow:
+        def open(self, req, timeout):
+            raise TimeoutError
+
+    monkeypatch.undo()
+    monkeypatch.setattr(ig, "_OPENER", Slow())
+    with pytest.raises(ig.ServiceUnavailable, match="zamanında yanıt vermedi"):
+        ig._request("GET", "http://x/y")

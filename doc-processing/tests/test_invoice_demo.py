@@ -19,7 +19,7 @@ def test_invoice_demo_opens_one_linked_email_and_invoice(tmp_path, monkeypatch):
         )
     )
 
-    def request_email_service(method, url, token=None, body=None):
+    def request_email_service(method, url, token=None, body=None, timeout=10):
         path = url.removeprefix("http://email-agent")
         response = email_service.request(
             method, path, headers={"Authorization": f"Bearer {token}"}, json=body

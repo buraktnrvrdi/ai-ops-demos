@@ -19,6 +19,9 @@ from .settings import Settings
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
+AI_TIMEOUT = 120  # yapay zekâ çağrısı (+ posta sunucusundan yeniden okuma) 10 sn'den uzun sürebilir
+
+
 class ServiceUnavailable(RuntimeError):
     """Bağlı servis yanıt vermedi veya hata döndürdü (mesaj kullanıcıya gösterilebilir)."""
 
@@ -40,6 +43,8 @@ def _request(method: str, url: str, token: str | None = None, body: Any = None, 
             detail = ""
         raise ServiceUnavailable(f"Servis hata döndürdü ({exc.code}) {detail}".strip()) from exc
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        if isinstance(exc, TimeoutError) or isinstance(getattr(exc, "reason", None), TimeoutError):
+            raise ServiceUnavailable("Servis zamanında yanıt vermedi") from exc
         raise ServiceUnavailable("Servise ulaşılamadı") from exc
 
 
@@ -57,10 +62,13 @@ class EmailAgentClient:
         self.token = token
         self.company_source = None  # panel şirket bilgisini buradan verir (bkz. app.py)
 
-    def _json(self, method: str, path: str, body: Any = None, **params) -> Any:
+    def _json(self, method: str, path: str, body: Any = None, timeout: float = 10, **params) -> Any:
         query = urllib.parse.urlencode({k: v for k, v in params.items() if v not in (None, "")})
         url = f"{self.base}{path}" + (f"?{query}" if query else "")
-        return json.loads(_request(method, url, self.token, body))
+        extra = (
+            {"timeout": timeout} if timeout != 10 else {}
+        )  # varsayılan süre dışında yalnızca gerekince geçilir
+        return json.loads(_request(method, url, self.token, body, **extra))
 
     def health(self) -> dict:
         return self._json("GET", "/health")
@@ -75,13 +83,20 @@ class EmailAgentClient:
         return self._json("GET", f"/emails/{email_id}")
 
     def process_email(self, payload: dict) -> dict:
-        return self._json("POST", "/emails/process", with_company(self.company_source, payload))
+        return self._json(
+            "POST", "/emails/process", with_company(self.company_source, payload), timeout=AI_TIMEOUT
+        )
 
     def link_attachment(self, email_id: int, payload: dict) -> dict:
         return self._json("POST", f"/emails/{email_id}/attachments", payload)
 
     def reanalyze_email(self, email_id: int, payload: dict) -> dict:
-        return self._json("POST", f"/emails/{email_id}/reanalyze", with_company(self.company_source, payload))
+        return self._json(
+            "POST",
+            f"/emails/{email_id}/reanalyze",
+            with_company(self.company_source, payload),
+            timeout=AI_TIMEOUT,
+        )
 
     def add_style_sample(self, payload: dict) -> dict:
         return self._json("POST", "/style/samples", payload)

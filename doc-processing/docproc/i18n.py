@@ -421,6 +421,7 @@ EN: dict[str, str] = {
     "çalışıyor": "running",
     "ulaşılamıyor": "unreachable",
     "Servise ulaşılamadı": "Service could not be reached",
+    "Servis zamanında yanıt vermedi": "The service did not respond in time",
     "Güvenlik: örnek e-postalar yalnızca yerel Mailpit'e gönderilebilir.": "Security: sample e-mails can only be sent to a local Mailpit.",
     "Örnek e-posta verisi bulunamadı (sample-data/emails).": "Sample e-mail data not found (sample-data/emails).",
     "Mailpit SMTP sunucusuna ulaşılamadı": "Could not reach the Mailpit SMTP server",
