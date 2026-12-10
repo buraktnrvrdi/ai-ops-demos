@@ -39,6 +39,7 @@ def process_mail(
     llm: LLMClient,
     upload_dir,
     actor: str,
+    account: str | None = None,
     only_pdf_names: bool = True,
 ) -> MailResult:
     """E-postayı analiz ettirir ve PDF eklerini belge olarak işler.
@@ -47,7 +48,10 @@ def process_mail(
     tek bir bozuk ek bütün e-postayı düşürmez, ``problems`` listesine yazılır.
     """
     res = MailResult()
-    result = email_client.process_email(mail.payload())  # ServiceUnavailable yukarı çıkar
+    payload = mail.payload()
+    if account:
+        payload["account"] = account  # yanıtı yazacak kullanıcının üslup profili için
+    result = email_client.process_email(payload)  # ServiceUnavailable yukarı çıkar
     res.email_id = result["email_id"]
     if result["duplicate"]:
         res.duplicate = True

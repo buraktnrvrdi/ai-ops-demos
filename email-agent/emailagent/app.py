@@ -9,6 +9,7 @@ from __future__ import annotations
 import secrets
 from dataclasses import replace
 from datetime import date, datetime
+from email.utils import parseaddr
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -30,6 +31,7 @@ from .schemas import (
     ErrorReport,
     ProcessRequest,
     ProcessResponse,
+    StyleSampleIn,
 )
 from .settings import EmailSettings
 
@@ -106,6 +108,22 @@ def create_app(
             return service.process_email(session, req, llm_client, settings.draft_dir)
         except LLMError as exc:
             raise HTTPException(502, f"LLM hatası: {exc}") from exc
+
+    @app.post("/style/samples", dependencies=[Depends(auth)])
+    def add_style_sample(item: StyleSampleIn, session: Session = Depends(get_session)):
+        """Gönderilmiş yanıtın biçimini (hitap, kapanış, imza) öğrenir; gövde saklanmaz, model çağrılmaz."""
+        return service.add_style_sample(session, item)
+
+    @app.get("/style/profile", dependencies=[Depends(auth)])
+    def style_profile(owner: str, to: str | None = None, session: Session = Depends(get_session)):
+        """Öğrenilmiş üslup profili; ``to`` verilirse o alıcıya özel hitap da döner."""
+        _, address = parseaddr(to or "")
+        return service.style_profile(session, owner.strip().lower(), address or to).as_dict()
+
+    @app.delete("/style/samples", dependencies=[Depends(auth)])
+    def delete_style_samples(owner: str, session: Session = Depends(get_session)):
+        """Bir kullanıcının öğrenilmiş üslup verisini siler."""
+        return {"deleted": service.delete_style_samples(session, owner)}
 
     @app.post("/emails/{email_id}/attachments", status_code=201, dependencies=[Depends(auth)])
     def add_attachment(email_id: int, item: AttachmentResult, session: Session = Depends(get_session)):

@@ -27,6 +27,7 @@ class AnalyzeRequest(BaseModel):
     received_at: str | None = None
     message_id: str | None = Field(default=None, max_length=300)
     attachments: list[str] = Field(default_factory=list, max_length=20)  # yalnızca dosya adları
+    account: str | None = Field(default=None, max_length=300)  # yanıtı yazacak hesap (üslup profili için)
 
 
 class Entities(BaseModel):
@@ -92,7 +93,20 @@ class AnalyzeResponse(BaseModel):
     sources: list[SourceRef] = Field(default_factory=list)  # taslağın dayandığı bilgi tabanı parçaları
     rag_mode: str = "off"  # off | keyword | hybrid
     usage: UsageInfo | None = None
+    style_applied: bool = False  # taslak kullanıcının öğrenilmiş üslubuyla yazıldı
     draft_only: bool = True  # sistem e-posta göndermez, yalnızca taslak üretir
+
+
+class StyleSampleIn(BaseModel):
+    """Kullanıcının gönderdiği bir yanıt: yalnızca biçimi çıkarılır, gövde saklanmaz."""
+
+    owner: str = Field(min_length=3, max_length=300)
+    message_id: str = Field(min_length=1, max_length=300)
+    to: str = Field(min_length=3, max_length=500)  # "Ad Soyad <adres@alanadi>"
+    subject: str = Field(default="", max_length=500)
+    body: str = Field(default="", max_length=20_000)
+    html: str | None = Field(default=None, max_length=200_000)
+    sent_at: str | None = None
 
 
 class ProcessRequest(AnalyzeRequest):

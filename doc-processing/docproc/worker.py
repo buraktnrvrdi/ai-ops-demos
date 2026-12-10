@@ -156,6 +156,11 @@ class Worker:
         cfg = mailbox.MailboxConfig.from_settings(self.s)
         if cfg.configured and self.email_client is not None and self._due("posta", cfg.poll_seconds):
             self._guard("posta", lambda s: self.poll_mailbox(s, cfg))
+        if cfg.configured and cfg.sent_folder and self.email_client is not None:
+            if self._due("gonderilmis", max(cfg.poll_seconds, 600)):
+                self._guard(
+                    "gonderilmis", lambda s: mailbox.poll_sent(s, cfg, email_client=self.email_client)
+                )
         if self.email_client is not None and self._due("acil", EMAIL_EVERY):
             self._guard("acil", lambda s: tick_urgent_emails(s, self.email_client))
 

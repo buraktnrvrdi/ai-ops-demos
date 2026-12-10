@@ -73,6 +73,12 @@ class EmailAgentClient:
     def link_attachment(self, email_id: int, payload: dict) -> dict:
         return self._json("POST", f"/emails/{email_id}/attachments", payload)
 
+    def add_style_sample(self, payload: dict) -> dict:
+        return self._json("POST", "/style/samples", payload)
+
+    def style_profile(self, owner: str, to: str | None = None) -> dict:
+        return self._json("GET", "/style/profile", owner=owner, to=to)
+
     def update_draft(self, email_id: int, body: str) -> dict:
         return self._json("PATCH", f"/emails/{email_id}/draft", {"body": body})
 

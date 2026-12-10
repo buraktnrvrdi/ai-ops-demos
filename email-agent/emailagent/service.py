@@ -18,9 +18,11 @@ from sqlalchemy.orm import Session
 from shared.llm import LLMClient
 from shared.masking import MaskingFilter
 
+from . import style
 from .analyze import analyze_email, sender_display_name
-from .db import AttachmentLink, Draft, EmailLog, ErrorLog
-from .schemas import AttachmentResult, ErrorReport, ProcessRequest, ProcessResponse
+from .db import AttachmentLink, Draft, EmailLog, ErrorLog, StyleSample
+from .htmltext import html_to_visible_text
+from .schemas import AttachmentResult, ErrorReport, ProcessRequest, ProcessResponse, StyleSampleIn
 
 log = logging.getLogger("emailagent")
 log.addFilter(MaskingFilter())
@@ -89,8 +91,9 @@ def process_email(session: Session, req: ProcessRequest, llm: LLMClient, draft_d
             has_pdf_attachments=any(a.lower().endswith(".pdf") for a in req.attachments),
         )
 
-    result = analyze_email(req, llm)
     _, address = parseaddr(req.sender or "")
+    profile = style_profile(session, resolve_owner(session, req.account), address)
+    result = analyze_email(req, llm, style=profile)
     email = EmailLog(
         message_id=req.message_id,
         mailpit_id=req.mailpit_id,
@@ -112,6 +115,7 @@ def process_email(session: Session, req: ProcessRequest, llm: LLMClient, draft_d
         sources_json=json.dumps([x.model_dump() for x in result.sources], ensure_ascii=False),
         usage_json=result.usage.model_dump_json() if result.usage else "{}",
         has_attachments=result.has_attachments,
+        style_applied=result.style_applied,
         provider=result.provider,
     )
     session.add(email)
@@ -138,6 +142,71 @@ def process_email(session: Session, req: ProcessRequest, llm: LLMClient, draft_d
         draft_path=draft.eml_path if draft else None,
         has_pdf_attachments=any(a.lower().endswith(".pdf") for a in req.attachments),
     )
+
+
+# -- kullanıcı üslubu -----------------------------------------------------------------------------------
+def add_style_sample(session: Session, item: StyleSampleIn) -> dict:
+    """Gönderilmiş yanıtın biçimini kaydeder (gövde saklanmaz). ``status``: stored | duplicate | skipped."""
+    owner = item.owner.strip().lower()
+    if session.scalar(select(StyleSample.id).where(StyleSample.message_id == item.message_id)):
+        return {"status": "duplicate"}
+    name, address = parseaddr(item.to.split(",")[0])
+    if not address or "@" not in address:
+        return {"status": "skipped", "reason": "alıcı yok"}
+    text = item.body
+    if not text.strip() and item.html:
+        text = html_to_visible_text(item.html).text
+    feats = style.extract(text, item.subject)
+    if feats.skip_reason:
+        return {"status": "skipped", "reason": feats.skip_reason}
+    sent = _parse_received(item.sent_at)
+    session.add(
+        StyleSample(
+            owner=owner, message_id=item.message_id, recipient_address=address.lower(),
+            recipient_name=(name or "").strip()[:120] or None, greeting=feats.greeting, closing=feats.closing,
+            signature=feats.signature, words=feats.words, language=feats.language, formal=feats.formal,
+            sent_at=sent,
+        )
+    )  # fmt: skip
+    session.flush()
+    stale = session.scalars(
+        select(StyleSample.id)
+        .where(StyleSample.owner == owner)
+        .order_by(StyleSample.sent_at.desc())
+        .offset(style.KEEP_PER_OWNER)
+    ).all()
+    for sid in stale:
+        session.delete(session.get(StyleSample, sid))
+    session.commit()
+    return {"status": "stored"}
+
+
+def resolve_owner(session: Session, account: str | None) -> str | None:
+    """Hesap verilmişse o; verilmediyse (n8n/elle içe aktarma) yalnızca tek hesap varsa o hesap."""
+    if account and account.strip():
+        return account.strip().lower()
+    owners = session.scalars(select(StyleSample.owner).distinct().limit(2)).all()
+    return owners[0] if len(owners) == 1 else None
+
+
+def style_profile(session: Session, owner: str | None, recipient: str | None = None) -> style.StyleProfile:
+    if not owner:
+        return style.StyleProfile()
+    rows = session.scalars(
+        select(StyleSample)
+        .where(StyleSample.owner == owner)
+        .order_by(StyleSample.sent_at.desc())
+        .limit(style.KEEP_PER_OWNER)
+    ).all()
+    return style.build_profile(list(rows), recipient)
+
+
+def delete_style_samples(session: Session, owner: str) -> int:
+    rows = session.scalars(select(StyleSample).where(StyleSample.owner == owner.strip().lower())).all()
+    for r in rows:
+        session.delete(r)
+    session.commit()
+    return len(rows)
 
 
 def link_attachment(session: Session, email: EmailLog, item: AttachmentResult) -> AttachmentLink:
@@ -276,6 +345,7 @@ def email_detail(e: EmailLog) -> dict:
         "maskelenen": json.loads(e.pii_masked_json),
         "saglayici": e.provider,
         "kullanim": _usage_view(e),
+        "uslup_uygulandi": e.style_applied,
         "kaynaklar": [
             {"id": x["id"], "baslik": x["title"], "metin": x.get("text", "")}
             for x in json.loads(e.sources_json or "[]")

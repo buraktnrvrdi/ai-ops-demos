@@ -17,6 +17,7 @@ Güvenlik ve davranış ilkeleri:
 
 from __future__ import annotations
 
+import base64
 import imaplib
 import logging
 import re
@@ -57,6 +58,9 @@ class MailboxConfig:
     poll_seconds: int = 120
     since_days: int = 7
     max_per_poll: int = 25
+    sent_folder: str = ""
+    sent_since_days: int = 90
+    sent_max_per_poll: int = 50
     ignore_senders: tuple[str, ...] = ()
 
     @property
@@ -67,12 +71,17 @@ class MailboxConfig:
     def key(self) -> str:
         return f"{self.user}@{self.host}/{self.folder}"[:300]
 
+    @property
+    def sent_key(self) -> str:
+        return f"{self.user}@{self.host}/{self.sent_folder}|gonderilmis"[:300]
+
     @classmethod
     def from_settings(cls, s) -> MailboxConfig:
         return cls(
             host=s.imap_host, port=s.imap_port, user=s.imap_user, password=s.imap_password, ssl=s.imap_ssl,
             folder=s.imap_folder or "INBOX", poll_seconds=s.imap_poll_seconds, since_days=s.imap_since_days,
-            max_per_poll=s.imap_max_per_poll,
+            max_per_poll=s.imap_max_per_poll, sent_folder=s.imap_sent_folder,
+            sent_since_days=s.imap_sent_since_days, sent_max_per_poll=s.imap_sent_max_per_poll,
             ignore_senders=tuple(x.strip().lower() for x in s.imap_ignore_senders.split(",") if x.strip()),
         )  # fmt: skip
 
@@ -95,8 +104,56 @@ def _short(exc: BaseException) -> str:
     return f"Beklenmeyen hata ({type(exc).__name__})."
 
 
-def connect(cfg: MailboxConfig, factory: Callable | None = None):
-    """Oturum açmış, klasörü **salt okunur** seçmiş bir IMAP bağlantısı ve UIDVALIDITY döndürür."""
+def _utf7(name: str) -> str:
+    """IMAP klasör adı kodlaması (değiştirilmiş UTF-7): "Gönderilmiş Postalar" -> "G&APY-nderilmi&AV8- Postalar"."""
+    out, buf = [], ""
+
+    def flush() -> None:
+        nonlocal buf
+        if buf:
+            out.append(
+                "&" + base64.b64encode(buf.encode("utf-16-be")).decode().rstrip("=").replace("/", ",") + "-"
+            )
+            buf = ""
+
+    for ch in name:
+        if 0x20 <= ord(ch) <= 0x7E:
+            flush()
+            out.append("&-" if ch == "&" else ch)
+        else:
+            buf += ch
+    flush()
+    return "".join(out)
+
+
+_LIST_RE = re.compile(rb'^\((?P<flags>[^)]*)\)\s+(?:"(?P<sep>[^"]*)"|NIL)\s+(?P<name>.+)$')
+
+
+def find_sent_folder(conn) -> str | None:
+    """``\\Sent`` işaretli klasörün (ham, kodlanmış) adı; yoksa yaygın adlar denenir."""
+    status, data = conn.list()
+    if status != "OK":
+        return None
+    names: list[str] = []
+    for item in data or []:
+        raw = item if isinstance(item, bytes) else (item[0] if item else b"")
+        m = _LIST_RE.match(raw.strip())
+        if not m:
+            continue
+        name = m.group("name").strip().strip(b'"').decode("ascii", "replace")
+        if b"\\sent" in m.group("flags").lower():
+            return name
+        names.append(name)
+    for guess in ("Sent", "Sent Items", "Sent Mail", "[Gmail]/Sent Mail", "INBOX.Sent"):
+        if guess in names:
+            return guess
+    return None
+
+
+def connect(cfg: MailboxConfig, factory: Callable | None = None, folder: str | None = None):
+    """Oturum açmış, klasörü **salt okunur** seçmiş bir IMAP bağlantısı ve UIDVALIDITY döndürür.
+
+    ``folder``: varsayılan ``cfg.folder``; ``"auto"`` Gönderilmiş klasörünü sunucudan bulur."""
     make = factory or (
         lambda: (
             imaplib.IMAP4_SSL(
@@ -109,10 +166,20 @@ def connect(cfg: MailboxConfig, factory: Callable | None = None):
     try:
         conn = make()
         conn.login(cfg.user, cfg.password)
-        status, _ = conn.select(f'"{cfg.folder}"', readonly=True)
+        target = folder or cfg.folder
+        if target == "auto":
+            raw_name = find_sent_folder(conn)
+            if raw_name is None:
+                conn.logout()
+                raise MailboxError("Gönderilmiş klasörü bulunamadı; IMAP_SENT_FOLDER ile adını yazın.")
+        else:
+            if '"' in target or "\\" in target:
+                raise MailboxError("Klasör adında geçersiz karakter var.")
+            raw_name = _utf7(target)
+        status, _ = conn.select(f'"{raw_name}"', readonly=True)
         if status != "OK":
             conn.logout()
-            raise MailboxError(f"Klasör açılamadı: {cfg.folder}")
+            raise MailboxError(f"Klasör açılamadı: {target}")
         status, data = conn.response("UIDVALIDITY")
         validity = int(data[0]) if status == "UIDVALIDITY" and data and data[0] else 0
     except MailboxError:
@@ -180,10 +247,11 @@ class PollResult:
     problems: list[str] | None = None
 
 
-def _state(session: Session, cfg: MailboxConfig) -> MailboxState:
-    st = session.scalar(select(MailboxState).where(MailboxState.key == cfg.key))
+def _state(session: Session, cfg: MailboxConfig, key: str | None = None) -> MailboxState:
+    key = key or cfg.key
+    st = session.scalar(select(MailboxState).where(MailboxState.key == key))
     if st is None:
-        st = MailboxState(key=cfg.key)
+        st = MailboxState(key=key)
         session.add(st)
         session.flush()
     return st
@@ -253,7 +321,13 @@ def poll(
                 continue
             try:
                 out = mailflow.process_mail(
-                    session, mail=mail, email_client=email_client, llm=llm, upload_dir=upload_dir, actor=actor
+                    session,
+                    mail=mail,
+                    email_client=email_client,
+                    llm=llm,
+                    upload_dir=upload_dir,
+                    actor=actor,
+                    account=cfg.user.lower(),
                 )
             except (
                 ServiceUnavailable
@@ -269,6 +343,78 @@ def poll(
                 res.documents += out.documents
             res.problems += out.problems
             session.commit()  # her e-postadan sonra: yarıda kesilse bile ilerleme kaybolmaz
+        if res.ok:
+            st.last_ok_at, st.last_error, st.failures = now, None, 0
+        st.fetched_total += res.new_emails
+        session.commit()
+    finally:
+        try:
+            conn.logout()
+        except Exception:  # noqa: BLE001
+            pass
+    return res
+
+
+def poll_sent(
+    session: Session,
+    cfg: MailboxConfig,
+    *,
+    email_client,
+    factory: Callable | None = None,
+    now: datetime | None = None,
+) -> PollResult:
+    """Gönderilmiş klasörünü okur; her yanıtın yalnızca *biçimini* (hitap, kapanış, imza) e-posta ajanına
+    öğretir. Gövde saklanmaz, model çağrılmaz, e-posta işlenip belge/analiz oluşturulmaz."""
+    res = PollResult(problems=[])
+    if not (cfg.configured and cfg.sent_folder):
+        return res
+    st = _state(session, cfg, cfg.sent_key)
+    now = now or datetime.now(UTC)
+    st.last_poll_at = now
+    try:
+        conn, validity = connect(cfg, factory, folder=cfg.sent_folder)
+    except MailboxError as exc:
+        st.last_error, res.ok, res.error = str(exc)[:MAX_ERROR_LEN], False, str(exc)
+        st.failures += 1
+        session.commit()
+        return res
+    try:
+        if st.uidvalidity and validity and st.uidvalidity != validity:
+            st.last_uid = 0
+        st.uidvalidity = validity or st.uidvalidity
+        uids = list_new_uids(conn, st.last_uid, now - timedelta(days=max(cfg.sent_since_days, 1)))
+        batch = uids[: max(cfg.sent_max_per_poll, 1)]
+        sizes = _sizes(conn, batch)
+        for uid in batch:
+            res.fetched += 1
+            raw = None if sizes.get(uid, 0) > MAX_EML_BYTES else fetch_raw(conn, uid)
+            mail = None
+            if raw is not None:
+                try:
+                    mail = parse_eml(raw)
+                except ValueError:
+                    mail = None
+            if mail is None or not mail.to:
+                res.skipped += 1
+                st.last_uid = uid
+                continue
+            payload = {
+                "owner": cfg.user.lower(), "message_id": mail.message_id, "to": mail.to[:500],
+                "subject": mail.subject[:500], "body": mail.body[:20_000], "sent_at": mail.received_at,
+                "html": mail.html if not mail.body.strip() and mail.html and len(mail.html) <= 200_000 else None,
+            }  # fmt: skip
+            try:
+                out = email_client.add_style_sample(payload)
+            except ServiceUnavailable as exc:
+                st.last_error, res.ok, res.error = f"E-posta servisi: {exc}"[:MAX_ERROR_LEN], False, str(exc)
+                st.failures += 1
+                break
+            st.last_uid = uid
+            if out.get("status") == "stored":
+                res.new_emails += 1
+            else:
+                res.skipped += 1
+            session.commit()
         if res.ok:
             st.last_ok_at, st.last_error, st.failures = now, None, 0
         st.fetched_total += res.new_emails

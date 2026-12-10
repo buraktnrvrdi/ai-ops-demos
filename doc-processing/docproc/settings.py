@@ -66,6 +66,9 @@ class Settings:
     imap_poll_seconds: int = 120
     imap_since_days: int = 7  # ilk bağlanışta ve UIDVALIDITY değişince kaç gün geriye bakılır
     imap_max_per_poll: int = 25
+    imap_sent_folder: str = ""  # "" = kapalı; "auto" = Gönderilmiş klasörünü bul; ya da klasör adı
+    imap_sent_since_days: int = 90  # kullanıcının üslubunu öğrenmek için geriye bakılacak gün
+    imap_sent_max_per_poll: int = 50
     imap_ignore_senders: str = ""  # virgülle: bu adresler/alan adları atlanır (ör. @firmam.com)
 
     @classmethod
@@ -124,5 +127,8 @@ class Settings:
             imap_poll_seconds=max(30, int(env("IMAP_POLL_SECONDS", "") or 120)),
             imap_since_days=max(1, int(env("IMAP_SINCE_DAYS", "") or 7)),
             imap_max_per_poll=max(1, int(env("IMAP_MAX_PER_POLL", "") or 25)),
+            imap_sent_folder=(env("IMAP_SENT_FOLDER", "") or "").strip(),
+            imap_sent_since_days=max(1, int(env("IMAP_SENT_SINCE_DAYS", "") or 90)),
+            imap_sent_max_per_poll=max(1, int(env("IMAP_SENT_MAX_PER_POLL", "") or 50)),
             imap_ignore_senders=env("IMAP_IGNORE_SENDERS", "") or "",
         )

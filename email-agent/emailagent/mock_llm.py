@@ -15,6 +15,7 @@ from shared.llm import register_mock
 
 from .prompts import BODY_SEPARATOR, EMAIL_MARKER
 from .schemas import CATEGORIES, Entities, LLMAnalysis
+from .style import STYLE_MARKER
 
 # kategori -> (regex, ağırlık) listesi; kelimeler normalize (küçük harf) metinde aranır
 _KW: dict[str, list[tuple[str, int]]] = {
@@ -340,6 +341,20 @@ _TASLAK = {
 }
 
 
+def _style_notes(user: str) -> dict[str, str]:
+    """Üslup profili bloğundan hitap/kapanış/imza (gerçek model bunu kendisi yorumlar; mock basitçe uygular)."""
+    if STYLE_MARKER not in user:
+        return {}
+    block = user.split(STYLE_MARKER, 1)[1].split(EMAIL_MARKER, 1)[0]
+    out: dict[str, str] = {}
+    for key, label in (("hitap", "Bu alıcıya önceki hitap"), ("hitap", "Genel hitap kalıbı"), ("hitap", "Genel hitap"),
+                       ("kapanis", "Kapanış"), ("imza", "İmza")):  # fmt: skip
+        m = re.search(rf"^{label}[^:]*: «([^»]*)»", block, re.MULTILINE)
+        if m and key not in out:
+            out[key] = m.group(1)
+    return out
+
+
 def mock_analyze(system: str, user: str) -> LLMAnalysis:
     sender, subject, attachments, body = _parse(user)
     scores = _scores(subject, body)
@@ -371,7 +386,18 @@ def mock_analyze(system: str, user: str) -> LLMAnalysis:
     ambiguous = confidence < 0.70
     draft = "" if top_cat == "spam" else _TASLAK[lang]["belirsiz" if ambiguous else top_cat]
     name = sender if sender and sender != "Bilinmiyor" else ""
-    if draft:
+    st = _style_notes(user)
+    if draft and st:
+        greet = st.get("hitap")
+        if greet and "{" in greet:
+            first = name.split()[0] if name else ""
+            greet = greet.replace("{ad}", first).replace("{soyad}", name.split()[-1] if name else "")
+            greet = re.sub(r"\s+([,.:!])", r"\1", re.sub(r"\s{2,}", " ", greet)).strip() if first else None
+        draft = f"{greet or ('Merhaba,' if lang == 'tr' else 'Hello,')}\n\n{draft}"
+        if st.get("kapanis"):
+            draft += f"\n\n{st['kapanis']},"
+        draft += f"\n{st.get('imza') or _IMZA}"
+    elif draft:
         if lang == "tr":
             draft = f"{f'Sayın {name},' if name else 'Merhaba,'}\n\n{draft}\n\nSaygılarımızla,\n{_IMZA}"
         else:
