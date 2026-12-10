@@ -137,6 +137,17 @@ def create_app(
         """Bir kullanıcının öğrenilmiş üslup verisini siler."""
         return {"deleted": service.delete_style_samples(session, owner)}
 
+    @app.post("/emails/{email_id}/reanalyze", dependencies=[Depends(auth), Depends(require_budget)])
+    def reanalyze(email_id: int, req: ProcessRequest, session: Session = Depends(get_session)):
+        """Kayıtlı e-postayı yeniden analiz eder (metni çağıran, posta kutusundan okuyup verir)."""
+        email = get_email(session, email_id)
+        if req.message_id != email.message_id:
+            raise HTTPException(409, "Gönderilen e-posta bu kayıtla eşleşmiyor")
+        try:
+            return service.reanalyze_email(session, email, req, llm_client, settings.draft_dir)
+        except LLMError as exc:
+            raise HTTPException(502, f"LLM hatası: {exc}") from exc
+
     @app.post("/emails/{email_id}/attachments", status_code=201, dependencies=[Depends(auth)])
     def add_attachment(email_id: int, item: AttachmentResult, session: Session = Depends(get_session)):
         """n8n ek akışı: PDF ekinin Proje 1'deki işlenme sonucunu e-posta kaydına bağlar."""

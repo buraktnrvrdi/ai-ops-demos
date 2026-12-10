@@ -314,3 +314,38 @@ def test_mock_provider_is_stored_as_unmeasured(client):
     k = client.get(f"/emails/{eid}", headers=AUTH).json()["kullanim"]
     assert k["olculdu"] is False and k["giris_token"] == 0 and k["cagri"] == 1
     assert client.get("/stats", headers=AUTH).json()["llm"]["olculen_eposta"] == 0
+
+
+# -- yeniden analiz --------------------------------------------------------------------------------------
+def test_reanalyze_updates_the_same_record_and_keeps_attachments(client):
+    first = client.post("/emails/process", headers=AUTH, json=mail()).json()
+    eid = first["email_id"]
+    client.post(
+        f"/emails/{eid}/attachments", headers=AUTH,
+        json={"filename": "f.pdf", "document_id": 5, "document_status": "approved", "needs_review": False},
+    )  # fmt: skip
+    r = client.post(f"/emails/{eid}/reanalyze", headers=AUTH, json=mail())
+    assert r.status_code == 200
+    body = r.json()
+    assert body["email_id"] == eid and body["taslak_korundu"] is False
+    detail = client.get(f"/emails/{eid}", headers=AUTH).json()
+    assert detail["id"] == eid and len(detail["ekler"]) == 1  # ek bağlantısı korundu
+    assert detail["taslak"] is not None and len(client.get("/emails", headers=AUTH).json()) == 1  # kopya yok
+
+
+def test_reanalyze_never_overwrites_an_edited_or_approved_draft(client):
+    eid = client.post("/emails/process", headers=AUTH, json=mail()).json()["email_id"]
+    client.patch(f"/emails/{eid}/draft", headers=AUTH, json={"body": "Benim yazdığım yanıt."})
+    body = client.post(f"/emails/{eid}/reanalyze", headers=AUTH, json=mail()).json()
+    assert body["taslak_korundu"] is True
+    assert client.get(f"/emails/{eid}", headers=AUTH).json()["taslak"]["metin"] == "Benim yazdığım yanıt."
+    other = client.post("/emails/process", headers=AUTH, json=mail(2)).json()["email_id"]
+    client.post(f"/emails/{other}/draft/status", headers=AUTH, json={"status": "onaylandi"})
+    assert client.post(f"/emails/{other}/reanalyze", headers=AUTH, json=mail(2)).json()["taslak_korundu"]
+
+
+def test_reanalyze_rejects_a_different_mail_and_unknown_ids(client):
+    eid = client.post("/emails/process", headers=AUTH, json=mail()).json()["email_id"]
+    assert client.post(f"/emails/{eid}/reanalyze", headers=AUTH, json=mail(9)).status_code == 409
+    assert client.post("/emails/999/reanalyze", headers=AUTH, json=mail()).status_code == 404
+    assert client.post(f"/emails/{eid}/reanalyze", json=mail()).status_code in (401, 403)

@@ -235,6 +235,25 @@ def fetch_raw(conn, uid: int) -> bytes | None:
     return None
 
 
+def fetch_by_message_id(cfg: MailboxConfig, message_id: str, factory: Callable | None = None) -> bytes | None:
+    """Gelen kutusundan Message-ID'si verilen e-postanın ham baytları (salt okunur); bulunamazsa ``None``.
+
+    Elle içe aktarılan ya da başlığında Message-ID olmayan e-postalar posta kutusunda aranamaz."""
+    mid = message_id.strip()
+    if not mid.startswith("<") or not mid.isascii() or any(c in mid for c in '"\\\r\n'):
+        return None
+    conn, _ = connect(cfg, factory)
+    try:
+        status, data = conn.uid("SEARCH", None, "HEADER", "Message-ID", f'"{mid}"')
+        uids = _uids(data) if status == "OK" else []
+        return fetch_raw(conn, uids[-1]) if uids else None
+    finally:
+        try:
+            conn.logout()
+        except Exception:  # noqa: BLE001
+            pass
+
+
 @dataclass
 class PollResult:
     ok: bool = True

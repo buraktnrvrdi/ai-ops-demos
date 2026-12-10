@@ -73,6 +73,9 @@ class EmailAgentClient:
     def link_attachment(self, email_id: int, payload: dict) -> dict:
         return self._json("POST", f"/emails/{email_id}/attachments", payload)
 
+    def reanalyze_email(self, email_id: int, payload: dict) -> dict:
+        return self._json("POST", f"/emails/{email_id}/reanalyze", payload)
+
     def add_style_sample(self, payload: dict) -> dict:
         return self._json("POST", "/style/samples", payload)
 

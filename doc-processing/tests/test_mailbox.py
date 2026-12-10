@@ -80,6 +80,12 @@ class FakeImap:
         if command == "SEARCH":
             if args[1] == "ALL":
                 uids = sorted(self.messages)
+            elif args[1] == "HEADER":
+                assert args[2] == "Message-ID"
+                wanted_id = args[3].strip('"').encode()
+                uids = sorted(
+                    u for u, (_, raw) in self.messages.items() if b"Message-ID: " + wanted_id in raw
+                )
             elif args[1] == "SINCE":
                 since = datetime.strptime(args[2], "%d-%b-%Y").replace(tzinfo=UTC)
                 uids = sorted(u for u, (d, _) in self.messages.items() if d >= since)
@@ -442,3 +448,23 @@ def test_worker_reads_sent_folder_only_when_configured(env, monkeypatch):
     w2 = Worker(Settings.from_env(), sf, get_llm("mock"), Agent())
     w2.run_once()
     assert calls == [1]
+
+
+# -- Message-ID ile tek e-postayı yeniden okuma (yeniden analiz için) -----------------------------------
+def test_fetch_by_message_id_finds_the_mail_read_only():
+    mail = make_mail(subject="Ödeme", mid="<abc123@x>")
+    server = FakeImap({1: (NOW, make_mail(subject="Başka")), 2: (NOW, mail)})
+    raw = mailbox.fetch_by_message_id(cfg(), "<abc123@x>", factory=lambda: server)
+    assert raw == mail
+    assert server.selected[1] is True  # salt okunur seçildi
+    assert server.logged_out
+    assert all(call[1] == "(BODY.PEEK[])" for call in server.fetch_calls)
+
+
+def test_fetch_by_message_id_returns_none_when_missing_or_unsearchable():
+    server = FakeImap({1: (NOW, make_mail(mid="<var@x>"))})
+    assert mailbox.fetch_by_message_id(cfg(), "<yok@x>", factory=lambda: server) is None
+    for bad in ("yapistir-abc", '<a"b@x>', "<ü@x>", "<a\\b@x>", ""):
+        untouched = FakeImap({})
+        assert mailbox.fetch_by_message_id(cfg(), bad, factory=lambda u=untouched: u) is None
+        assert untouched.selected is None  # geçersiz kimlikle sunucuya hiç gidilmedi

@@ -168,6 +168,11 @@ EN: dict[str, str] = {
         "it yourself."
     ),
     "E-posta kaydını kalıcı olarak sil": "Permanently delete the e-mail record",
+    "Yeniden analiz et": "Re-analyze",
+    "E-posta posta kutusundan yeniden okunup yapay zekâ ile tekrar analiz edilecek (1 model çağrısı). Düzeltilmiş veya onaylanmış taslağınıza dokunulmaz. Devam edilsin mi?": (
+        "The e-mail will be re-read from the mailbox and analyzed again by the AI (1 model call). "
+        "A draft you edited or approved is left untouched. Continue?"
+    ),
     # -- e-posta içe aktarma ---------------------------------------------------------------------------
     "E-posta içe aktar": "Import e-mail",
     "Kendi e-postanızı analiz ettirin: Gmail/Outlook'tan": "Have your own e-mail analyzed: from Gmail/Outlook,",

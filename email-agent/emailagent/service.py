@@ -153,6 +153,59 @@ def process_email(session: Session, req: ProcessRequest, llm: LLMClient, draft_d
     )
 
 
+def reanalyze_email(
+    session: Session, email: EmailLog, req: ProcessRequest, llm: LLMClient, draft_dir: Path
+) -> dict:
+    """Aynı kaydı güncel kurallarla yeniden analiz eder (kayıt, ek bağlantıları ve kimlik korunur).
+
+    İnsanın emeği korunur: taslak düzeltilmiş ya da onaylanmışsa dokunulmaz; yalnızca dokunulmamış taslak
+    yeni analize göre yenilenir. Analiz bozuk gelirse (LLM hatası) eski kayıt olduğu gibi kalır."""
+    _, address = parseaddr(req.sender or "")
+    owner = resolve_owner(session, req.account) or email.style_owner
+    result = analyze_email(req, llm, style=style_profile(session, owner, address))
+    old = (email.category, email.priority, email.needs_human)
+    email.category = result.category
+    email.secondary_category = result.secondary_category
+    email.confidence = result.confidence
+    email.priority = result.priority
+    email.language = result.language
+    email.summary = result.summary
+    email.suggested_action = result.suggested_action
+    email.needs_human = result.needs_human
+    email.needs_human_reasons = ",".join(result.needs_human_reasons)
+    email.entities_json = result.entities.model_dump_json()
+    email.pii_masked_json = json.dumps(result.pii_masked)
+    email.sources_json = json.dumps([x.model_dump() for x in result.sources], ensure_ascii=False)
+    email.usage_json = result.usage.model_dump_json() if result.usage else "{}"
+    email.has_attachments = result.has_attachments
+    email.style_owner = owner
+    email.style_applied = result.style_applied
+    email.provider = result.provider
+    draft = email.draft
+    draft_kept = draft is not None and (draft.edited or draft.status != "taslak")
+    if not draft_kept:
+        if result.draft_reply:
+            path = _write_eml(draft_dir, email, result.draft_reply)
+            if draft is None:
+                draft = Draft(email_id=email.id, body="", placeholders="")
+                session.add(draft)
+            draft.body = result.draft_reply
+            draft.placeholders = ",".join(result.draft_placeholders)
+            draft.eml_path = str(path)
+        elif draft is not None:
+            if draft.eml_path:
+                Path(draft.eml_path).unlink(missing_ok=True)
+            session.delete(draft)
+    session.commit()
+    log.info("e-posta %s yeniden analiz edildi: %s -> %s", email.id, old[0], email.category)
+    return {
+        "email_id": email.id,
+        "onceki": {"kategori": old[0], "oncelik": old[1], "insan": old[2]},
+        "yeni": {"kategori": email.category, "oncelik": email.priority, "insan": email.needs_human},
+        "taslak_korundu": draft_kept,
+    }
+
+
 # -- kullanıcı üslubu -----------------------------------------------------------------------------------
 def add_style_sample(session: Session, item: StyleSampleIn) -> dict:
     """Gönderilmiş yanıtın biçimini kaydeder (gövde saklanmaz). ``status``: stored | duplicate | skipped."""
@@ -439,6 +492,7 @@ def _usage_view(e: EmailLog) -> dict | None:
 def email_detail(e: EmailLog) -> dict:
     return email_row(e) | {
         "gonderen_adres": e.sender_address,
+        "message_id": e.message_id,
         "ikincil_kategori": CATEGORY_LABELS.get(e.secondary_category) if e.secondary_category else None,
         "dil": e.language,
         "varliklar": json.loads(e.entities_json),
