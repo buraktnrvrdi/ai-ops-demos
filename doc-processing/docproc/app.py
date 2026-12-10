@@ -8,7 +8,7 @@ from __future__ import annotations
 import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
-from urllib.parse import urlencode, urlparse
+from urllib.parse import quote, urlencode, urlparse
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
@@ -18,6 +18,7 @@ from sqlalchemy import case, or_, select
 from sqlalchemy.orm import Session
 
 from shared.http_limits import budget_reason, install_http_limits, require_budget
+from shared.limits import client_ip
 from shared.llm import LLMClient, get_llm
 
 from . import accounts, folderwatch, outbox, policy, service
@@ -120,6 +121,7 @@ def create_app(
             yield session
 
     SESSION_COOKIE = "oturum"
+    MFA_COOKIE = "mfa"  # şifre doğru, doğrulama kodu bekleniyor (5 dk)
     users_mode = settings.auth_mode == "users"
     app.state.auth_mode = "users" if users_mode else "token"
     app.state.team_enabled = settings.team_enabled
@@ -477,11 +479,23 @@ def create_app(
     ):
         secure = _cookie_secure(request)
         if users_mode:
+            ip = client_ip(request, settings.trust_proxy, settings.trust_proxy_hops)
             user = accounts.authenticate(session, username, password)
             if user is None:
+                accounts.record_login(session, username, ip, False, "şifre")
                 return TEMPLATES.TemplateResponse(
                     request, "login.html", {"error": "Kullanıcı adı veya şifre hatalı."}, status_code=401
                 )
+            if (
+                user.totp_enabled
+            ):  # şifre doğru, ikinci adım (doğrulama kodu) bekleniyor; oturum henüz açılmaz
+                resp = TEMPLATES.TemplateResponse(
+                    request, "login_2fa.html", {"error": None, "username": user.username}
+                )
+                resp.set_cookie(MFA_COOKIE, accounts.pending_token(user), httponly=True, samesite="strict",
+                                secure=secure, max_age=accounts.MFA_PENDING_SECONDS)  # fmt: skip
+                return resp
+            accounts.record_login(session, user.username, ip, True)
             raw = accounts.start_session(session, user, settings.session_hours)
             resp = RedirectResponse("/", status_code=303)
             resp.set_cookie(SESSION_COOKIE, raw, httponly=True, samesite="strict", secure=secure,
@@ -493,6 +507,30 @@ def create_app(
             )
         resp = RedirectResponse("/", status_code=303)
         resp.set_cookie("api_token", token, httponly=True, samesite="strict", secure=secure, max_age=8 * 3600)
+        return resp
+
+    @app.post("/login/dogrulama")
+    def login_second_step(request: Request, kod: str = Form(""), session: Session = Depends(get_session)):
+        """İki adımlı doğrulamanın ikinci adımı: doğrulama kodu ya da bir kurtarma kodu."""
+        user = accounts.user_from_pending(session, request.cookies.get(MFA_COOKIE)) if users_mode else None
+        if user is None:  # süre doldu ya da çerez yok: baştan giriş
+            return RedirectResponse("/login", status_code=303)
+        ip = client_ip(request, settings.trust_proxy, settings.trust_proxy_hops)
+        used = accounts.check_second_factor(session, user, kod)
+        if used is None:
+            accounts.record_login(session, user.username, ip, False, "doğrulama kodu")
+            return TEMPLATES.TemplateResponse(
+                request, "login_2fa.html",
+                {"error": "Kod hatalı ya da süresi geçmiş.", "username": user.username}, status_code=401,
+            )  # fmt: skip
+        accounts.record_login(session, user.username, ip, True, "kurtarma kodu" if used == "kurtarma" else "")
+        raw = accounts.start_session(session, user, settings.session_hours)
+        target = "/hesabim?notice=" + quote("Bir kurtarma kodu kullandınız; kalan: ") + str(accounts.recovery_left(user)) \
+            if used == "kurtarma" else "/"  # fmt: skip
+        resp = RedirectResponse(target, status_code=303)
+        resp.set_cookie(SESSION_COOKIE, raw, httponly=True, samesite="strict", secure=_cookie_secure(request),
+                        max_age=settings.session_hours * 3600)  # fmt: skip
+        resp.delete_cookie(MFA_COOKIE)
         return resp
 
     @app.post("/logout")

@@ -320,6 +320,19 @@ def add_feature_routes(
                 ],
             )
         )
+        if users_mode and not demo:
+            groups.append(
+                (
+                    "Hesabım",
+                    [
+                        (
+                            "/hesabim",
+                            "Hesabım ve güvenlik",
+                            "Şifre değiştirme, iki adımlı doğrulama ve son giriş denemeleri.",
+                        )
+                    ],
+                )
+            )
         if admin:
             conn = [
                 (

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Doğrulama kodu') }}{% endblock %}
+{% block content %}
+<form method="post" action="/login/dogrulama" class="mx-auto mt-16 max-w-sm space-y-4 rounded-lg bg-white p-6 shadow">
+  <h1 class="text-lg font-semibold">{{ t('İki adımlı doğrulama') }}</h1>
+  <p class="text-sm text-slate-500">{{ t('Telefonunuzdaki doğrulama uygulamasında görünen 6 haneli kodu yazın.') }} <b>{{ username }}</b></p>
+  {% if error %}<p class="rounded bg-red-50 p-2 text-sm text-red-700">{{ error }}</p>{% endif %}
+  <label for="kod" class="sr-only">{{ t('Doğrulama kodu') }}</label>
+  <input id="kod" name="kod" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" required autofocus class="w-full rounded border border-slate-300 px-3 py-2 text-center text-lg tracking-widest">
+  <button class="w-full rounded bg-slate-900 py-2 text-white hover:bg-slate-700">{{ t('Doğrula ve giriş yap') }}</button>
+  <p class="text-xs text-slate-500">{{ t('Telefonunuza erişemiyorsanız kurtarma kodlarınızdan birini yazabilirsiniz.') }} <a href="/login" class="underline">{{ t('Baştan başla') }}</a></p>
+</form>
+{% endblock %}
