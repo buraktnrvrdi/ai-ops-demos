@@ -11,3 +11,4 @@ jinja2>=3.1               # sunucu tarafı inceleme ekranı
 python-multipart>=0.0.9   # dosya yükleme (FastAPI multipart için gerektirir)
 openpyxl>=3.1             # biçimlendirilmiş Excel çıktısı
 psycopg[binary]>=3.2   # PostgreSQL sürücüsü (üretim; SQLite için gerekmez)
+segno>=1.6             # iki adımlı doğrulama için QR kodu (saf Python, bağımlılığı yok)

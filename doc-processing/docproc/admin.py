@@ -15,6 +15,18 @@ from . import accounts, service
 from .db import User
 from .settings import Settings
 
+try:
+    import segno
+except ImportError:  # QR olmadan da çalışır: anahtar elle girilir
+    segno = None
+
+
+def qr_svg(uri: str) -> str | None:
+    """``otpauth://`` adresinin QR kodunu satır içi SVG olarak üretir (beyaz zeminli, telefon okur)."""
+    if segno is None:
+        return None
+    return segno.make(uri, error="m").svg_inline(scale=5, border=2, dark="#000", light="#fff", omitsize=True)
+
 
 def _go(path: str, **params) -> RedirectResponse:
     query = urlencode({k: v for k, v in params.items() if v not in (None, "")})
@@ -111,6 +123,7 @@ def add_admin_routes(
                 "recovery_left": accounts.recovery_left(user),
                 "secret": " ".join(secret[i : i + 4] for i in range(0, len(secret), 4)) if secret else None,
                 "uri": accounts.totp_uri(secret, user.username, issuer) if secret else None,
+                "qr": qr_svg(accounts.totp_uri(secret, user.username, issuer)) if secret else None,
             }
         logins = accounts.recent_logins(session, actor) if user is not None else []
         return {

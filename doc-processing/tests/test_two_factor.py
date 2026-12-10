@@ -199,3 +199,29 @@ def test_english_pages(env):
     c2, _ = login(app)
     c2.cookies.set("dil", "en")
     assert "Verify and sign in" in c2.post("/login/dogrulama", data={"kod": "000000"}).text
+
+
+def test_setup_page_shows_a_qr_code_and_still_works_without_it(env, monkeypatch):
+    from docproc import admin
+
+    app, s = env
+    c, _ = login(app)
+    c.post("/hesabim/2fa/baslat")
+    page = c.get("/hesabim").text
+    assert "<svg" in page and "QR kod tara" in page and "anahtar girerek ekle" in page  # QR + elle giriş
+    monkeypatch.setattr(admin, "segno", None)  # kütüphane yoksa yalnızca anahtar gösterilir
+    plain = c.get("/hesabim").text
+    assert "QR kod tara" not in plain and "anahtar girerek ekle" in plain
+
+
+def test_qr_encodes_the_otpauth_uri():
+    from docproc.admin import qr_svg
+
+    uri = accounts.totp_uri("JBSWY3DPEHPK3PXP", "yonetici", "Deniz Gıda")
+    svg = qr_svg(uri)
+    assert (
+        svg.startswith("<svg") and "<path" in svg and "JBSWY3DPEHPK3PXP" not in svg
+    )  # çizim, düz metin değil
+    assert uri.startswith(
+        "otpauth://totp/Deniz%20G%C4%B1da%3Ayonetici?secret=JBSWY3DPEHPK3PXP&issuer=Deniz%20G%C4%B1da"
+    )
