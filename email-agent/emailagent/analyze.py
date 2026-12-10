@@ -26,6 +26,9 @@ NEEDS_HUMAN_THRESHOLD = 0.70
 RAG_TOP_K = 3
 HTML_MISMATCH_WORDS = 10  # düz metinde olup HTML'de görünmeyen en az bu kadar kelime (ve oran) uyumsuzluktur
 HTML_MISMATCH_RATIO = 0.2
+# Meşru bildirim/pazarlama e-postaları neredeyse her zaman gizli bir "önizleme" metni (preheader) taşır;
+# gizli metin tek başına alarm sayılmaz: uzunsa ya da modele hitap eden bir talimat içeriyorsa sayılır.
+HIDDEN_TEXT_LIMIT = 300
 _MASK_TOKEN = re.compile(r"\[(?:IBAN|TELEFON|TCKN|E-POSTA)\]")
 
 
@@ -69,9 +72,10 @@ def analyze_email(
         vis = html_to_visible_text(req.html)
         if vis.text.strip():
             only, ratio = plain_only_words(req.body, vis.text)
-            html_hits += (only >= HTML_MISMATCH_WORDS and ratio >= HTML_MISMATCH_RATIO) + bool(
-                vis.hidden_chars
+            hidden_suspicious = vis.hidden_chars > HIDDEN_TEXT_LIMIT or (
+                vis.hidden_chars > 0 and neutralize(vis.hidden_text)[1] > 0
             )
+            html_hits += (only >= HTML_MISMATCH_WORDS and ratio >= HTML_MISMATCH_RATIO) + hidden_suspicious
             raw_body = vis.text
     subject, c1 = mask_pii_counted(req.subject)
     body, c2 = mask_pii_counted(raw_body)
