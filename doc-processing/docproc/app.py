@@ -35,6 +35,7 @@ from .panel import add_panel_routes
 from .quality import add_quality_routes
 from .schemas import ValidatedDocument
 from .settings import MAX_UPLOAD_BYTES, Settings
+from .setup import add_setup_routes
 from .worker import Worker
 
 TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
@@ -82,6 +83,9 @@ def create_app(
     TEMPLATES.env.filters["tur"] = tur_filter
     policy.configure(settings)
     outbox.configure(settings)
+    email_client = email_client or EmailAgentClient(settings.email_agent_url, settings.api_token)
+    # Şirket bilgisi (ilk kurulumda girilir) her e-posta analizine eklenir; yapay zekâ şirketi buradan tanır.
+    email_client.company_source = lambda: getattr(app.state, "company_ai", None)
     worker_ref: dict[str, Worker] = {}
 
     @asynccontextmanager
@@ -90,7 +94,7 @@ def create_app(
             settings,
             SessionLocal,
             llm_client,
-            email_client or EmailAgentClient(settings.email_agent_url, settings.api_token),
+            email_client,
         )
         worker_ref["w"] = w
         w.start()  # ayarlı bir özellik yoksa başlamaz
@@ -99,7 +103,7 @@ def create_app(
         finally:
             w.stop()
 
-    app = FastAPI(title="Marmara Gıda — Operasyon Paneli", version="0.7.0", lifespan=lifespan)
+    app = FastAPI(title="Operasyon Paneli", version="0.7.0", lifespan=lifespan)
     app.state.worker_ref = worker_ref
     add_language_support(app, TEMPLATES, settings.default_lang)
     llm_client = llm or get_llm()
@@ -118,12 +122,11 @@ def create_app(
     SESSION_COOKIE = "oturum"
     users_mode = settings.auth_mode == "users"
     app.state.auth_mode = "users" if users_mode else "token"
-    app.state.company_name = settings.company_name
-    # Gerçek kullanımda (kullanıcı hesapları) "demo / sentetik veri" etiketi gösterilmez.
+    # "demo (sentetik veri)" etiketi yalnızca herkese açık demoda; gerçek kullanımda hiçbir test izi yok.
     app.state.brand_note = (
         settings.brand_note
         if settings.brand_note is not None
-        else ("" if users_mode else "demo (sentetik veri)")
+        else ("demo (sentetik veri)" if settings.demo_mode else "")
     )
 
     def _cookie_secure(request: Request) -> bool:
@@ -191,15 +194,11 @@ def create_app(
             raise HTTPException(403, "Bu sayfa yalnızca yöneticiler içindir.")
         return actor
 
-    if users_mode:  # ilk açılışta hiç kullanıcı yoksa yönetici oluştur
+    if users_mode and settings.admin_password:
+        # Sunucu kurulumu (ADMIN_PASSWORD verilmiş): ilk yönetici .env'den oluşturulur. Verilmemişse hesap
+        # oluşturulmaz; ilk ziyarette kurulum sihirbazı (/kurulum) şirket ve yönetici hesabını sorar.
         with SessionLocal() as boot:
-            created = accounts.ensure_admin(boot, settings.admin_username, settings.admin_password or None)
-            if created and created[1]:
-                print(
-                    f"\n=== İLK YÖNETİCİ ===\nKullanıcı adı: {created[0].username}\nŞifre: {created[1]}\n"
-                    "Bu şifre yalnızca bir kez yazdırılır; giriş yaptıktan sonra değiştirin.\n====================\n",
-                    flush=True,
-                )
+            accounts.ensure_admin(boot, settings.admin_username, settings.admin_password)
 
     @app.middleware("http")
     async def same_origin(request: Request, call_next):
@@ -709,7 +708,7 @@ def create_app(
         templates=TEMPLATES,
         ui_auth=ui_auth,
         get_session=get_session,
-        email_client=email_client or EmailAgentClient(settings.email_agent_url, settings.api_token),
+        email_client=email_client,
         llm=llm_client,
         sample_agent=sample_agent,
         ui_write=ui_write,
@@ -732,7 +731,18 @@ def create_app(
         ui_write=ui_write,
         ui_admin=ui_admin,
         settings=settings,
-        email_client=email_client or EmailAgentClient(settings.email_agent_url, settings.api_token),
+        email_client=email_client,
+    )
+    add_setup_routes(
+        app,
+        templates=TEMPLATES,
+        get_session=get_session,
+        session_factory=SessionLocal,
+        ui_admin=ui_admin,
+        settings=settings,
+        users_mode=users_mode,
+        session_cookie=SESSION_COOKIE,
+        cookie_secure=_cookie_secure,
     )
     add_admin_routes(
         app,

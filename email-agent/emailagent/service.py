@@ -7,7 +7,7 @@ import logging
 from collections import Counter
 from datetime import UTC, date, datetime, time, timedelta
 from email.message import EmailMessage
-from email.utils import formatdate, parseaddr
+from email.utils import formataddr, formatdate, parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -68,10 +68,18 @@ def _parse_received(value: str | None) -> datetime:
     return datetime.now(UTC)
 
 
+def reply_from(company) -> str | None:
+    """Şirket profilinden taslağın "From" değeri: "Ad Soyad <adres>" ya da yalnızca ad."""
+    if company is None or not (company.name or company.sender_name):
+        return None
+    display = company.sender_name or company.name
+    return formataddr((display, company.sender_email)) if company.sender_email else display
+
+
 def _write_eml(draft_dir: Path, email: EmailLog, body: str) -> Path:
     """Yanıt taslağını .eml dosyası olarak kaydeder. Dosya hiçbir yere gönderilmez."""
     msg = EmailMessage()
-    msg["From"] = COMPANY_FROM
+    msg["From"] = email.reply_from or COMPANY_FROM
     msg["To"] = f"{email.sender_name} <{email.sender_address}>" if email.sender_address else email.sender_name
     msg["Subject"] = email.subject if email.subject.lower().startswith("re:") else f"Re: {email.subject}"
     msg["In-Reply-To"] = email.message_id
@@ -126,6 +134,7 @@ def process_email(session: Session, req: ProcessRequest, llm: LLMClient, draft_d
         style_owner=owner,
         style_applied=result.style_applied,
         provider=result.provider,
+        reply_from=reply_from(req.company),
     )
     session.add(email)
     session.flush()
@@ -181,6 +190,7 @@ def reanalyze_email(
     email.style_owner = owner
     email.style_applied = result.style_applied
     email.provider = result.provider
+    email.reply_from = reply_from(req.company) or email.reply_from
     draft = email.draft
     draft_kept = draft is not None and (draft.edited or draft.status != "taslak")
     if not draft_kept:
@@ -625,5 +635,5 @@ def build_digest(session: Session, day: date) -> dict:
     }
 
 
-def render_digest_html(digest: dict) -> str:
-    return _TEMPLATES.get_template("digest.html").render(d=digest)
+def render_digest_html(digest: dict, company: str = "") -> str:
+    return _TEMPLATES.get_template("digest.html").render(d=digest, company=company)

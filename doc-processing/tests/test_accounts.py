@@ -27,6 +27,7 @@ def make_settings(tmp_path, **kw):
         auth_mode="users",
         admin_username="yonetici",
         admin_password=ADMIN_PW,
+        company_name="Marmara Gıda İthalat A.Ş.",
     )
     base.update(kw)
     return Settings(**base)
@@ -170,16 +171,13 @@ def test_login_lockout_applies_to_user_logins(tmp_path):
 # ---- ilk yönetici --------------------------------------------------------------------------
 
 
-def test_first_admin_password_is_generated_and_printed_once(tmp_path, capsys):
+def test_without_admin_password_no_account_is_created_and_nothing_is_printed(tmp_path, capsys):
+    """Şifre verilmediyse rastgele hesap açılmaz: ilk ziyarette kurulum sihirbazı hesabı oluşturur."""
     s = make_settings(tmp_path, admin_password="")
-    create_app(s, llm=get_llm("mock"))
-    out = capsys.readouterr().out
-    assert "İLK YÖNETİCİ" in out and "yonetici" in out
-    password = out.split("Şifre: ")[1].split("\n")[0]
-    assert len(password) >= accounts.MIN_PASSWORD
-    c = client_for(create_app(s, llm=get_llm("mock")))  # ikinci açılış: yeni kullanıcı/yazdırma yok
+    c = client_for(create_app(s, llm=get_llm("mock")))
     assert "İLK YÖNETİCİ" not in capsys.readouterr().out
-    assert login(c, "yonetici", password).status_code == 303
+    assert c.get("/").headers["location"] == "/kurulum"
+    assert login(c, "yonetici", "herhangi-bir-sifre-1").status_code == 401
 
 
 def test_configured_admin_password_is_not_printed(tmp_path, capsys):
@@ -358,7 +356,11 @@ def test_user_mode_header_has_no_demo_label_but_token_mode_keeps_it(app, admin, 
     token_app = Settings(f"sqlite:///{tmp_path / 'k.db'}", tmp_path / "k", "t")
     c = client_for(create_app(token_app, llm=get_llm("mock")))
     c.post("/login", data={"token": "t"})
-    assert "demo (sentetik veri)" in c.get("/").text
+    assert "demo (sentetik veri)" not in c.get("/").text  # gerçek kullanımda test izi yok
+    demo_app = Settings(f"sqlite:///{tmp_path / 'd.db'}", tmp_path / "d", "t", demo_mode=True)
+    d = client_for(create_app(demo_app, llm=get_llm("mock")))
+    d.post("/login", data={"token": "t"})
+    assert "demo (sentetik veri)" in d.get("/").text and "Marmara Gıda İthalat A.Ş." in d.get("/").text
 
 
 def test_company_name_and_note_are_configurable(tmp_path):

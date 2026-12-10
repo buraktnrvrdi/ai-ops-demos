@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
 
 from shared.llm import LLMClient, get_llm
@@ -13,7 +14,7 @@ from . import mock_llm  # noqa: F401  (LLM_PROVIDER=mock için mock işleyiciyi 
 from .guard import guard_draft, placeholders
 from .htmltext import html_to_visible_text, plain_only_words
 from .injection import clean_subject, is_suspicious, neutralize
-from .prompts import SYSTEM_PROMPT, build_user_message
+from .prompts import build_user_message, system_prompt
 from .rag import Retriever, get_default_retriever
 from .schemas import AnalyzeRequest, AnalyzeResponse, Entities, LLMAnalysis, SourceRef, UsageInfo
 from .style import StyleProfile, style_block
@@ -55,7 +56,9 @@ def analyze_email(
 ) -> AnalyzeResponse:
     """``use_rag=False`` bilgi tabanını kapatır (RAG'li/RAG'siz karşılaştırma ve eval için)."""
     llm = llm or get_llm()
-    if use_rag and retriever is None:
+    if use_rag and retriever is None and (req.company is None or os.environ.get("KNOWLEDGE_DIR")):
+        # Gerçek bir şirket tanımlıysa, örnek şirketin (Marmara) uydurma politikaları kullanılmaz; şirketin
+        # kendi bilgi tabanı yalnızca KNOWLEDGE_DIR ile verilir.
         retriever = get_default_retriever()
     if not use_rag:
         retriever = None
@@ -102,7 +105,7 @@ def analyze_email(
         style=style_block(style) if style else "",
     )
     with capture() as used:
-        result: LLMAnalysis = llm.complete(system=SYSTEM_PROMPT, user=user, schema=LLMAnalysis)
+        result: LLMAnalysis = llm.complete(system=system_prompt(req.company), user=user, schema=LLMAnalysis)
 
     # Yalnızca aramanın gerçekten getirdiği parçalara atıf geçerlidir (model kimlik uyduramaz).
     retrieved = {h.chunk.id: h.chunk for h in hits}

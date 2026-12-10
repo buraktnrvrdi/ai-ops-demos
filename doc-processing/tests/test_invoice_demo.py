@@ -33,6 +33,7 @@ def test_invoice_demo_opens_one_linked_email_and_invoice(tmp_path, monkeypatch):
         tmp_path / "uploads",
         token,
         email_agent_url="http://email-agent",
+        demo_mode=True,
     )
     panel = TestClient(create_app(settings, llm=get_llm("mock")))
     panel.post("/login", data={"token": token})

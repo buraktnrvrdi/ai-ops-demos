@@ -7,7 +7,7 @@
 <body style="margin:0;padding:24px;background:#f4f6f8;font-family:Arial,Helvetica,sans-serif;color:#1f2933;">
 <div style="max-width:880px;margin:0 auto;background:#ffffff;border-radius:8px;padding:24px;">
   <h1 style="margin:0 0 4px;font-size:22px;color:#1f3a5f;">Günlük E-posta Özeti</h1>
-  <p style="margin:0 0 20px;color:#52606d;">Marmara Gıda İthalat A.Ş. · {{ d.tarih }} · sentetik demo verisi</p>
+  <p style="margin:0 0 20px;color:#52606d;">{% if company %}{{ company }} · {% endif %}{{ d.tarih }}</p>
 
   <table role="presentation" style="width:100%;border-collapse:collapse;margin-bottom:20px;">
     <tr>

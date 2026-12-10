@@ -51,6 +51,7 @@ class EmailLog(Base):
     # LLM kullanımı: {"model","input_tokens","output_tokens","seconds","calls","measured","cost_usd"}
     usage_json: Mapped[str] = mapped_column(Text, default="{}", server_default="{}")
     has_attachments: Mapped[bool]
+    reply_from: Mapped[str | None]  # taslağın "From" başlığı (şirket profilinden); boşsa varsayılan
     style_owner: Mapped[str | None]  # taslağı hangi hesabın üslubuyla yazmak gerektiği (bilinmiyorsa boş)
     style_applied: Mapped[bool] = mapped_column(
         default=False, server_default="0"
@@ -170,6 +171,7 @@ _ADDED_COLUMNS = {
         ("usage_json", "TEXT NOT NULL DEFAULT '{}'"),
         ("style_applied", "BOOLEAN NOT NULL DEFAULT FALSE"),
         ("style_owner", "VARCHAR"),
+        ("reply_from", "VARCHAR"),
     ],
     "drafts": [("edited", "BOOLEAN NOT NULL DEFAULT FALSE")],
 }

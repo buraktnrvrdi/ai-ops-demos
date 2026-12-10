@@ -21,7 +21,7 @@
 
 {% if notice %}<p class="mb-4 rounded bg-green-50 p-3 text-sm text-green-800">{{ notice }}</p>{% endif %}
 {% if error %}
-<p class="mb-4 rounded bg-amber-50 p-3 text-sm text-amber-800">{{ t('E-posta servisine ulaşılamadı ({0}).', error) }} <a href="/sistem" class="underline">{{ t('Sistem ve demo') }}</a> {{ t('sayfasını kontrol edin.') }}</p>
+<p class="mb-4 rounded bg-amber-50 p-3 text-sm text-amber-800">{{ t('E-posta servisine ulaşılamadı ({0}).', error) }} <a href="/sistem" class="underline">{{ t('Sistem') }}</a> {{ t('sayfasını kontrol edin.') }}</p>
 {% endif %}
 
 <form method="get" class="mb-4 flex flex-wrap items-center gap-2 rounded-lg bg-white p-3 text-sm shadow-sm">
@@ -66,7 +66,7 @@
         </td>
       </tr>
       {% else %}
-      <tr><td colspan="5" class="px-3 py-8 text-center text-slate-500">{{ t('E-posta yok.') }} <a href="/sistem" class="text-blue-700 underline">{{ t('Sistem ve demo') }}</a> {{ t('sayfasından örnek e-postaları gönderin.') }}</td></tr>
+      <tr><td colspan="5" class="px-3 py-8 text-center text-slate-500">{{ t('E-posta yok.') }} {% if request.app.state.demo_mode %}<a href="/sistem" class="text-blue-700 underline">{{ t('Sistem ve demo') }}</a> {{ t('sayfasından örnek e-postaları gönderin.') }}{% else %}<a href="/entegrasyonlar" class="text-blue-700 underline">{{ t('Posta kutusunu bağlayın') }}</a> {{ t('ya da') }} <a href="/eposta/ice-aktar" class="text-blue-700 underline">{{ t('bir e-posta içe aktarın') }}</a>.{% endif %}</td></tr>
       {% endfor %}
     </tbody>
   </table>

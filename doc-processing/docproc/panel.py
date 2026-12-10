@@ -13,7 +13,7 @@ from threading import Lock
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
-from fastapi import Depends, FastAPI, File, Form, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, or_, select
@@ -24,7 +24,7 @@ from shared.llm import get_llm
 
 from . import mailbox, mailflow, mailimport, service, walkthrough
 from .db import APPROVED, AUTO_APPROVED, FAILED, PENDING, Document, LineItemRow
-from .integrations import EmailAgentClient, ServiceUnavailable, mailpit_info, n8n_ok, send_sample_emails
+from .integrations import EmailAgentClient, ServiceUnavailable
 from .localagent import InProcessEmailAgent
 from .sampleload import load_sample_emails
 from .schemas import DocType
@@ -417,17 +417,13 @@ def add_panel_routes(
                 }
             )  # fmt: skip
         else:
-            mailpit, mailpit_error = try_call(mailpit_info, settings)
-            checks += [
+            cfg = mailbox.MailboxConfig.from_settings(settings)
+            checks.append(
                 {
-                    "ad": "Mailpit (test e-posta sunucusu)", "ok": mailpit_error is None,
-                    "detay": (f"{mailpit['Messages']} e-posta, {mailpit['Unread']} okunmamış" if mailpit else mailpit_error),
-                },
-                {
-                    "ad": "n8n (otomasyon)", "ok": n8n_ok(settings),
-                    "detay": "Gelen kutusunu her dakika işler, her gün 18:00'de özet üretir.",
-                },
-            ]  # fmt: skip
+                    "ad": "Gelen kutusu (IMAP)", "ok": True if cfg.configured else None,
+                    "detay": f"{cfg.user} · {cfg.host}" if cfg.configured else "Ayarlı değil: bağlamak için Entegrasyonlar sayfasına bakın.",
+                }
+            )  # fmt: skip
         budget = get_budget()
         return render(
             request, "system.html", page="sistem", checks=checks, email_stats=email_stats,
@@ -439,6 +435,8 @@ def add_panel_routes(
 
     @app.post("/demo/fatura")
     def invoice_demo(_: str = Depends(ui_write), session: Session = Depends(get_session)):
+        if not settings.demo_mode:
+            raise HTTPException(404, "Bu yalnızca demo kipinde vardır.")
         with demo_lock:
             try:
                 email_id = walkthrough.open_invoice_demo(session, settings, email_client)
@@ -451,6 +449,8 @@ def add_panel_routes(
 
     @app.post("/sistem/ornek-epostalar")
     def seed(_: str = Depends(ui_write), session: Session = Depends(get_session)):
+        if not settings.demo_mode:
+            raise HTTPException(404, "Bu yalnızca demo kipinde vardır.")
         if settings.demo_mode:  # Mailpit yok: örnekler doğrudan işlenir (tekrarlanabilir)
             with demo_lock:
                 count, error = try_call(
@@ -468,11 +468,3 @@ def add_panel_routes(
                 else "Örnek e-postalar zaten yüklü; bir şey eklenmedi."
             )
             return _go("/sistem", notice=f"{msg} E-postalar sayfasından bakabilirsiniz.")
-        count, error = try_call(send_sample_emails, settings)
-        if error:
-            return _go("/sistem", notice=error)
-        return _go(
-            "/sistem",
-            notice=f"{count} örnek e-posta Mailpit'e gönderildi. n8n bunları 1-3 dakika içinde işler; "
-            "ardından E-postalar sayfasını yenileyin.",
-        )

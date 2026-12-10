@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from docproc import integrations, panel, seed_demo
+from docproc import integrations, seed_demo
 from docproc.app import create_app
 from docproc.db import Document, make_session_factory
 from docproc.localagent import InProcessEmailAgent
@@ -43,8 +43,6 @@ def client(env, monkeypatch):
         raise AssertionError("demo modunda dış servise istek atıldı")
 
     monkeypatch.setattr(integrations, "_request", no_network)
-    monkeypatch.setattr(panel, "mailpit_info", no_network)
-    monkeypatch.setattr(panel, "n8n_ok", no_network)
     # panel e-posta verisini e-posta servisinin API'sinden okur; testte aynı ajana yönlendirilir
     api = _agent_api(agent)
     c = TestClient(create_app(settings, llm=get_llm("mock"), email_client=api, sample_agent=agent))

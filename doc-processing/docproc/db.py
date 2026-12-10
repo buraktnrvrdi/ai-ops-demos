@@ -121,6 +121,20 @@ class User(Base):
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class CompanyProfile(Base):
+    """Şirket profili (tek satır): paneldeki ad, imza ve yapay zekânın şirketi tanıması için."""
+
+    __tablename__ = "company_profile"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    about: Mapped[str] = mapped_column(Text, default="")  # ne iş yapıyoruz (yapay zekâya bağlam)
+    sender_name: Mapped[str] = mapped_column(default="")  # yanıt imzasındaki kişi
+    sender_title: Mapped[str] = mapped_column(default="")
+    sender_email: Mapped[str] = mapped_column(default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
 class UserSession(Base):
     """Oturum çerezinin sunucu tarafı kaydı. Çerezdeki değerin yalnızca özeti (sha256) saklanır."""
 

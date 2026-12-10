@@ -101,7 +101,7 @@ def test_feedback_message_is_escaped(env):
 def make_users(tmp_path):
     s = Settings(
         f"sqlite:///{tmp_path / 'u.db'}", tmp_path / "up", TOKEN, auth_mode="users",
-        admin_username="yonetici", admin_password="cok-guclu-sifre-1",
+        admin_username="yonetici", admin_password="cok-guclu-sifre-1", company_name="Test A.Ş.",
     )  # fmt: skip
     app = create_app(s, llm=get_llm("mock"))
     sf = make_session_factory(s.database_url)[1]

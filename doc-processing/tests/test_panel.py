@@ -5,7 +5,6 @@ from urllib.parse import unquote_plus
 import pytest
 from fastapi.testclient import TestClient
 
-from docproc import panel
 from docproc.app import create_app
 from docproc.integrations import ServiceUnavailable, send_sample_emails
 from docproc.settings import Settings
@@ -117,14 +116,14 @@ def test_all_pages_require_login(make_client, fake, tmp_path):
 def test_single_navigation_on_every_page(client):
     for path in ("/", "/belgeler", "/eposta", "/eposta/1", "/ozet", "/sistem"):
         html = client.get(path).text
-        for label in ("Genel bakış", "Belgeler", "E-postalar", "Günlük özet", "Sistem ve demo"):
+        for label in ("Genel bakış", "Belgeler", "E-postalar", "Günlük özet", "Sistem"):
             assert label in html, (path, label)
 
 
 def test_overview_shows_documents_and_emails(client):
     html = client.get("/").text
     assert "İnceleme bekliyor" in html and "Acil" in html and "Konu 1" in html
-    assert 'action="/demo/fatura"' in html
+    assert 'action="/demo/fatura"' not in html  # demo düğmesi yalnızca demo kipinde
 
 
 def test_overview_survives_email_service_outage(make_client):
@@ -173,18 +172,16 @@ def test_digest_is_sandboxed(client):
     assert "<script>x()</script>" not in html  # rapor HTML'i srcdoc içinde kaçışlı
 
 
-def test_system_page_reports_services(client, monkeypatch):
-    monkeypatch.setattr(panel, "mailpit_info", lambda s: {"Messages": 60, "Unread": 5})
-    monkeypatch.setattr(panel, "n8n_ok", lambda s: False)
+def test_system_page_reports_services_without_any_test_tools(client):
     html = client.get("/sistem").text
-    assert "60 e-posta, 5 okunmamış" in html and "n8n (otomasyon) — ulaşılamıyor" in html
-    assert "E-posta analiz servisi — çalışıyor" in html and "Örnek e-postaları yükle" in html
+    assert "E-posta analiz servisi — çalışıyor" in html and "Gelen kutusu (IMAP) — ayarlı değil" in html
+    for leftover in ("Mailpit", "n8n", "Örnek e-postaları yükle", "Tek faturalık demo", "demo"):
+        assert leftover not in html, leftover
 
 
-def test_seed_button(client, monkeypatch):
-    monkeypatch.setattr(panel, "send_sample_emails", lambda s: 60)
-    r = client.post("/sistem/ornek-epostalar", follow_redirects=False)
-    assert r.status_code == 303 and "60" in r.headers["location"]
+def test_sample_data_routes_exist_only_in_demo_mode(client):
+    for path in ("/sistem/ornek-epostalar", "/demo/fatura"):
+        assert client.post(path, follow_redirects=False).status_code == 404
 
 
 def test_seed_refuses_non_local_smtp(tmp_path):
