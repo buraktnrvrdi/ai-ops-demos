@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from shared.http_limits import budget_reason
 from shared.llm import LLMClient
 
-from . import folderwatch, mailbox, outbox
+from . import folderwatch, mailbox, outbox, products
 from .panel import upcoming_dues
 from .settings import Settings
 
@@ -43,7 +43,7 @@ def due_digest_text(rows: list[dict], today: date, days: int) -> str | None:
             if r["late"]
             else ("bugün" if r["left"] == 0 else f"{r['left']} gün kaldı")
         )
-        amount = f"{d.total_amount:,.2f} {d.currency or ''}".strip() if d.total_amount is not None else "—"
+        amount = products.money(d.total_amount, d.currency) if d.total_amount is not None else "—"
         lines.append(f"• {d.seller_name or d.filename} · {amount} · {when}")
     if len(rows) > 15:
         lines.append(f"… ve {len(rows) - 15} belge daha")

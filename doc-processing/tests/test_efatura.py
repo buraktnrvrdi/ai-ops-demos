@@ -266,3 +266,18 @@ def test_export_dates_use_turkish_format(client):
     _upload(client, SAMPLE)
     ws = load_workbook(io.BytesIO(client.get("/export/muhasebe.xlsx", headers=AUTH).content)).active
     assert ws["B2"].number_format == "dd.mm.yyyy" and ws["B2"].value.year == 2026
+
+
+def test_amounts_use_the_interface_language_format(client):
+    _upload(client, SAMPLE)
+    client.post("/login", data={"token": TOKEN})
+    assert "80.400,00 TRY" in client.get("/belgeler").text
+    assert "80.400,00 TRY" in client.get("/ara?q=Ege").text
+    client.get("/dil/en?next=/belgeler")
+    assert "80,400.00 TRY" in client.get("/belgeler").text
+
+
+def test_due_notification_uses_turkish_amounts():
+    from docproc import products
+
+    assert products.money(80400, "TRY") == "80.400,00 TRY" and products.money(1234567.5) == "1.234.567,50"
