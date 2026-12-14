@@ -168,6 +168,17 @@ def test_review_page_shows_the_einvoice_card(client):
     assert "TICARIFATURA" in html and "%20, %10" in html and "preview.png" not in html
 
 
+def test_review_page_is_tidy_for_an_einvoice(client):
+    d = _upload(client, SAMPLE)
+    client.post("/login", data={"token": TOKEN})
+    html = client.get(f"/ui/documents/{d['id']}").text
+    # belge türü kod değil adıyla; boş alanlarda güven yüzdesi yok; boş sevkiyat bölümü gizli
+    assert '<option value="commercial_invoice" selected>Ticari fatura</option>' in html
+    assert "Yükleme limanı" not in html and "Sevkiyat" not in html
+    assert "<span>Incoterms</span></span>" in html  # boş alan: yüzde yok
+    assert "w-2/5 min-w-40" in html
+
+
 # -- muhasebe aktarımı ------------------------------------------------------------------------------------------
 def _xlsx_rows(content: bytes) -> list[list]:
     from openpyxl import load_workbook

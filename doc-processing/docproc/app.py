@@ -716,7 +716,10 @@ def create_app(
                         "name": n, "label": FIELD_LABELS[n], "value": format_value(f.value),
                         "conf": f.confidence, "level": _level(f.confidence, f.value, msgs), "messages": msgs,
                     })  # fmt: skip
-                groups.append((title, rows))
+                # Tamamen boş bir bölüm (ör. yurt içi faturada sevkiyat) düzenlenemiyorsa gösterilmez.
+                empty = all(r["value"] == "" and not r["messages"] for r in rows)
+                if not empty or (doc.status == PENDING and doc.source != "efatura"):
+                    groups.append((title, rows))
             for i, it in enumerate(v.extraction.items):
                 cells = []
                 for sub in ITEM_LABELS:
@@ -730,6 +733,7 @@ def create_app(
         ctx = {
             "doc": doc, "status_label": STATUS_LABELS.get(doc.status, doc.status),
             "groups": groups, "item_rows": item_rows, "item_labels": list(ITEM_LABELS.values()),
+            "doc_types": doc_type_labels(current_lang(request)),
             "issues": list(dict.fromkeys(i.message for i in v.issues)) if v else [], "editable": doc.status == PENDING and request.state.role != "viewer",
             "can_delete": request.state.role == "admin" and not settings.demo_mode,
             "audit": _audit_for(session, doc_id), "notice": notice, "page": "belgeler",
