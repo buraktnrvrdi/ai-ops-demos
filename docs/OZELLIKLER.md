@@ -10,6 +10,8 @@ show their state.
 | [Real inbox (IMAP)](#real-inbox-imap) | `IMAP_HOST`, `IMAP_USER`, `IMAP_PASSWORD` | Integrations, E-mails |
 | [Folder watch](#folder-watch) | `WATCH_DIR` | Integrations |
 | [Registered companies](#registered-companies-and-supplier-matching) | nothing; `REQUIRE_KNOWN_SUPPLIER=1` for strict mode | Companies |
+| [Purchase orders](#purchase-orders-and-price-history) | import orders (Excel/CSV) on the page | Purchase orders |
+| [Price history alert](#purchase-orders-and-price-history) | on by default (`PRICE_ALERT_PCT=10`; `0` turns it off) | Document review |
 | [Accounting / ERP export](#accounting--erp-export) | `EXPORT_WEBHOOK_URL` | Integrations, `GET /export.json` |
 | [Notifications](#notifications) | `TELEGRAM_*`, `SLACK_WEBHOOK_URL` or `NOTIFY_WEBHOOK_URL` | Integrations |
 | [Learned corrections](#learned-corrections) | on by default (`LEARNING_ENABLED=0` to stop applying) | Learned rules |
@@ -110,6 +112,28 @@ Two checks feed the review queue:
   supplier list.
 
 Duplicates can be merged on the page; the other spelling is kept as an alias.
+
+## Purchase orders and price history
+
+**Purchase orders.** Import orders on the **Purchase orders** page from Excel or CSV, one row per order line (a sample file
+is linked there). Required columns: order no, product, quantity; optional: order date, supplier, tax ID, product code, unit,
+unit price, currency. Common ERP column names (Stok Adı, Cari Unvan, Döviz, PO No …) are recognised; existing order numbers
+are skipped. When an invoice arrives it is matched to an order: the e-Fatura `OrderReference` if present, otherwise the
+supplier's order whose lines match the invoice items best (spelling differences are tolerated). Then:
+
+- unit price differs from the order by more than 0.5% → `order_price_mismatch`;
+- invoiced quantity (this and earlier invoices together) exceeds the ordered quantity → `order_qty_exceeded`;
+- an invoice item that is not on the order → `order_item_missing`;
+- an order number on the e-Fatura that is not registered → `order_not_found`; a supplier that has orders but none matches
+  the items → `order_unmatched`.
+
+Suppliers without any imported orders are not checked. The page shows each order's status (open, partly invoiced,
+completed) and the invoices linked to it.
+
+**Price history.** For invoices, every item is compared with the same product from the same supplier on the most recent
+earlier approved invoice in the same currency. An increase above `PRICE_ALERT_PCT` (default 10%) sends the invoice to
+review (`price_increase`) with the previous invoice, date and price in the message. Decreases are not flagged; pro formas
+are not part of the history.
 
 ## Accounting / ERP export
 

@@ -8,18 +8,19 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import companies, folderwatch, learning, mailbox, outbox
-from .db import EXPORTABLE, Company, Document, LearnedRule, MailboxState, OutboxJob
+from . import companies, folderwatch, learning, mailbox, orders, outbox
+from .db import EXPORTABLE, Company, Document, LearnedRule, MailboxState, OutboxJob, PurchaseOrder
 from .doctypes import REGISTRY
 from .integrations import ServiceUnavailable
 from .settings import Settings
 
 MAX_CSV_BYTES = 1024 * 1024
+MAX_ORDER_BYTES = 5 * 1024 * 1024
 
 
 def _go(path: str, **params) -> RedirectResponse:
@@ -135,6 +136,63 @@ def add_feature_routes(
         session.delete(c)
         session.commit()
         return _go("/firmalar", notice=f"Firma silindi: {name} (belgeleri silinmedi)")
+
+    # ---- satın alma siparişleri ---------------------------------------------------------------------
+    @app.get("/siparisler")
+    def orders_page(
+        request: Request,
+        notice: str | None = None,
+        error: str | None = None,
+        _: str = Depends(ui_auth),
+        session: Session = Depends(get_session),
+    ):
+        return templates.TemplateResponse(
+            request,
+            "siparisler.html",
+            {
+                "page": "siparisler", "rows": orders.listing(session), "notice": notice, "error": error,
+                "can_edit": request.state.role != "viewer", "price_alert_pct": settings.price_alert_pct,
+            },
+        )  # fmt: skip
+
+    @app.get("/siparisler/ornek.csv")
+    def orders_sample(_: str = Depends(ui_auth)):
+        return Response(
+            orders.SAMPLE_CSV.encode("utf-8-sig"),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="ornek-siparisler.csv"'},
+        )
+
+    @app.post("/siparisler/ice-aktar")
+    def orders_import(
+        file: UploadFile = File(...), _: str = Depends(ui_write), session: Session = Depends(get_session)
+    ):
+        data = file.file.read(MAX_ORDER_BYTES + 1)
+        if len(data) > MAX_ORDER_BYTES:
+            return _go("/siparisler", error="Dosya 5 MB sınırını aşıyor.")
+        if not data.strip():
+            return _go("/siparisler", error="Dosya seçilmedi veya boş.")
+        try:
+            added, lines, problems = orders.import_file(session, data, file.filename or "")
+        except orders.OrderError as exc:
+            session.rollback()
+            return _go("/siparisler", error=str(exc))
+        session.commit()
+        return _go(
+            "/siparisler",
+            notice=f"{added} sipariş ({lines} satır) eklendi.",
+            error=" · ".join(problems[:3]) + (f" (+{len(problems) - 3})" if len(problems) > 3 else ""),
+        )
+
+    @app.post("/siparisler/{oid}/sil")
+    def order_delete(oid: int, _: str = Depends(ui_write), session: Session = Depends(get_session)):
+        o = session.get(PurchaseOrder, oid)
+        if o is None:
+            raise HTTPException(404, "Sipariş bulunamadı")
+        no = o.order_no
+        orders.delete(session, o)
+        session.commit()
+        return _go("/siparisler", notice=f"Sipariş silindi: {no} (faturalar silinmedi)")
 
     @app.post("/firmalar/birlestir")
     def company_merge(

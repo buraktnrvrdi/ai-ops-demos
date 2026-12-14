@@ -56,6 +56,7 @@ class Document(Base):
     learn_key: Mapped[str | None]  # öğrenilen düzeltmeler için satıcı anahtarı (ilk çıkarımdan)
     # e-Fatura (XML) belgelerinde: {"ettn", "profile", "invoice_type", "vat_rates": [kalem başına %]}
     einvoice_json: Mapped[str | None] = mapped_column(Text)
+    order_no: Mapped[str | None] = mapped_column(index=True)  # eşleşen satın alma siparişi
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
@@ -76,8 +77,42 @@ class LineItemRow(Base):
     unit: Mapped[str | None]
     unit_price: Mapped[float | None]
     total: Mapped[float | None]
+    order_line_id: Mapped[int | None] = mapped_column(index=True)  # eşleşen sipariş satırı
 
     document: Mapped[Document] = relationship(back_populates="items")
+
+
+class PurchaseOrder(Base):
+    """Satın alma siparişi (ERP'den Excel/CSV ile içe aktarılır). Gelen fatura bununla karşılaştırılır."""
+
+    __tablename__ = "purchase_orders"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_no: Mapped[str] = mapped_column(unique=True, index=True)
+    order_date: Mapped[str | None]  # ISO 8601
+    supplier_name: Mapped[str | None]
+    supplier_tax_id: Mapped[str | None] = mapped_column(index=True)
+    currency: Mapped[str] = mapped_column(default="TRY")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    lines: Mapped[list[OrderLine]] = relationship(
+        back_populates="order", cascade="all, delete-orphan", order_by="OrderLine.position"
+    )
+
+
+class OrderLine(Base):
+    __tablename__ = "order_lines"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("purchase_orders.id"), index=True)
+    position: Mapped[int]
+    product_code: Mapped[str | None]
+    description: Mapped[str]
+    quantity: Mapped[float]
+    unit: Mapped[str | None]
+    unit_price: Mapped[float | None]
+
+    order: Mapped[PurchaseOrder] = relationship(back_populates="lines")
 
 
 class AuditLog(Base):
@@ -248,7 +283,13 @@ class MailboxState(Base):
 
 # Sonradan eklenen sütunlar: eski veritabanlarına açılışta eklenir (create_all var olan tabloyu değiştirmez).
 _ADDED_COLUMNS = {
-    "documents": {"company_id": "INTEGER", "learn_key": "VARCHAR", "einvoice_json": "TEXT"},
+    "documents": {
+        "company_id": "INTEGER",
+        "learn_key": "VARCHAR",
+        "einvoice_json": "TEXT",
+        "order_no": "VARCHAR",
+    },
+    "line_items": {"order_line_id": "INTEGER"},
     "users": {
         "totp_secret": "VARCHAR",
         "totp_enabled": "BOOLEAN NOT NULL DEFAULT FALSE",

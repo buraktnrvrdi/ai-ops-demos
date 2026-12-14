@@ -58,6 +58,9 @@ class Settings:
     learning_enabled: bool = True  # insan düzeltmelerinden firma bazlı kural öğrenme
     learn_min_count: int = 2  # bir düzeltme kaç kez görülünce otomatik uygulanır
     require_known_supplier: bool = False  # kayıtlı olmayan satıcıdan gelen belge incelemeye düşer
+    price_alert_pct: float = (
+        10.0  # aynı üründe son faturaya göre bu yüzdeden fazla artış incelemeye düşer (0 = kapalı)
+    )
     worker_enabled: bool = True  # arka plan işçisi (klasör, aktarım kuyruğu, bildirimler)
     # -- gerçek gelen kutusu (IMAP, salt okunur) ------------------------------------------------------
     imap_host: str = ""
@@ -125,6 +128,7 @@ class Settings:
             learning_enabled=(env("LEARNING_ENABLED") or "1").lower() in ("1", "true", "yes"),
             learn_min_count=max(1, int(env("LEARN_MIN_COUNT", "2") or 2)),
             require_known_supplier=env("REQUIRE_KNOWN_SUPPLIER", "0").lower() in ("1", "true", "yes"),
+            price_alert_pct=float(env("PRICE_ALERT_PCT", str(cls.price_alert_pct))),
             worker_enabled=(env("WORKER_ENABLED") or "1").lower() in ("1", "true", "yes"),
             imap_host=(env("IMAP_HOST", "") or "").strip(),
             imap_port=int(env("IMAP_PORT", "") or 993),

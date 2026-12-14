@@ -13,6 +13,7 @@
       {{ t('{0} · okuma: {1} · model: {2}', status_badge(doc.status, status_label), {'text': t('metin katmanı'), 'vision': t('görüntü')}.get(doc.source, doc.source or '—'), doc.provider or '—') }}
       {% if doc.overall_confidence is not none %}{{ t('· genel güven: %{0}', (doc.overall_confidence * 100) | round(0) | int) }}{% endif %}
       {% if doc.source_ref and not email_id %}{{ t('· kaynak: {0}', doc.source_ref) }}{% endif %}
+      {% if doc.order_no %}· {{ t('sipariş:') }} <a href="/siparisler" class="text-blue-700 underline">{{ doc.order_no }}</a>{% endif %}
     </p>
   </div>
   {% if email_id %}

@@ -91,6 +91,34 @@ def test_spam_never_gets_a_draft():
     assert res.draft_reply == "" and res.draft_placeholders == []
 
 
+def test_notifications_never_get_a_draft():
+    res = analyze_email(req(), FakeLLM(category="bildirim", priority="düşük", draft_reply="Teşekkürler!"))
+    assert res.category == "bildirim" and res.draft_reply == "" and not res.needs_human
+
+
+def test_prompt_separates_notifications_from_spam():
+    from emailagent.prompts import system_prompt
+
+    text = system_prompt()
+    assert "- bildirim:" in text and "spam DEĞİLDİR" in text and '"bildirim" kategorisine koy' in text
+
+
+@pytest.mark.parametrize(
+    "subject,body",
+    [
+        ("Application to Taskade successfully submitted", "Your application was sent. Good luck!"),
+        ("deploy failed for ai-ops-demos", "Your service deploy failed at 08:14. View logs."),
+        ("Security alert", "New sign-in to your Google Account from Mac."),
+        ("Başvurunuz alındı", "İlgili ilana başvurunuz alındı. Bu e-posta otomatik olarak gönderilmiştir."),
+    ],
+)
+def test_mock_classifies_service_notifications_as_notifications(subject, body):
+    res = analyze_email(
+        req(subject=subject, body=body, sender="Bildirim <noreply@hizmet.example>"), get_llm("mock")
+    )
+    assert res.category == "bildirim" and res.draft_reply == "" and res.priority == "düşük"
+
+
 def test_mask_tokens_are_dropped_from_entities():
     ents = Entities(
         firma=["Atlas GmbH", "[E-POSTA]", "Atlas GmbH"], urun=[], miktar=[], tarih=[], siparis_no=[]

@@ -76,6 +76,7 @@ CATEGORIES = {
     "odeme_finans": "Ödeme / Finans",
     "sikayet": "Şikayet",
     "bilgi": "Bilgi",
+    "bildirim": "Bildirim",
     "spam": "Spam",
 }
 PRIORITIES = {"acil": "Acil", "normal": "Normal", "düşük": "Düşük"}

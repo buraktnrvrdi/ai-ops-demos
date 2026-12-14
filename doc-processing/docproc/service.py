@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from shared.llm import LLMClient, LLMError
 from shared.masking import MaskingFilter
 
-from . import companies, efatura, learning, outbox
+from . import companies, efatura, learning, orders, outbox, prices
 from .db import (
     APPROVED,
     AUTO_APPROVED,
@@ -93,6 +93,14 @@ def _store_validation(
     ex0 = raw
     m = companies.match(session, ex0.seller_name.value, ex0.seller_tax_id.value)
     einv = einvoice_info(doc) if doc.source == "efatura" else None
+    extra = companies.issues_for(m, ex0, POLICY.require_known_supplier)
+    extra += prices.issues_for(session, doc, ex0, m, POLICY.price_alert_pct)
+    order_check = (
+        orders.check(session, doc, ex0, m, (einv or {}).get("order_ref"))
+        if prices.is_priced(ex0.document_type.value)
+        else orders.OrderCheck(line_ids=[None] * len(ex0.items))
+    )
+    extra += order_check.issues
     validated = validate(
         raw,
         is_duplicate=_duplicate_checker(session, doc.id),
@@ -100,11 +108,12 @@ def _store_validation(
         source_text=source_text,
         hidden_chars=hidden_chars,
         injection_hits=injection_hits,
-        extra_issues=companies.issues_for(m, ex0, POLICY.require_known_supplier),
+        extra_issues=extra,
         required=efatura.required_fields(einv.get("profile")) if einv else None,
         line_vat_rates=einv.get("vat_rates") if einv else None,
     )
     doc.company_id = m.company.id if m else None
+    doc.order_no = order_check.order.order_no if order_check.order else None
     ex = validated.extraction
     doc.raw_json = raw.model_dump_json()
     doc.validated_json = validated.model_dump_json()
@@ -125,6 +134,7 @@ def _store_validation(
             unit=it.unit.value,
             unit_price=it.unit_price.value,
             total=it.total.value,
+            order_line_id=order_check.line_ids[i] if i < len(order_check.line_ids) else None,
         )
         for i, it in enumerate(ex.items)
     ]
@@ -228,6 +238,7 @@ def ingest_efatura(
             "invoice_type": parsed.invoice_type,
             "vat_rates": parsed.vat_rates,
             "payable": parsed.payable,
+            "order_ref": parsed.order_ref,
         }
     )
     doc.learn_key = learning.learn_key(parsed.extraction)
