@@ -55,6 +55,7 @@ class EFatura:
     invoice_type: str | None  # SATIS | IADE | TEVKIFAT | ISTISNA ...
     vat_rates: list[float | None] = field(default_factory=list)  # kalem başına KDV oranı (%)
     payable: float | None = None  # ödenecek tutar (tevkifatta fatura toplamından düşüktür)
+    order_ref: str | None = None  # faturadaki sipariş numarası (cac:OrderReference)
 
 
 # e-Fatura'da aranan zorunlu alanlar (teslim şekli yalnızca ihracat faturasında, vade çoğu faturada yoktur)
@@ -190,4 +191,5 @@ def parse(data: bytes) -> EFatura:
         invoice_type=_text(root, "cbc:InvoiceTypeCode"),
         vat_rates=rates,
         payable=_num(totals, "cbc:PayableAmount"),
+        order_ref=_text(root, "cac:OrderReference/cbc:ID"),
     )

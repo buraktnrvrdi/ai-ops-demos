@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Siparişler') }}{% endblock %}
+{% block content %}
+<h1 class="text-xl font-semibold">{{ t('Siparişler') }}</h1>
+<p class="mb-4 text-sm text-slate-500">{{ t('Satın alma siparişlerinizi içe aktarın; gelen her fatura siparişle karşılaştırılır. Birim fiyat farkı, sipariş edilenden fazla faturalanan miktar ve siparişte olmayan kalem faturayı incelemeye düşürür. Siparişi olmayan tedarikçilerin faturaları etkilenmez.') }}</p>
+{% if notice %}<p class="mb-4 rounded bg-green-50 p-3 text-sm text-green-800">{{ notice }}</p>{% endif %}
+{% if error %}<p class="mb-4 rounded bg-red-50 p-3 text-sm text-red-800">{{ error }}</p>{% endif %}
+
+{% if can_edit %}
+<form method="post" action="/siparisler/ice-aktar" enctype="multipart/form-data" class="mb-6 grid gap-2 rounded-lg bg-white p-4 text-sm shadow-sm">
+  <h2 class="font-semibold">{{ t('Excel veya CSV ile içe aktar') }}</h2>
+  <p class="text-slate-500">{{ t("Her satır bir sipariş kalemi. Gerekli sütunlar: Sipariş No, Ürün, Miktar. İsteğe bağlı: Sipariş Tarihi, Tedarikçi, VKN, Ürün Kodu, Birim, Birim Fiyat, Para Birimi. ERP'nizdeki farklı sütun adları (Stok Adı, Cari Unvan, Döviz…) de tanınır. Kayıtlı sipariş numaraları atlanır.") }}
+    <a href="/siparisler/ornek.csv" class="text-blue-700 underline">{{ t('Örnek dosyayı indir') }}</a></p>
+  <div class="flex flex-wrap items-center gap-3">
+    <input type="file" name="file" accept=".xlsx,.csv,.txt" required>
+    <button class="rounded bg-slate-900 px-4 py-1.5 text-white hover:bg-slate-700">{{ t('İçe aktar') }}</button>
+  </div>
+  <p class="text-xs text-slate-500">{{ t('Fiyat geçmişi uyarısı: aynı tedarikçiden aynı ürün son faturaya göre %{0} üzerinde pahalıysa fatura incelemeye düşer.', price_alert_pct | round(0) | int) if price_alert_pct > 0 else t('Fiyat geçmişi uyarısı kapalı.') }}</p>
+</form>
+{% endif %}
+
+<section class="overflow-hidden rounded-lg bg-white shadow-sm">
+  <table class="w-full text-left text-sm">
+    <thead class="bg-slate-100 text-xs uppercase text-slate-500"><tr>
+      <th class="px-3 py-2">{{ t('Sipariş No') }}</th><th class="px-3 py-2">{{ t('Tarih') }}</th><th class="px-3 py-2">{{ t('Tedarikçi') }}</th>
+      <th class="px-3 py-2 text-right">{{ t('Tutar') }}</th><th class="px-3 py-2">{{ t('Durum') }}</th><th class="px-3 py-2">{{ t('Faturalar') }}</th><th class="px-3 py-2"></th>
+    </tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr class="border-t align-top" id="siparis-{{ r.o.id }}">
+        <td class="px-3 py-2">
+          <details>
+            <summary class="cursor-pointer font-medium">{{ r.o.order_no }}</summary>
+            <table class="mt-2 text-xs">
+              <thead class="text-slate-500"><tr><th class="pr-3 text-left">{{ t('Ürün') }}</th><th class="pr-3 text-right">{{ t('Sipariş') }}</th><th class="pr-3 text-right" title="{{ t('Yalnızca onaylanan faturalar') }}">{{ t('Faturalanan') }}</th><th class="text-right">{{ t('Birim fiyat') }}</th></tr></thead>
+              <tbody>
+              {% for x in r.lines %}
+                <tr><td class="pr-3">{{ x.l.description }}{% if x.l.product_code %} <span class="text-slate-400">{{ x.l.product_code }}</span>{% endif %}</td>
+                  <td class="pr-3 text-right">{{ x.l.quantity | num }} {{ x.l.unit or '' }}</td>
+                  <td class="pr-3 text-right {{ 'text-red-700' if x.invoiced > x.l.quantity else '' }}">{{ x.invoiced | num }}</td>
+                  <td class="text-right">{{ x.l.unit_price | money if x.l.unit_price is not none else '—' }}</td></tr>
+              {% endfor %}
+              </tbody>
+            </table>
+          </details>
+        </td>
+        <td class="px-3 py-2 whitespace-nowrap">{{ r.o.order_date | trdate if r.o.order_date else '—' }}</td>
+        <td class="px-3 py-2">{{ r.o.supplier_name or '—' }}{% if r.o.supplier_tax_id %}<span class="block text-xs text-slate-400">{{ r.o.supplier_tax_id }}</span>{% endif %}</td>
+        <td class="px-3 py-2 text-right whitespace-nowrap">{{ r.total | money }} {{ r.o.currency }}</td>
+        <td class="px-3 py-2 whitespace-nowrap">{% if r.status == 'tamam' %}<span class="rounded bg-green-50 px-2 py-0.5 text-xs text-green-800">{{ t('Tamamlandı') }}</span>{% elif r.status == 'kismen' %}<span class="rounded bg-amber-50 px-2 py-0.5 text-xs text-amber-900">{{ t('Kısmen faturalandı') }}</span>{% else %}<span class="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{{ t('Açık') }}</span>{% endif %}</td>
+        <td class="px-3 py-2">{% for d in r.docs %}<a href="/ui/documents/{{ d.id }}" class="text-blue-700 underline">#{{ d.id }}</a>{% if d.pending %}<span class="text-xs text-amber-700"> ({{ t('incelemede') }})</span>{% endif %}{{ ' ' if not loop.last }}{% else %}—{% endfor %}</td>
+        <td class="px-3 py-2 whitespace-nowrap">{% if can_edit %}<form method="post" action="/siparisler/{{ r.o.id }}/sil" onsubmit="return confirm('{{ t('Sipariş silinsin mi? Faturalar silinmez.') }}')"><button class="text-red-700 underline">{{ t('Sil') }}</button></form>{% endif %}</td>
+      </tr>
+      {% else %}<tr><td colspan="7" class="px-3 py-6 text-center text-slate-500">{{ t("Henüz sipariş yok. Örnek dosyayı indirip kendi siparişlerinizle doldurabilir ya da ERP'nizden dışa aktardığınız listeyi yükleyebilirsiniz.") }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

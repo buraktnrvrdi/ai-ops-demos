@@ -10,11 +10,14 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-Category = Literal["teklif_talebi", "siparis", "sevkiyat_gumruk", "odeme_finans", "sikayet", "bilgi", "spam"]
+Category = Literal[
+    "teklif_talebi", "siparis", "sevkiyat_gumruk", "odeme_finans", "sikayet", "bilgi", "bildirim", "spam"
+]
 Priority = Literal["acil", "normal", "düşük"]
 Language = Literal["tr", "en"]
 
 CATEGORIES: tuple[str, ...] = Category.__args__  # type: ignore[attr-defined]
+NO_REPLY = ("bildirim", "spam")  # yanıt taslağı yazılmayan kategoriler
 
 
 class CompanyInfo(BaseModel):

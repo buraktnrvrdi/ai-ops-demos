@@ -16,7 +16,7 @@ from .htmltext import html_to_visible_text, plain_only_words
 from .injection import clean_subject, is_suspicious, neutralize
 from .prompts import build_user_message, system_prompt
 from .rag import Retriever, get_default_retriever
-from .schemas import AnalyzeRequest, AnalyzeResponse, Entities, LLMAnalysis, SourceRef, UsageInfo
+from .schemas import NO_REPLY, AnalyzeRequest, AnalyzeResponse, Entities, LLMAnalysis, SourceRef, UsageInfo
 from .style import StyleProfile, style_block
 
 log = logging.getLogger("emailagent")
@@ -120,7 +120,7 @@ def analyze_email(
     # Atıf yapmadan bilgi tabanından rakam kullanan taslak yer tutucuya çevrilir.
     trusted = "\n".join(c.text for c in cited)
     source_text = "\n".join([subject, body, trusted])
-    draft = "" if result.category == "spam" else result.draft_reply.strip()
+    draft = "" if result.category in NO_REPLY else result.draft_reply.strip()
     draft, changed = guard_draft(draft, source_text, trusted_text=trusted)
 
     reasons: list[str] = []

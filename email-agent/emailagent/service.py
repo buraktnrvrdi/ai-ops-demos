@@ -45,6 +45,7 @@ CATEGORY_LABELS = {
     "odeme_finans": "Ödeme / Finans",
     "sikayet": "Şikayet",
     "bilgi": "Bilgi",
+    "bildirim": "Bildirim",
     "spam": "Spam",
 }
 REASON_LABELS = {

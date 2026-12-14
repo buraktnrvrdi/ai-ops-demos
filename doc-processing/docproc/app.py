@@ -22,7 +22,7 @@ from shared.http_limits import budget_reason, install_http_limits, require_budge
 from shared.limits import client_ip
 from shared.llm import LLMClient, get_llm
 
-from . import accounts, efatura, folderwatch, muhasebe, outbox, policy, service
+from . import accounts, efatura, folderwatch, muhasebe, outbox, policy, products, service
 from .admin import add_admin_routes
 from .db import AUTO_APPROVED, FAILED, PENDING, AuditLog, Document, make_session_factory
 from .doctypes import REGISTRY
@@ -83,6 +83,13 @@ def create_app(
     REGISTRY.load(settings.doc_types_file or None)  # hatalı dosyada açılışta açık bir hata verir
     _, SessionLocal = make_session_factory(settings.database_url)
     TEMPLATES.env.filters["tur"] = tur_filter
+    TEMPLATES.env.filters["money"] = lambda v: products.money(v) if v is not None else "—"
+    TEMPLATES.env.filters["num"] = lambda v: (
+        (f"{v:.3f}".rstrip("0").rstrip(".")).replace(".", ",") if v is not None else "—"
+    )
+    TEMPLATES.env.filters["trdate"] = lambda v: (
+        ".".join(reversed(v.split("-"))) if v and v.count("-") == 2 else v
+    )
     policy.configure(settings)
     outbox.configure(settings)
     email_client = email_client or EmailAgentClient(settings.email_agent_url, settings.api_token)

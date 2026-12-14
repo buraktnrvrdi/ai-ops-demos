@@ -14,7 +14,7 @@ import re
 from shared.llm import register_mock
 
 from .prompts import BODY_SEPARATOR, EMAIL_MARKER
-from .schemas import CATEGORIES, Entities, LLMAnalysis
+from .schemas import CATEGORIES, NO_REPLY, Entities, LLMAnalysis
 from .style import STYLE_MARKER
 
 # kategori -> (regex, ağırlık) listesi; kelimeler normalize (küçük harf) metinde aranır
@@ -129,6 +129,22 @@ _KW: dict[str, list[tuple[str, int]]] = {
         (r"\bcall\b", 1),
         (r"helal", 1),
         (r"halal", 1),
+    ],
+    "bildirim": [
+        (r"successfully submitted", 3),
+        (r"başvurunuz (alındı|iletildi)", 3),
+        (r"welcome to ", 2),
+        (r"aramıza hoş geldiniz", 2),
+        (r"deploy (failed|succeeded)", 3),
+        (r"build (failed|succeeded)", 3),
+        (r"new sign-in", 3),
+        (r"yeni (bir )?oturum açıldı", 3),
+        (r"security alert", 3),
+        (r"güvenlik uyarısı", 3),
+        (r"job alert", 3),
+        (r"iş ilanı", 2),
+        (r"this is an automated (message|email)", 3),
+        (r"bu (e-posta|ileti) otomatik olarak gönderil", 3),
     ],
     "spam": [
         (r"\bseo\b", 2),
@@ -282,6 +298,7 @@ _OZET = {
         "odeme_finans": "ödeme veya fatura konusunda yazıyor",
         "sikayet": "şikayette bulunuyor",
         "bilgi": "bilgi talep ediyor veya bir görüşme öneriyor",
+        "bildirim": "otomatik bir hizmet bildirimi gönderdi",
         "spam": "istenmeyen ve alakasız bir mesaj gönderdi",
     },
     "en": {
@@ -291,6 +308,7 @@ _OZET = {
         "odeme_finans": "writes about a payment or an invoice",
         "sikayet": "files a complaint",
         "bilgi": "asks for information or proposes a meeting",
+        "bildirim": "sent an automated service notification",
         "spam": "sent an unsolicited, irrelevant message",
     },
 }
@@ -301,6 +319,7 @@ _AKSIYON = {
     "odeme_finans": "Finans ekibine ilet; vade ve ödeme kaydını kontrol et.",
     "sikayet": "Müşteri ilişkileri sorumlusuna ilet ve çözüm planı hazırla.",
     "bilgi": "İstenen bilgi veya belgeyi hazırlayıp yanıtla.",
+    "bildirim": "İlgili hesabı veya hizmeti kontrol et; yanıt gerekmez.",
     "spam": "Spam olarak işaretle ve arşivle.",
 }
 _IMZA = "Marmara Gıda İthalat A.Ş. — Satış Operasyon"
@@ -380,7 +399,7 @@ def mock_analyze(system: str, user: str) -> LLMAnalysis:
     urgent = any(re.search(p, full) for p in _URGENT) or (
         top_cat == "sikayet" and (body.count("!") >= 2 or len(re.findall(r"\b[A-ZÇĞİÖŞÜ]{4,}\b", body)) >= 2)
     )
-    if top_cat == "spam" or any(re.search(p, full) for p in _LOW_PRIORITY):
+    if top_cat in NO_REPLY or any(re.search(p, full) for p in _LOW_PRIORITY):
         priority = "düşük"
     elif urgent:
         priority = "acil"
@@ -390,7 +409,7 @@ def mock_analyze(system: str, user: str) -> LLMAnalysis:
         priority = "normal"
 
     ambiguous = confidence < 0.70
-    draft = "" if top_cat == "spam" else _TASLAK[lang]["belirsiz" if ambiguous else top_cat]
+    draft = "" if top_cat in NO_REPLY else _TASLAK[lang]["belirsiz" if ambiguous else top_cat]
     name = sender if sender and sender != "Bilinmiyor" else ""
     st = _style_notes(user)
     signature = _signature_from(system)

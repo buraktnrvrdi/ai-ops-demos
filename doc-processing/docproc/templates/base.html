@@ -79,7 +79,7 @@
   {% set users_mode = request.app.state.auth_mode == 'users' %}
   {% set is_admin = (not users_mode) or request.state.role == 'admin' %}
   {% set nav = [
-    (t('Çalışma'), [('genel', '/', t('Genel bakış'), 'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10'), ('eposta', '/eposta', t('E-postalar'), 'M3 6h18v12H3zM3 7l9 7 9-7'), ('belgeler', '/belgeler', t('Belgeler'), 'M7 3h7l5 5v13H7zM14 3v5h5'), ('ozet', '/ozet', t('Günlük özet'), 'M5 4h14v16H5zM9 9h6M9 13h6'), ('firmalar', '/firmalar', t('Firmalar'), 'M4 21V7l8-4 8 4v14M9 21v-6h6v6M8 10h2M14 10h2')]),
+    (t('Çalışma'), [('genel', '/', t('Genel bakış'), 'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10'), ('eposta', '/eposta', t('E-postalar'), 'M3 6h18v12H3zM3 7l9 7 9-7'), ('belgeler', '/belgeler', t('Belgeler'), 'M7 3h7l5 5v13H7zM14 3v5h5'), ('siparisler', '/siparisler', t('Siparişler'), 'M4 5h2l2 11h10l2-8H7M10 20a1 1 0 100-2 1 1 0 000 2zM17 20a1 1 0 100-2 1 1 0 000 2z'), ('ozet', '/ozet', t('Günlük özet'), 'M5 4h14v16H5zM9 9h6M9 13h6'), ('firmalar', '/firmalar', t('Firmalar'), 'M4 21V7l8-4 8 4v14M9 21v-6h6v6M8 10h2M14 10h2')]),
   ] %}
   {# Sık kullanılmayan her şey tek "Ayarlar" sayfasında toplanır (bkz. /ayarlar). #}
   {% set settings_pages = ['ayarlar', 'sirket', 'bilgi', 'uslup', 'dogruluk', 'ogrenilen', 'geri', 'entegrasyon', 'sistem', 'yonetim'] %}

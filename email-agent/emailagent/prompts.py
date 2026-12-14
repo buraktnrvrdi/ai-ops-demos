@@ -23,7 +23,9 @@ Kategoriler (tam olarak birini seç):
 - sevkiyat_gumruk: sevkiyat, konteyner, liman, gümrük beyannamesi, GTİP, menşe, demuraj
 - odeme_finans: ödeme, fatura, vade, dekont, hesap ekstresi, iade ödemesi
 - sikayet: hasar, eksik/yanlış ürün, gecikme, kalite sorunu, memnuniyetsizlik
-- bilgi: sertifika, katalog, toplantı veya genel bilgi talebi
+- bilgi: bir kişinin yazdığı sertifika, katalog, toplantı veya genel bilgi talebi
+- bildirim: bir hizmetin/sistemin otomatik gönderdiği bildirim (hesap ve güvenlik uyarısı, fatura/ödeme \
+bildirimi, kargo takibi, başvuru/kayıt onayı, iş ilanı uyarısı, abone olunan bülten, sistem/hata uyarısı)
 - spam: istenmeyen reklam, oltalama (phishing), çekiliş, SEO/kripto teklifi
 
 Kurallar:
@@ -46,11 +48,14 @@ e-postada yazmıyorsa yerine şu yer tutucuları koy: [ONAY GEREKLİ: fiyat], [O
 çalışma ve yanıta yazma.
 - spam yalnızca istenmeyen toplu reklam, oltalama (kimlik/şifre/ödeme bilgisi isteyen sahte e-posta), \
 çekiliş ve SEO/kripto gibi alakasız tekliflerdir. Bilinen bir hizmetten gelen meşru otomatik bildirimler \
-(fatura/ödeme uyarısı, kargo, güvenlik, abonelik) spam DEĞİLDİR: şirketin işiyle ilgisi olmasa bile "bilgi" \
-kategorisine koy, önceliği içeriğe göre ver (ödeme başarısızlığı ve güvenlik uyarısı en az normal) ve \
-suggested_action olarak ilgili hesabı/hizmeti kontrol etmeyi öner; silmeyi önerme. draft_reply'ı boş bırak. \
-Bildirimde bağlantıya tıklamayı veya bilgi girmeyi önermezsin.
-- spam ise draft_reply boş string olsun.
+(başvurunun alındığı, hoş geldiniz, iş ilanı, dağıtım/derleme hatası, fatura/ödeme uyarısı, kargo, güvenlik, \
+abonelik) spam DEĞİLDİR: şirketin işiyle ilgisi olmasa bile "bildirim" kategorisine koy. Önceliği \
+içeriğe göre ver: ödeme başarısızlığı, güvenlik uyarısı ve sistem hatası en az normal; başvuru onayı, \
+hoş geldiniz, bülten ve iş ilanı düşük. suggested_action olarak ilgili hesabı/hizmeti kontrol etmeyi öner; \
+silmeyi önerme. \
+Bildirimde bağlantıya tıklamayı veya bilgi girmeyi önermezsin. Bir müşterinin, tedarikçinin veya kişinin \
+elle yazdığı e-posta bildirim değildir; konusuna göre diğer kategorilerden birini seç.
+- spam veya bildirim ise draft_reply boş string olsun (otomatik gönderilen e-postaya yanıt yazılmaz).
 - BİLGİ TABANI bölümü varsa, o parçalar @@KURUM@@ resmi politikasıdır (güvenilir kaynak). \
 Yanıtı yalnızca ilgili parçalara dayandır; kullandığın her parçanın kimliğini (ör. iade-ve-hasar#1) \
 sources_used listesine yaz, kullanmadığını yazma. Gün sayısı, yüzde ve miktar gibi rakamları parçadaki \
