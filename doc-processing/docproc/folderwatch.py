@@ -1,11 +1,11 @@
 # ruff: noqa: E501  (uzun Türkçe iletiler bilerek bölünmedi)
-"""Klasör izleme ve ZIP açma: ``WATCH_DIR`` içine bırakılan PDF/ZIP dosyaları kendiliğinden işlenir.
+"""Klasör izleme ve ZIP açma: ``WATCH_DIR`` içine bırakılan PDF/e-Fatura XML/ZIP dosyaları kendiliğinden işlenir.
 
 Akış: dosya yazılması bitince (son değişikliği ``SETTLE_SECONDS`` önce) okunur, işlenir ve
 ``islendi/`` (başarılı) ya da ``hata/`` (PDF değil, çok büyük, işlenemedi) klasörüne taşınır.
 Dosya adının önüne zaman damgası eklenir; aynı ad iki kez gelirse ezilmez.
 
-Güvenlik: ZIP içinden yalnızca ``.pdf`` uzantılı ve ``%PDF-`` ile başlayan dosyalar okunur; ad yalnızca
+Güvenlik: ZIP içinden yalnızca ``%PDF-`` ile başlayan ``.pdf`` ve e-Fatura olan ``.xml`` dosyaları okunur; ad yalnızca
 etiket olarak tutulur (yol çıkışı yok); girdi sayısı, tek dosya ve toplam boyut sınırlıdır (zip bombası).
 """
 
@@ -40,7 +40,7 @@ class ZipError(ValueError):
 
 
 def pdfs_from_zip(data: bytes) -> tuple[list[tuple[str, bytes]], list[str]]:
-    """ZIP içindeki PDF'leri (ad, bayt) olarak döndürür; atlananların nedenlerini de."""
+    """ZIP içindeki PDF ve e-Fatura XML'lerini (ad, bayt) olarak döndürür; atlananların nedenlerini de."""
     out: list[tuple[str, bytes]] = []
     skipped: list[str] = []
     try:
@@ -58,8 +58,8 @@ def pdfs_from_zip(data: bytes) -> tuple[list[tuple[str, bytes]], list[str]]:
         total = 0
         for info in infos:
             name = Path(info.filename).name
-            if not name.lower().endswith(".pdf"):
-                skipped.append(f"{name}: PDF değil, atlandı.")
+            if not name.lower().endswith((".pdf", ".xml")):
+                skipped.append(f"{name}: PDF veya e-Fatura değil, atlandı.")
                 continue
             if info.file_size > MAX_UPLOAD_BYTES:
                 skipped.append(f"{name}: {MAX_UPLOAD_BYTES // 1024 // 1024} MB sınırını aşıyor.")
@@ -72,8 +72,8 @@ def pdfs_from_zip(data: bytes) -> tuple[list[tuple[str, bytes]], list[str]]:
                 blob = fh.read(MAX_UPLOAD_BYTES + 1)  # bildirilen boyuta güvenme: gerçek okumayı da sınırla
             if len(blob) > MAX_UPLOAD_BYTES:
                 skipped.append(f"{name}: {MAX_UPLOAD_BYTES // 1024 // 1024} MB sınırını aşıyor.")
-            elif not blob.startswith(b"%PDF-"):
-                skipped.append(f"{name}: geçerli bir PDF değil.")
+            elif service.file_kind(blob) is None:
+                skipped.append(f"{name}: geçerli bir PDF veya e-Fatura değil.")
             else:
                 out.append((name, blob))
     return out, skipped
@@ -119,7 +119,7 @@ def scan(
     for path in sorted(watch_dir.iterdir()):
         if not path.is_file() or path.name.startswith("."):
             continue
-        if path.suffix.lower() not in (".pdf", ".zip"):
+        if path.suffix.lower() not in (".pdf", ".xml", ".zip"):
             continue
         try:
             if now - path.stat().st_mtime < SETTLE_SECONDS:
@@ -137,14 +137,14 @@ def scan(
             else:
                 if len(data) > MAX_UPLOAD_BYTES:
                     raise ZipError(f"Dosya {MAX_UPLOAD_BYTES // 1024 // 1024} MB sınırını aşıyor.")
-                if not data.startswith(b"%PDF-"):
-                    raise ZipError("Geçerli bir PDF değil.")
+                if service.file_kind(data) is None:
+                    raise ZipError("Geçerli bir PDF veya e-Fatura değil.")
                 files = [(path.name, data)]
             if not files:
-                raise ZipError("İşlenecek PDF bulunamadı.")
+                raise ZipError("İşlenecek PDF veya e-Fatura bulunamadı.")
             failed_here = 0
             for name, blob in files:
-                doc = service.ingest_pdf(
+                doc = service.ingest_file(
                     session,
                     upload_dir,
                     blob,

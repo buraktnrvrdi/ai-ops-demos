@@ -22,10 +22,21 @@
   {% endfor %}
 </section>
 
+<section class="mt-6 rounded-lg bg-white p-4 shadow-sm" id="muhasebe">
+  <h2 class="font-semibold">{{ t('Muhasebe aktarımı') }}</h2>
+  <p class="mb-3 mt-1 text-sm text-slate-500">{{ t("Onaylanmış faturalar, kalem başına bir satır (proforma ve çeki listesi hariç). Logo, Mikro, Luca gibi programların “Excel'den fatura aktarma” ekranında sütunları bir kez eşleştirip içe alabilirsiniz.") }}</p>
+  <form method="get" class="flex flex-wrap items-end gap-3 text-sm">
+    <label class="block text-xs text-slate-500">{{ t('Fatura tarihi: başlangıç') }}<input type="date" name="baslangic" class="mt-0.5 block rounded border px-2 py-1 text-sm text-slate-900"></label>
+    <label class="block text-xs text-slate-500">{{ t('bitiş') }}<input type="date" name="bitis" class="mt-0.5 block rounded border px-2 py-1 text-sm text-slate-900"></label>
+    <button formaction="/export/muhasebe.xlsx" class="rounded bg-slate-900 px-4 py-1.5 text-white hover:bg-slate-700">{{ t('Excel indir') }}</button>
+    <button formaction="/export/muhasebe.csv" class="rounded border border-slate-300 px-4 py-1.5 hover:bg-slate-50">{{ t('CSV indir') }}</button>
+  </form>
+</section>
+
 <section class="mt-6 rounded-lg bg-white p-4 shadow-sm">
   <form method="post" action="/ui/upload" enctype="multipart/form-data" class="flex flex-wrap items-center gap-3">
-    <label class="text-sm font-medium">{{ t('Yeni belge yükle (PDF veya ZIP; PDF başına en fazla 10 MB; birden fazla seçebilirsiniz)') }}</label>{% if request.app.state.demo_mode %}<span class="basis-full text-xs text-amber-800">{{ t('Demo: yüklediğiniz dosya herkese görünür. Yalnızca sentetik/örnek belge yükleyin.') }}</span>{% endif %}
-    <input type="file" name="file" accept="application/pdf,.zip,application/zip" multiple required class="text-sm">
+    <label class="text-sm font-medium">{{ t('Yeni belge yükle (PDF, e-Fatura XML veya ZIP; dosya başına en fazla 10 MB; birden fazla seçebilirsiniz)') }}</label>{% if request.app.state.demo_mode %}<span class="basis-full text-xs text-amber-800">{{ t('Demo: yüklediğiniz dosya herkese görünür. Yalnızca sentetik/örnek belge yükleyin.') }}</span>{% endif %}
+    <input type="file" name="file" accept="application/pdf,.xml,application/xml,text/xml,.zip,application/zip" multiple required class="text-sm">
     <button class="rounded bg-slate-900 px-4 py-1.5 text-sm text-white hover:bg-slate-700">{{ t('Yükle ve işle') }}</button>
   </form>
 </section>

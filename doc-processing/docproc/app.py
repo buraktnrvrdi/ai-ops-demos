@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import secrets
 from contextlib import asynccontextmanager
+from datetime import date
 from pathlib import Path
 from urllib.parse import quote, urlencode, urlparse
 
@@ -21,7 +22,7 @@ from shared.http_limits import budget_reason, install_http_limits, require_budge
 from shared.limits import client_ip
 from shared.llm import LLMClient, get_llm
 
-from . import accounts, folderwatch, outbox, policy, service
+from . import accounts, folderwatch, muhasebe, outbox, policy, service
 from .admin import add_admin_routes
 from .db import AUTO_APPROVED, FAILED, PENDING, AuditLog, Document, make_session_factory
 from .doctypes import REGISTRY
@@ -264,8 +265,8 @@ def create_app(
         data = file.file.read(MAX_UPLOAD_BYTES + 1)
         if len(data) > MAX_UPLOAD_BYTES:
             raise HTTPException(413, f"Dosya {MAX_UPLOAD_BYTES // 1024 // 1024} MB sınırını aşıyor")
-        if not data.startswith(b"%PDF-"):
-            raise HTTPException(415, "Yalnızca PDF dosyaları kabul edilir")
+        if service.file_kind(data) is None:
+            raise HTTPException(415, "Yalnızca PDF veya e-Fatura (XML) dosyaları kabul edilir")
         return data
 
     def summary(d: Document) -> dict:
@@ -309,7 +310,7 @@ def create_app(
         actor: str = Depends(api_write),
         session: Session = Depends(get_session),
     ):
-        doc = service.ingest_pdf(
+        doc = service.ingest_file(
             session, settings.upload_dir, read_pdf(file), file.filename or "", llm_client, actor
         )
         return detail(doc)
@@ -323,7 +324,7 @@ def create_app(
     ):
         """n8n için giriş noktası: bir PDF eki ve geldiği e-postanın kimliği."""
         ref = source_ref[:200] if source_ref else None
-        doc = service.ingest_pdf(
+        doc = service.ingest_file(
             session, settings.upload_dir, read_pdf(file), file.filename or "", llm_client,
             actor if actor != "api" else "n8n", ref,
         )  # fmt: skip
@@ -347,6 +348,8 @@ def create_app(
         path = settings.upload_dir / doc.stored_name
         if not path.exists():
             raise HTTPException(404, "PDF dosyası bulunamadı")
+        if doc.stored_name.endswith(".xml"):  # e-Fatura: tarayıcıda çalıştırılmaz, indirilir
+            return FileResponse(path, media_type="application/xml", filename=doc.filename)
         return FileResponse(path, media_type="application/pdf", content_disposition_type="inline")
 
     @app.get("/documents/{doc_id}/preview.png")
@@ -413,6 +416,49 @@ def create_app(
             build_xlsx(session),
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             headers={"Content-Disposition": 'attachment; filename="belgeler.xlsx"'},
+        )
+
+    def _range(baslangic: str | None, bitis: str | None) -> tuple[date | None, date | None]:
+        try:
+            start = date.fromisoformat(baslangic) if baslangic else None
+            end = date.fromisoformat(bitis) if bitis else None
+        except ValueError as exc:
+            raise HTTPException(422, "Tarih YYYY-AA-GG biçiminde olmalı.") from exc
+        if start and end and start > end:
+            raise HTTPException(422, "Başlangıç tarihi bitişten sonra olamaz.")
+        return start, end
+
+    def _range_name(start: date | None, end: date | None, ext: str) -> str:
+        span = f"_{start or 'ilk'}_{end or 'son'}" if (start or end) else ""
+        return f'attachment; filename="muhasebe-aktarimi{span}.{ext}"'
+
+    @app.get("/export/muhasebe.xlsx")
+    def export_accounting_xlsx(
+        baslangic: str | None = None,
+        bitis: str | None = None,
+        _: str = Depends(api_auth),
+        session: Session = Depends(get_session),
+    ):
+        """Muhasebe programları için onaylı faturalar, kalem başına bir satır (fatura tarihine göre aralık)."""
+        start, end = _range(baslangic, bitis)
+        return Response(
+            muhasebe.build_xlsx(session, start, end),
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": _range_name(start, end, "xlsx")},
+        )
+
+    @app.get("/export/muhasebe.csv")
+    def export_accounting_csv(
+        baslangic: str | None = None,
+        bitis: str | None = None,
+        _: str = Depends(api_auth),
+        session: Session = Depends(get_session),
+    ):
+        start, end = _range(baslangic, bitis)
+        return Response(
+            muhasebe.build_csv(session, start, end),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": _range_name(start, end, "csv")},
         )
 
     @app.get("/export.csv")
@@ -614,7 +660,7 @@ def create_app(
         if len(pdfs) > MAX_FILES_PER_UPLOAD:
             problems.append(f"Tek seferde en fazla {MAX_FILES_PER_UPLOAD} belge işlenir; fazlası atlandı.")
         docs = [
-            service.ingest_pdf(session, settings.upload_dir, data, name, llm_client, actor)
+            service.ingest_file(session, settings.upload_dir, data, name, llm_client, actor)
             for name, data in pdfs[:MAX_FILES_PER_UPLOAD]
         ]
         return {"documents": [summary(d) for d in docs], "skipped": problems}
@@ -632,7 +678,7 @@ def create_app(
             problems.append(f"Tek seferde en fazla {MAX_FILES_PER_UPLOAD} dosya işlenir; fazlası atlandı.")
         files = pdfs[:MAX_FILES_PER_UPLOAD]
         docs: list[Document] = [
-            service.ingest_pdf(session, settings.upload_dir, data, name, llm_client, actor)
+            service.ingest_file(session, settings.upload_dir, data, name, llm_client, actor)
             for name, data in files
         ]
         if len(file) == 1 and len(docs) == 1 and not problems:
@@ -688,6 +734,7 @@ def create_app(
             "can_delete": request.state.role == "admin" and not settings.demo_mode,
             "audit": _audit_for(session, doc_id), "notice": notice, "page": "belgeler",
             "email_id": doc.source_ref.removeprefix("email:") if (doc.source_ref or "").startswith("email:") else None,
+            "einv": service.einvoice_info(doc),
         }  # fmt: skip
         return TEMPLATES.TemplateResponse(request, "review.html", ctx)
 

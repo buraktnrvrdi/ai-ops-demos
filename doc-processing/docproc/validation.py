@@ -97,7 +97,12 @@ def validate(
     hidden_chars: int = 0,
     injection_hits: int = 0,
     extra_issues: list[Issue] | None = None,
+    required: list[str] | None = None,
+    line_vat_rates: list[float | None] | None = None,
 ) -> ValidatedDocument:
+    """``required`` belge türünün zorunlu alanlarının yerine geçer (ör. e-Fatura'da teslim şekli yalnızca
+    ihracatta aranır). ``line_vat_rates`` verilirse (e-Fatura) KDV, ortalama orana göre değil her kalemin
+    kendi oranıyla hesaplanıp karşılaştırılır (%20 ve %10 kalemli fatura "olağandışı" sayılmasın)."""
     ex = extraction.model_copy(deep=True)
     today = today or date.today()
     issues: list[Issue] = []
@@ -115,7 +120,8 @@ def validate(
         issue("invalid_document_type", ["document_type"], "Belge türü tanınmadı.")
 
     # -- zorunlu alanlar ------------------------------------------------------------------
-    for name in REGISTRY.required(doc_type):
+    required_fields = required if required is not None else REGISTRY.required(doc_type)
+    for name in required_fields:
         if getattr(ex, name).value is None:
             issue("missing_field", [name], f"Zorunlu alan bulunamadı: {name}.")
     if not ex.items:
@@ -186,7 +192,22 @@ def validate(
                     ["subtotal", "vat_amount", "total_amount"],
                     f"Ara toplam + KDV ({expected:.2f}) genel toplamla ({tot:.2f}) uyuşmuyor.",
                 )
-        if sub and vat is not None:
+        line_totals = [it.total.value for it in ex.items]
+        if (
+            line_vat_rates
+            and vat is not None
+            and len(line_vat_rates) == len(line_totals)
+            and all(r is not None for r in line_vat_rates)
+            and all(t is not None for t in line_totals)
+        ):
+            expected_vat = sum(t * r / 100 for t, r in zip(line_totals, line_vat_rates, strict=True))
+            if not _close(expected_vat, vat, abs_=0.02 * len(line_totals) + 0.05):
+                issue(
+                    "vat_mismatch",
+                    ["vat_amount"],
+                    f"Kalemlerin KDV toplamı ({expected_vat:.2f}) faturadaki KDV ile ({vat:.2f}) uyuşmuyor.",
+                )
+        elif sub and vat is not None:
             rate = vat / sub * 100
             if not any(abs(rate - r) <= 0.6 for r in PLAUSIBLE_VAT_RATES):
                 issue("implausible_vat", ["vat_amount"], f"KDV oranı olağandışı (%{rate:.1f}).")
@@ -287,7 +308,7 @@ def validate(
         extraction=ex,
         issues=issues,
         review_fields=review,
-        overall_confidence=_overall(ex, REGISTRY.required(doc_type)),
+        overall_confidence=_overall(ex, required_fields),
         needs_review=bool(review or issues),
     )
 
