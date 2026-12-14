@@ -125,7 +125,7 @@ def _write(ws, headers, rows, money_cols=(), pct_cols=(), date_cols=()):
             if name in money_cols
             else "0%"
             if name in pct_cols
-            else "yyyy-mm-dd"
+            else "dd.mm.yyyy"
             if name in date_cols
             else None
         )

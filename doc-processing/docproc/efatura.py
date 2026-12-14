@@ -30,6 +30,19 @@ UNITS = {
 }  # fmt: skip
 
 
+# GİB kodlarının okunur adları (panelde gösterilir; dışa aktarmada kodlar aynen kalır).
+PROFILE_LABELS = {
+    "TEMELFATURA": "Temel fatura", "TICARIFATURA": "Ticari fatura", "IHRACAT": "İhracat faturası",
+    "EARSIVFATURA": "e-Arşiv fatura", "YOLCUBERABERFATURA": "Yolcu beraber fatura", "KAMU": "Kamu faturası",
+    "HKS": "Hal kayıt sistemi (HKS)", "ENERJI": "Enerji faturası", "ILAC_TIBBICIHAZ": "İlaç / tıbbi cihaz",
+}  # fmt: skip
+TYPE_LABELS = {
+    "SATIS": "Satış", "IADE": "İade", "TEVKIFAT": "Tevkifatlı", "ISTISNA": "İstisna",
+    "OZELMATRAH": "Özel matrah", "IHRACKAYITLI": "İhraç kayıtlı", "SGK": "SGK", "KOMISYONCU": "Komisyoncu",
+    "TEVKIFATIADE": "Tevkifat iadesi", "KONAKLAMAVERGISI": "Konaklama vergisi",
+}  # fmt: skip
+
+
 class EFaturaError(ValueError):
     """Kullanıcıya gösterilebilir (Türkçe) okuma hatası."""
 

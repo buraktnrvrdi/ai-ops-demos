@@ -22,7 +22,7 @@ from shared.http_limits import budget_reason, install_http_limits, require_budge
 from shared.limits import client_ip
 from shared.llm import LLMClient, get_llm
 
-from . import accounts, folderwatch, muhasebe, outbox, policy, service
+from . import accounts, efatura, folderwatch, muhasebe, outbox, policy, service
 from .admin import add_admin_routes
 from .db import AUTO_APPROVED, FAILED, PENDING, AuditLog, Document, make_session_factory
 from .doctypes import REGISTRY
@@ -734,6 +734,7 @@ def create_app(
             "doc": doc, "status_label": STATUS_LABELS.get(doc.status, doc.status),
             "groups": groups, "item_rows": item_rows, "item_labels": list(ITEM_LABELS.values()),
             "doc_types": doc_type_labels(current_lang(request)),
+            "efatura_profiles": efatura.PROFILE_LABELS, "efatura_types": efatura.TYPE_LABELS,
             "issues": list(dict.fromkeys(i.message for i in v.issues)) if v else [], "editable": doc.status == PENDING and request.state.role != "viewer",
             "can_delete": request.state.role == "admin" and not settings.demo_mode,
             "audit": _audit_for(session, doc_id), "notice": notice, "page": "belgeler",
