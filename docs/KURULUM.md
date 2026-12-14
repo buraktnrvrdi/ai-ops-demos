@@ -48,6 +48,32 @@ recovery codes; every sign-in attempt is listed there). If a customer loses the 
 
 The **Users** menu (admin / reviewer / viewer) is hidden for single-user installs; set `TEAM_ENABLED=1` to show it.
 
+### Local model: data never leaves the server
+
+For customers who do not want documents and e-mails sent to Google/OpenAI/Anthropic, the AI can run **on the same server**
+with [Ollama](https://ollama.com). Nothing is sent to an external AI provider and no API key is needed.
+
+```bash
+make yeni-musteri ALAN=deniz.example.com SAGLAYICI=ollama      # writes .env.prod, starts, downloads the models
+```
+
+Or by hand in `.env.prod`: `LLM_PROVIDER=ollama`, `COMPOSE_PROFILES=yerel` (starts the `ollama` service, not published to the
+internet), `LLM_MODEL=qwen2.5:7b`, `LLM_VISION_MODEL=qwen2.5vl:7b`, `LLM_TIMEOUT=600`, `AI_TIMEOUT=900`, then `make prod-up` and
+**once** `make prod-model-indir` (several GB; kept in the `ollama` volume across restarts and updates).
+
+* **Hardware.** At least 16 GB RAM and ~15 GB free disk for the two default models. Without a GPU, one e-mail or invoice
+  can take from tens of seconds to several minutes; a server with an NVIDIA GPU (8 GB+ VRAM) answers in seconds and can run a
+  bigger, more accurate model (`--model qwen2.5:14b`). For the GPU, add to the `ollama` service in `docker-compose.prod.yml`:
+  `deploy: {resources: {reservations: {devices: [{driver: nvidia, count: all, capabilities: [gpu]}]}}}` (needs the NVIDIA
+  Container Toolkit on the host).
+* **Scanned documents** (images) go to `LLM_VISION_MODEL`. If it is empty, a scanned document is not guessed: it fails with a
+  clear message and waits for a person.
+* **Accuracy** of small local models is lower than the large hosted ones. Run the accuracy report (*Settings → Accuracy*)
+  on the customer's own documents during the pilot before promising numbers.
+* The panel's *Settings → System* page states which mode is active ("local model: contents never leave this server").
+* Semantic search in the knowledge base is optional: `OLLAMA_EMBED_MODEL=nomic-embed-text` (and `make prod-model-indir`).
+  Without it, keyword search is used.
+
 ## What is protected
 
 | Topic | How |

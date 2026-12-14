@@ -26,6 +26,7 @@ x-app: &app
     TRUST_PROXY: "1" # önümüzde yalnızca Caddy var
     TRUST_PROXY_HOPS: "1"
     PUBLIC_BASE_URL: https://${DOMAIN:?DOMAIN gerekli}
+    OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434/v1} # yalnızca LLM_PROVIDER=ollama iken kullanılır
 
 services:
   caddy:
@@ -126,6 +127,22 @@ services:
       timeout: 10s
       retries: 1
 
+  ollama: # yerel yapay zekâ modeli: yalnızca COMPOSE_PROFILES=yerel iken başlar (veri sunucudan çıkmaz)
+    image: ${OLLAMA_IMAGE:-ollama/ollama:latest}
+    profiles: ["yerel"]
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      OLLAMA_KEEP_ALIVE: 24h # model bellekte kalsın; her e-postada yeniden yüklenmesin
+    volumes:
+      - ollama:/root/.ollama # indirilen modeller (yeniden başlatmada tekrar indirilmez)
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    # Port yayınlanmaz: yalnızca iç ağdaki servisler erişir. NVIDIA GPU için docs/KURULUM.md'ye bakın.
+
   restore: # yalnızca geri yüklerken: docker compose --profile restore run --rm restore /backups/yedek-....tar
     image: postgres:16-alpine
     profiles: ["restore"]
@@ -142,6 +159,7 @@ services:
         condition: service_healthy
 
 volumes:
+  ollama:
   appdata:
   pgdata:
   caddy_data:

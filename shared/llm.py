@@ -23,10 +23,18 @@ DEFAULT_MODELS = {
     "openai": "gpt-4o-mini",
     "anthropic": "claude-sonnet-5-5",
     "gemini": "gemini-3.1-flash-lite",
-    "ollama": "qwen2.5:3b",
+    "ollama": "qwen2.5:7b",
 }
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
-OLLAMA_BASE_URL = "http://localhost:11434/v1"
+OLLAMA_BASE_URL = "http://localhost:11434/v1"  # Docker'da OLLAMA_BASE_URL ile değiştirilir
+
+
+def _timeout(default: float) -> float:
+    """``LLM_TIMEOUT`` (saniye): yavaş (ör. GPU'suz yerel) modeller için uzatılabilir."""
+    try:
+        return max(5.0, float(os.environ.get("LLM_TIMEOUT") or default))
+    except ValueError:
+        return default
 
 
 class LLMError(RuntimeError):
@@ -58,6 +66,8 @@ class OpenAIClient:
     name = "openai"
     _key_env = "OPENAI_API_KEY"
     _base_url: str | None = None
+    _retries = 6
+    _default_timeout = 90.0
 
     def __init__(self, model: str | None = None, api_key: str | None = None):
         from openai import OpenAI
@@ -66,7 +76,18 @@ class OpenAIClient:
         if not key:
             raise LLMError(f"{self._key_env} tanımlı değil (veya LLM_PROVIDER=mock kullanın)")
         self.model = model or DEFAULT_MODELS[self.name]
-        self._client = OpenAI(api_key=key, base_url=self._base_url, max_retries=6, timeout=90)
+        self._client = OpenAI(
+            api_key=key,
+            base_url=self._resolve_base_url(),
+            max_retries=self._retries,
+            timeout=_timeout(self._default_timeout),
+        )
+
+    def _resolve_base_url(self) -> str | None:
+        return self._base_url
+
+    def _model_for(self, images: list[bytes] | None) -> str:
+        return self.model
 
     def complete(self, *, system, user, schema, images=None):
         content: list[dict] = [{"type": "text", "text": user}]
@@ -76,7 +97,7 @@ class OpenAIClient:
         started = time.perf_counter()
         try:
             resp = self._client.chat.completions.parse(
-                model=self.model,
+                model=self._model_for(images),
                 messages=[
                     {"role": "system", "content": system},
                     {"role": "user", "content": content},
@@ -107,13 +128,34 @@ class GeminiClient(OpenAIClient):
 
 
 class OllamaClient(OpenAIClient):
-    """Yerel Ollama sunucusu; anahtar gerekmez."""
+    """Yerel Ollama sunucusu: veriler bu sunucudan çıkmaz, anahtar gerekmez.
+
+    - Adres ``OLLAMA_BASE_URL`` ile verilir (Docker'da ``http://ollama:11434/v1``).
+    - Taranmış belgeler (görüntü) için ayrı bir görsel model gerekir: ``LLM_VISION_MODEL``
+      (ör. ``qwen2.5vl:7b``). Verilmemişse görüntülü istek açık bir hatayla reddedilir; belge insan
+      incelemesine düşer (metin modeli görüntüyü sessizce yok sayıp uydurmasın).
+    - GPU'suz sunucuda yanıt dakikalar sürebilir: varsayılan zaman aşımı 600 sn, yeniden deneme yok
+      (aynı uzun isteği tekrarlamak yalnızca kuyruğu uzatır).
+    """
 
     name = "ollama"
     _base_url = OLLAMA_BASE_URL
+    _retries = 1
+    _default_timeout = 600.0
 
     def __init__(self, model: str | None = None, api_key: str | None = None):
         super().__init__(model=model, api_key=api_key or "ollama")
+
+    def _resolve_base_url(self) -> str | None:
+        return (os.environ.get("OLLAMA_BASE_URL") or OLLAMA_BASE_URL).strip()
+
+    def _model_for(self, images: list[bytes] | None) -> str:
+        if not images:
+            return self.model
+        vision = (os.environ.get("LLM_VISION_MODEL") or "").strip()
+        if not vision:
+            raise LLMError("Taranmış belge için görsel model tanımlı değil (LLM_VISION_MODEL)")
+        return vision
 
 
 class AnthropicClient:
