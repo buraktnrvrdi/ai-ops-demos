@@ -219,3 +219,48 @@ def test_baslat_prints_the_handover_block_with_url_and_code(box, monkeypatch, ca
         and "AAAA-BBBB-CCCC" in out
         and "make prod-sifre-sifirla" in out
     )
+
+
+# -- yerel model (ollama): anahtar gerekmez, veri sunucudan çıkmaz --------------------------------------------
+def test_local_model_needs_no_key_and_turns_on_the_ollama_service(box, capsys):
+    assert ym.main(["--alan-adi", "d.example.com", "--saglayici", "ollama", "--etkilesimsiz"]) == 0
+    env = env_of(box)
+    assert env["LLM_PROVIDER"] == "ollama" and env["COMPOSE_PROFILES"] == "yerel"
+    assert env["LLM_MODEL"] == ym.LOCAL_MODEL and env["LLM_VISION_MODEL"] == ym.LOCAL_VISION_MODEL
+    assert int(env["LLM_TIMEOUT"]) >= 300 and int(env["AI_TIMEOUT"]) > int(env["LLM_TIMEOUT"])
+    assert not env.get("GEMINI_API_KEY") and not env.get("OPENAI_API_KEY")
+    out = capsys.readouterr().out
+    assert "yerel model" in out and "make prod-model-indir" in out
+
+
+def test_model_name_can_be_chosen_and_is_validated(box):
+    values = ym.build_values("d.example.com", "ollama", "", model="qwen2.5:14b")
+    assert values["LLM_MODEL"] == "qwen2.5:14b" and ym.local_models(values) == [
+        "qwen2.5:14b",
+        ym.LOCAL_VISION_MODEL,
+    ]
+    assert ym.local_models(ym.build_values("d.example.com", "gemini", LLM_KEY)) == []
+    with pytest.raises(ym.SetupError, match="model adı"):
+        ym.build_values("d.example.com", "ollama", "", model="qwen; rm -rf /")
+
+
+def test_start_stack_pulls_local_models_after_starting(box, monkeypatch):
+    monkeypatch.setattr(ym.shutil, "which", lambda name: "/usr/bin/docker")
+    calls = []
+
+    def fake_run(cmd, **kw):
+        calls.append(cmd)
+        return SimpleNamespace(returncode=0, stdout="Kod:   AAAA-BBBB-CCCC" if "logs" in cmd else "")
+
+    assert ym.start_stack(fake_run, sleep=lambda s: None, models=["m1", "m2"]) == "AAAA-BBBB-CCCC"
+    pulls = [c[-1] for c in calls if "pull" in c]
+    assert "up" in calls[0] and pulls == ["m1", "m2"]
+    with pytest.raises(ym.SetupError, match="Model indirilemedi: m1"):
+        ym.start_stack(lambda cmd, **kw: SimpleNamespace(returncode=1 if "pull" in cmd else 0), models=["m1"])
+
+
+def test_compose_starts_the_local_model_only_with_its_profile():
+    compose = (ROOT / "docker-compose.prod.yml").read_text(encoding="utf-8")
+    block = compose.split("\n  ollama:", 1)[1].split("\n  restore:", 1)[0]
+    assert 'profiles: ["yerel"]' in block and "ports:" not in block  # dışarı açılmaz
+    assert "OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434/v1}" in compose

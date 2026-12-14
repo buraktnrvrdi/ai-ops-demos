@@ -5,6 +5,12 @@
 <h1 class="mb-1 text-xl font-semibold">{{ t('Sistem ve demo') if request.app.state.demo_mode else t('Sistem') }}</h1>
 <p class="mb-6 text-sm text-slate-500">{{ t('Arka planda çalışan servislerin durumu ve demoyu denemek için düğmeler.') if request.app.state.demo_mode else t('Arka planda çalışan servislerin durumu, yapay zekâ kullanımı ve sınırlar.') }}</p>
 {% if notice %}<p class="mb-4 rounded bg-blue-50 p-3 text-sm text-blue-800">{{ notice }}</p>{% endif %}
+{% set llm = request.app.state.llm_name %}
+{% if llm == 'ollama' %}
+<p class="mb-4 rounded bg-green-50 p-3 text-sm text-green-800" id="yapay-zeka"><b>{{ t('Yapay zekâ: yerel model') }}</b>{% if request.app.state.llm_model %} (<code>{{ request.app.state.llm_model }}</code>){% endif %}. {{ t('Belge ve e-posta içerikleri bu sunucudan dışarı gönderilmez.') }}</p>
+{% elif llm and llm != 'mock' %}
+<p class="mb-4 rounded bg-sky-50 p-3 text-sm text-sky-900" id="yapay-zeka"><b>{{ t('Yapay zekâ: harici sağlayıcı') }}</b> ({{ llm }}{% if request.app.state.llm_model %}, <code>{{ request.app.state.llm_model }}</code>{% endif %}). {{ t('İçerikler analiz için bu sağlayıcıya gönderilir; e-postalardaki kişisel veriler önce maskelenir.') }}</p>
+{% endif %}
 
 <div class="grid gap-6 lg:grid-cols-2">
   <section class="rounded-lg bg-white p-5 shadow-sm">

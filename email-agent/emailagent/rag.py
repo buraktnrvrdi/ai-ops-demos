@@ -160,7 +160,9 @@ def _cosine(a: list[float], b: list[float]) -> float:
 
 
 def build_embedder(provider: str | None, cache_dir: Path | None) -> Embedder | None:
-    """Sağlayıcıya uygun embedding istemcisi; mock/anthropic için ``None`` (yalnızca anahtar kelime)."""
+    """Sağlayıcıya uygun embedding istemcisi; mock/anthropic için ``None`` (yalnızca anahtar kelime).
+
+    Yerel modelde (ollama) yalnızca ``OLLAMA_EMBED_MODEL`` verilirse açılır (metin sunucuda kalır)."""
     provider = (provider or os.environ.get("LLM_PROVIDER") or "mock").lower()
     try:
         if provider == "gemini" and os.environ.get("GEMINI_API_KEY"):
@@ -169,6 +171,11 @@ def build_embedder(provider: str | None, cache_dir: Path | None) -> Embedder | N
             return OpenAICompatEmbedder(
                 "gemini-embedding-001", os.environ["GEMINI_API_KEY"], GEMINI_BASE_URL, cache_dir
             )
+        if provider == "ollama" and os.environ.get("OLLAMA_EMBED_MODEL"):
+            from shared.llm import OLLAMA_BASE_URL
+
+            base = os.environ.get("OLLAMA_BASE_URL") or OLLAMA_BASE_URL
+            return OpenAICompatEmbedder(os.environ["OLLAMA_EMBED_MODEL"], "ollama", base, cache_dir)
         if provider == "openai" and os.environ.get("OPENAI_API_KEY"):
             return OpenAICompatEmbedder(
                 "text-embedding-3-small", os.environ["OPENAI_API_KEY"], None, cache_dir

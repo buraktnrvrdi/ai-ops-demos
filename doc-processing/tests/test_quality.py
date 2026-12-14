@@ -145,3 +145,21 @@ def test_llm_disclosure_banner_only_for_external_providers(tmp_path, provider, s
     assert ("Veri bildirimi" in html) is shown
     if shown:
         assert "maskelenmez" in html and provider in html
+
+
+@pytest.mark.parametrize(
+    "provider,text", [("ollama", "bu sunucudan dışarı gönderilmez"), ("gemini", "harici sağlayıcı")]
+)
+def test_system_page_says_where_the_data_goes(tmp_path, provider, text):
+    class Fake:
+        name = provider
+        model = "qwen2.5:7b" if provider == "ollama" else "gemini-x"
+
+        def __getattr__(self, item):
+            return getattr(get_llm("mock"), item)
+
+    s = Settings(f"sqlite:///{tmp_path / 'y.db'}", tmp_path / "u", TOKEN)
+    c = TestClient(create_app(s, llm=Fake()), follow_redirects=False)
+    c.post("/login", data={"token": TOKEN})
+    html = c.get("/sistem").text
+    assert text in html and Fake.model in html

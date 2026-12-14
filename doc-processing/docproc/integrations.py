@@ -7,6 +7,7 @@ böylece servisler ayrı kalır. Yalnızca standart kütüphane kullanılır.
 from __future__ import annotations
 
 import json
+import os
 import smtplib
 import urllib.error
 import urllib.parse
@@ -19,7 +20,12 @@ from .settings import Settings
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
-AI_TIMEOUT = 120  # yapay zekâ çağrısı (+ posta sunucusundan yeniden okuma) 10 sn'den uzun sürebilir
+# Yapay zekâ çağrısı (+ posta sunucusundan yeniden okuma) 10 sn'den uzun sürebilir; GPU'suz yerel modelde
+# dakikalar sürebildiği için AI_TIMEOUT (saniye) ile uzatılabilir.
+try:
+    AI_TIMEOUT = max(30.0, float(os.environ.get("AI_TIMEOUT") or 120))
+except ValueError:
+    AI_TIMEOUT = 120.0
 
 
 class ServiceUnavailable(RuntimeError):

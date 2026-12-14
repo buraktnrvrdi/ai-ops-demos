@@ -110,6 +110,7 @@ def create_app(
     llm_client = llm or get_llm()
     app.state.demo_mode = settings.demo_mode
     app.state.llm_name = getattr(llm_client, "name", "")
+    app.state.llm_model = str(getattr(llm_client, "model", "") or "")
     # Giriş ekranı ipucu: demo şifresi herkese açıktır; varsayılan şifre de yerel kurulum içindir.
     app.state.login_hint = settings.demo_password_hint or (
         "change-me" if settings.api_token == "change-me" else ""
