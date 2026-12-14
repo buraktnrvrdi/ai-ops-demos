@@ -80,7 +80,7 @@
           {% elif r.left <= 7 %}<span class="shrink-0 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">{{ t('{0} gün kaldı', r.left) }}</span>
           {% else %}<span class="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{{ t('{0} gün', r.left) }}</span>{% endif %}
         </div>
-        <div class="text-xs text-slate-500">{{ r.due.strftime('%d.%m.%Y') }}{% if r.doc.total_amount is not none %} · {{ '{:,.2f}'.format(r.doc.total_amount) }} {{ r.doc.currency or '' }}{% endif %}</div>
+        <div class="text-xs text-slate-500">{{ r.due.strftime('%d.%m.%Y') }}{% if r.doc.total_amount is not none %} · {{ r.doc.total_amount | money }} {{ r.doc.currency or '' }}{% endif %}</div>
       </li>
       {% else %}<li class="py-3 text-slate-500">{{ t('Yaklaşan vade yok.') }}</li>{% endfor %}
     </ul>
