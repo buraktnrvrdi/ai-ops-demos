@@ -251,3 +251,18 @@ def test_belgeler_page_offers_the_accounting_export(client):
     html = client.get("/belgeler").text
     assert 'formaction="/export/muhasebe.xlsx"' in html and 'formaction="/export/muhasebe.csv"' in html
     assert "e-Fatura XML" in html and ".xml" in html
+
+
+def test_einvoice_card_shows_readable_scenario_and_type(client):
+    d = _upload(client, SAMPLE)
+    client.post("/login", data={"token": TOKEN})
+    html = client.get(f"/ui/documents/{d['id']}").text
+    assert "Ticari fatura <span" in html and "Satış <span" in html
+
+
+def test_export_dates_use_turkish_format(client):
+    from openpyxl import load_workbook
+
+    _upload(client, SAMPLE)
+    ws = load_workbook(io.BytesIO(client.get("/export/muhasebe.xlsx", headers=AUTH).content)).active
+    assert ws["B2"].number_format == "dd.mm.yyyy" and ws["B2"].value.year == 2026
