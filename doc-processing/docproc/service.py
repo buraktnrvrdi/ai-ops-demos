@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 import uuid
@@ -14,7 +15,7 @@ from sqlalchemy.orm import Session
 from shared.llm import LLMClient, LLMError
 from shared.masking import MaskingFilter
 
-from . import companies, learning, outbox
+from . import companies, efatura, learning, outbox
 from .db import (
     APPROVED,
     AUTO_APPROVED,
@@ -91,6 +92,7 @@ def _store_validation(
     # kaynak-metin kontrolü atlanır (alanı zaten bir insan düzeltti), taranmış belge uyarısı kalır.
     ex0 = raw
     m = companies.match(session, ex0.seller_name.value, ex0.seller_tax_id.value)
+    einv = einvoice_info(doc) if doc.source == "efatura" else None
     validated = validate(
         raw,
         is_duplicate=_duplicate_checker(session, doc.id),
@@ -99,6 +101,8 @@ def _store_validation(
         hidden_chars=hidden_chars,
         injection_hits=injection_hits,
         extra_issues=companies.issues_for(m, ex0, POLICY.require_known_supplier),
+        required=efatura.required_fields(einv.get("profile")) if einv else None,
+        line_vat_rates=einv.get("vat_rates") if einv else None,
     )
     doc.company_id = m.company.id if m else None
     ex = validated.extraction
@@ -171,6 +175,93 @@ def ingest_pdf(
     session.commit()
     log.info("belge %s alındı: durum=%s", doc.id, doc.status)
     return doc
+
+
+def einvoice_info(doc: Document) -> dict | None:
+    """e-Fatura belgesinin ETTN, profil, tür ve kalem KDV oranları; e-Fatura değilse ``None``."""
+    if not doc.einvoice_json:
+        return None
+    try:
+        return json.loads(doc.einvoice_json)
+    except ValueError:
+        return None
+
+
+def ingest_efatura(
+    session: Session,
+    upload_dir: Path,
+    data: bytes,
+    filename: str,
+    actor: str = "api",
+    source_ref: str | None = None,
+) -> Document:
+    """e-Fatura (UBL-TR XML) belgesini yapay zekâ kullanmadan işler.
+
+    Alanlar dosyadan kesin olarak okunur; tutar/KDV/mükerrer/firma kontrolleri PDF'lerle aynıdır. Sorun
+    yoksa belge otomatik onaylanır, varsa (ör. aynı fatura daha önce geldi) incelemeye düşer."""
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    stored = f"{uuid.uuid4().hex}.xml"
+    (upload_dir / stored).write_bytes(data)
+    doc = Document(
+        filename=safe_filename(filename or "e-fatura.xml"),
+        stored_name=stored,
+        status=PENDING,
+        source="efatura",
+        provider="efatura",
+        source_ref=source_ref,
+    )
+    session.add(doc)
+    session.flush()
+    try:
+        parsed = efatura.parse(data)
+    except efatura.EFaturaError as exc:
+        doc.status, doc.error = FAILED, str(exc)[:200]
+        audit(session, actor, "ingested", doc.id, new=FAILED)
+        outbox.on_document_stored(session, doc)
+        session.commit()
+        return doc
+    doc.processing_seconds = 0.0
+    doc.einvoice_json = json.dumps(
+        {
+            "ettn": parsed.ettn,
+            "profile": parsed.profile,
+            "invoice_type": parsed.invoice_type,
+            "vat_rates": parsed.vat_rates,
+            "payable": parsed.payable,
+        }
+    )
+    doc.learn_key = learning.learn_key(parsed.extraction)
+    validated = _store_validation(session, doc, parsed.extraction)
+    doc.status = PENDING if validated.needs_review else AUTO_APPROVED
+    audit(session, actor, "ingested", doc.id, new=doc.status)
+    outbox.on_document_stored(session, doc)
+    session.commit()
+    log.info("e-fatura %s alındı: durum=%s", doc.id, doc.status)
+    return doc
+
+
+def file_kind(data: bytes) -> str | None:
+    """Kabul edilen belge türü: ``pdf`` | ``efatura``; ikisi de değilse ``None``."""
+    if data.startswith(b"%PDF-"):
+        return "pdf"
+    if efatura.is_efatura(data):
+        return "efatura"
+    return None
+
+
+def ingest_file(
+    session: Session,
+    upload_dir: Path,
+    data: bytes,
+    filename: str,
+    llm: LLMClient,
+    actor: str = "api",
+    source_ref: str | None = None,
+) -> Document:
+    """PDF'i yapay zekâyla, e-Fatura XML'ini doğrudan okur (içeriğe göre seçer)."""
+    if file_kind(data) == "efatura":
+        return ingest_efatura(session, upload_dir, data, filename, actor, source_ref)
+    return ingest_pdf(session, upload_dir, data, filename, llm, actor, source_ref)
 
 
 def update_fields(
@@ -250,7 +341,7 @@ def uploads_full(settings) -> bool:
     """Demo modunda sunucu diskini doldurmaya karşı yüklenen PDF'lerin toplam boyut sınırı."""
     if not settings.demo_mode or not settings.upload_dir.exists():
         return False
-    total = sum(f.stat().st_size for f in settings.upload_dir.glob("*.pdf"))
+    total = sum(f.stat().st_size for f in settings.upload_dir.glob("*.*") if f.suffix in (".pdf", ".xml"))
     return total >= settings.demo_max_upload_total_mb * 1024 * 1024
 
 

@@ -396,7 +396,7 @@ def add_feature_routes(
         waiting = [
             f
             for f in (p.iterdir() if p.is_dir() else [])
-            if f.is_file() and f.suffix.lower() in (".pdf", ".zip")
+            if f.is_file() and f.suffix.lower() in (".pdf", ".xml", ".zip")
         ]
         return {
             "path": str(p), "exists": p.is_dir(), "waiting": len(waiting), "every": settings.watch_interval_seconds,

@@ -8,6 +8,8 @@ from email import policy
 from email.parser import BytesParser
 from email.utils import parsedate_to_datetime
 
+from . import efatura
+
 MAX_EML_BYTES = 15 * 1024 * 1024
 
 
@@ -62,8 +64,8 @@ def parse_eml(raw: bytes) -> ParsedMail:
     for part in msg.iter_attachments():
         name = part.get_filename() or "ek"
         data = part.get_payload(decode=True) or b""
-        if data.startswith(b"%PDF-") or name.lower().endswith(".pdf"):
-            pdfs.append((name, data))
+        if data.startswith(b"%PDF-") or name.lower().endswith(".pdf") or efatura.is_efatura(data):
+            pdfs.append((name, data))  # PDF ya da e-Fatura (XML)
         else:
             others.append(name)
     mid = str(msg["message-id"] or "").strip() or _fallback_id(raw)

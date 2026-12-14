@@ -37,7 +37,7 @@ class Document(Base):
     filename: Mapped[str]
     stored_name: Mapped[str]
     status: Mapped[str] = mapped_column(index=True)
-    source: Mapped[str | None]  # text | vision (metin katmanı | görüntü)
+    source: Mapped[str | None]  # text | vision | efatura (metin katmanı | görüntü | UBL-TR XML)
     provider: Mapped[str | None]
     source_ref: Mapped[str | None]  # ör. n8n'den geldiyse e-posta kimliği
     doc_type: Mapped[str | None]
@@ -54,6 +54,8 @@ class Document(Base):
     error: Mapped[str | None] = mapped_column(Text)
     company_id: Mapped[int | None] = mapped_column(index=True)  # eşleşen kayıtlı firma (satıcı)
     learn_key: Mapped[str | None]  # öğrenilen düzeltmeler için satıcı anahtarı (ilk çıkarımdan)
+    # e-Fatura (XML) belgelerinde: {"ettn", "profile", "invoice_type", "vat_rates": [kalem başına %]}
+    einvoice_json: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
@@ -246,7 +248,7 @@ class MailboxState(Base):
 
 # Sonradan eklenen sütunlar: eski veritabanlarına açılışta eklenir (create_all var olan tabloyu değiştirmez).
 _ADDED_COLUMNS = {
-    "documents": {"company_id": "INTEGER", "learn_key": "VARCHAR"},
+    "documents": {"company_id": "INTEGER", "learn_key": "VARCHAR", "einvoice_json": "TEXT"},
     "users": {
         "totp_secret": "VARCHAR",
         "totp_enabled": "BOOLEAN NOT NULL DEFAULT FALSE",

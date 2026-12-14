@@ -58,7 +58,7 @@ def process_mail(
         return res
     for name, data in mail.pdfs:
         try:
-            doc = service.ingest_pdf(session, upload_dir, data, name, llm, actor, f"email:{res.email_id}")
+            doc = service.ingest_file(session, upload_dir, data, name, llm, actor, f"email:{res.email_id}")
         except Exception as exc:  # noqa: BLE001
             res.problems.append(f"{name}: işlenemedi ({type(exc).__name__})")
             continue
